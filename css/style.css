@@ -1,0 +1,302 @@
+/* Karavany Helios – hlavní styl
+   Paleta: světle modrá → bílá, doplněná teplou hnědou */
+:root {
+  --blue-50: #f3f9fd;
+  --blue-100: #e3f1fa;
+  --blue-200: #c6e2f4;
+  --blue-500: #3b8ec8;
+  --blue-600: #2a75ad;
+  --blue-800: #1d4a6d;
+  --ink: #1e2f3d;
+  --muted: #5b6b78;
+  --brown-100: #f4ece2;
+  --brown-300: #d9bfa0;
+  --brown-500: #9a6b43;
+  --brown-700: #6e4a2c;
+  --white: #ffffff;
+  --radius: 14px;
+  --shadow: 0 8px 28px rgba(29, 74, 109, 0.10);
+  --shadow-hover: 0 14px 36px rgba(29, 74, 109, 0.18);
+  --max: 1180px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--white);
+  line-height: 1.65;
+  font-size: 17px;
+}
+img { max-width: 100%; display: block; }
+a { color: var(--blue-600); }
+h1, h2, h3 { font-family: "Playfair Display", Georgia, serif; line-height: 1.2; margin: 0 0 .6em; color: var(--blue-800); }
+h1 { font-size: clamp(2.1rem, 4.5vw, 3.4rem); }
+h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); }
+h3 { font-size: 1.3rem; }
+p { margin: 0 0 1em; }
+
+.container { width: min(var(--max), 92%); margin: 0 auto; }
+.section { padding: 84px 0; }
+.section--blue { background: linear-gradient(180deg, var(--blue-50), var(--blue-100)); }
+.section--sand { background: var(--brown-100); }
+.eyebrow {
+  display: inline-block; font-size: .8rem; font-weight: 600; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--brown-500); margin-bottom: .7rem;
+}
+.lead { font-size: 1.15rem; color: var(--muted); max-width: 720px; }
+.center { text-align: center; }
+.center .lead { margin-left: auto; margin-right: auto; }
+
+/* ---------- Hlavička ---------- */
+.site-header {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--blue-100);
+  transition: box-shadow .25s;
+}
+.site-header.scrolled { box-shadow: 0 4px 20px rgba(29, 74, 109, 0.08); }
+.nav { display: flex; align-items: center; justify-content: space-between; height: 76px; }
+.logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--blue-800); }
+.logo-mark {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f6c66a, var(--brown-500));
+  display: grid; place-items: center; color: #fff; font-weight: 700; font-family: Georgia, serif;
+}
+.logo-text { font-family: "Playfair Display", Georgia, serif; font-size: 1.3rem; font-weight: 700; line-height: 1; }
+.logo-text small { display: block; font-family: "Inter", sans-serif; font-size: .7rem; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--brown-500); margin-top: 4px; }
+
+.menu { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; align-items: center; }
+.menu a {
+  display: block; padding: 10px 14px; border-radius: 999px; text-decoration: none;
+  color: var(--ink); font-weight: 500; font-size: .95rem; transition: background .2s, color .2s;
+}
+.menu a:hover { background: var(--blue-100); color: var(--blue-800); }
+.menu a.active { background: var(--blue-100); color: var(--blue-600); }
+.menu a.menu-cta { background: var(--brown-500); color: #fff; }
+.menu a.menu-cta:hover { background: var(--brown-700); }
+.nav-toggle { display: none; background: none; border: 0; font-size: 1.7rem; cursor: pointer; color: var(--blue-800); }
+
+/* ---------- Tlačítka ---------- */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 14px 26px; border-radius: 999px; border: 2px solid transparent;
+  font-weight: 600; font-size: 1rem; text-decoration: none; cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease, background .2s;
+  font-family: inherit;
+}
+.btn:hover { transform: scale(1.05); box-shadow: var(--shadow-hover); }
+.btn-primary { background: var(--blue-600); color: #fff; }
+.btn-primary:hover { background: var(--blue-800); }
+.btn-brown { background: var(--brown-500); color: #fff; }
+.btn-brown:hover { background: var(--brown-700); }
+.btn-outline { border-color: #fff; color: #fff; background: rgba(255, 255, 255, .08); }
+.btn-ghost { border-color: var(--blue-600); color: var(--blue-600); background: transparent; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 14px; }
+
+/* ---------- Hero ---------- */
+.hero {
+  position: relative; min-height: 82vh; display: flex; align-items: center; color: #fff;
+  background: center/cover no-repeat;
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, rgba(20, 52, 78, .82) 0%, rgba(29, 74, 109, .55) 45%, rgba(29, 74, 109, .1) 100%);
+}
+.hero .container { position: relative; }
+.hero h1 { color: #fff; max-width: 720px; }
+.hero p { font-size: 1.2rem; max-width: 600px; opacity: .95; }
+.hero-badge {
+  display: inline-block; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .35);
+  padding: 6px 16px; border-radius: 999px; font-size: .9rem; margin-bottom: 1.2rem;
+}
+.page-hero { min-height: 46vh; }
+
+/* ---------- Statistiky ---------- */
+.stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+  background: #fff; border-radius: var(--radius); box-shadow: var(--shadow);
+  margin-top: -60px; position: relative; z-index: 2;
+}
+.stat { padding: 28px 20px; text-align: center; border-right: 1px solid var(--blue-100); }
+.stat:last-child { border-right: 0; }
+.stat strong { display: block; font-family: "Playfair Display", Georgia, serif; font-size: 2rem; color: var(--blue-600); }
+.stat span { color: var(--muted); font-size: .95rem; }
+
+/* ---------- Karty ---------- */
+.grid { display: grid; gap: 28px; }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.card {
+  background: #fff; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow);
+  transition: transform .25s ease, box-shadow .25s ease; display: flex; flex-direction: column;
+  border: 1px solid var(--blue-100);
+}
+.card:hover { transform: translateY(-6px); box-shadow: var(--shadow-hover); }
+.card-img { aspect-ratio: 16 / 10; overflow: hidden; }
+.card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+.card:hover .card-img img { transform: scale(1.06); }
+.card-body { padding: 24px; display: flex; flex-direction: column; flex: 1; }
+.card-body p { color: var(--muted); }
+.card-link { margin-top: auto; font-weight: 600; text-decoration: none; color: var(--brown-500); }
+.card-link:hover { color: var(--brown-700); }
+.card-link::after { content: " →"; transition: margin .2s; }
+.card-link:hover::after { margin-left: 4px; }
+
+/* ---------- Dvousloupcový blok ---------- */
+.split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+.split img { border-radius: var(--radius); box-shadow: var(--shadow); }
+.check-list { list-style: none; padding: 0; margin: 0 0 1.5em; }
+.check-list li { padding-left: 32px; position: relative; margin-bottom: .6em; }
+.check-list li::before {
+  content: "✓"; position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--blue-100); color: var(--blue-600); font-size: .8rem; font-weight: 700;
+  display: grid; place-items: center;
+}
+
+/* ---------- Recenze ---------- */
+.review {
+  background: #fff; border-radius: var(--radius); padding: 30px; box-shadow: var(--shadow);
+  border-top: 4px solid var(--brown-300); transition: transform .25s;
+}
+.review:hover { transform: translateY(-4px); }
+.stars { color: #e0a63b; letter-spacing: 3px; margin-bottom: 10px; }
+.review p { font-style: italic; color: var(--ink); }
+.review cite { font-style: normal; font-weight: 600; color: var(--brown-700); }
+
+/* ---------- Karavany (půjčovna) ---------- */
+.caravan { display: grid; grid-template-columns: 340px 1fr; }
+.caravan .card-img { aspect-ratio: auto; min-height: 100%; }
+.caravan-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.price-tag {
+  background: var(--blue-100); color: var(--blue-800); border-radius: 12px; padding: 8px 14px;
+  text-align: right; line-height: 1.3;
+}
+.price-tag strong { font-size: 1.3rem; display: block; }
+.price-tag small { color: var(--muted); }
+.specs { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; padding: 0; list-style: none; }
+.specs li { background: var(--brown-100); color: var(--brown-700); padding: 4px 12px; border-radius: 999px; font-size: .88rem; font-weight: 500; }
+.note { font-size: .9rem; color: var(--brown-700); }
+
+/* ---------- Tabulky ---------- */
+.table-wrap { overflow-x: auto; border-radius: var(--radius); box-shadow: var(--shadow); background: #fff; }
+table { width: 100%; border-collapse: collapse; min-width: 520px; }
+th, td { padding: 15px 20px; text-align: left; border-bottom: 1px solid var(--blue-100); }
+th { background: var(--blue-600); color: #fff; font-weight: 600; }
+tbody tr { transition: background .2s; }
+tbody tr:hover { background: var(--blue-50); }
+td.num { font-weight: 600; white-space: nowrap; }
+
+/* ---------- Akordeon ---------- */
+.accordion { display: grid; gap: 12px; }
+.acc-item { background: #fff; border-radius: 12px; border: 1px solid var(--blue-200); overflow: hidden; }
+.acc-btn {
+  width: 100%; text-align: left; background: none; border: 0; padding: 18px 22px; cursor: pointer;
+  font: 600 1.02rem/1.4 inherit; font-family: inherit; color: var(--blue-800);
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+}
+.acc-btn::after { content: "+"; font-size: 1.4rem; color: var(--brown-500); transition: transform .25s; }
+.acc-item.open .acc-btn::after { transform: rotate(45deg); }
+.acc-panel { max-height: 0; overflow: hidden; transition: max-height .35s ease; }
+.acc-panel > div { padding: 0 22px 18px; color: var(--muted); }
+
+/* ---------- Kroky ---------- */
+.steps { counter-reset: step; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.step { background: #fff; border-radius: var(--radius); padding: 28px 22px; box-shadow: var(--shadow); position: relative; }
+.step::before {
+  counter-increment: step; content: counter(step);
+  width: 44px; height: 44px; border-radius: 50%; background: var(--brown-500); color: #fff;
+  display: grid; place-items: center; font-weight: 700; margin-bottom: 14px;
+}
+.step p { color: var(--muted); margin: 0; }
+
+/* ---------- CTA pruh ---------- */
+.cta-band {
+  background: linear-gradient(120deg, var(--blue-600), var(--blue-800));
+  color: #fff; border-radius: 20px; padding: 52px; display: flex; justify-content: space-between;
+  align-items: center; gap: 30px; flex-wrap: wrap;
+}
+.cta-band h2 { color: #fff; margin-bottom: .3em; }
+.cta-band p { margin: 0; opacity: .9; }
+
+/* ---------- Formulář ---------- */
+.form { background: #fff; border-radius: var(--radius); padding: 34px; box-shadow: var(--shadow); display: grid; gap: 16px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+label { font-weight: 600; font-size: .92rem; color: var(--blue-800); display: block; margin-bottom: 6px; }
+input, select, textarea {
+  width: 100%; padding: 13px 15px; border-radius: 10px; border: 1.5px solid var(--blue-200);
+  font: inherit; font-size: 1rem; background: var(--blue-50); transition: border-color .2s, background .2s;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blue-500); background: #fff; }
+textarea { min-height: 120px; resize: vertical; }
+.form-hint { font-size: .85rem; color: var(--muted); margin: 0; }
+
+/* ---------- Kontakt ---------- */
+.contact-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; }
+.contact-list li { display: flex; gap: 16px; align-items: flex-start; }
+.contact-ico {
+  flex: 0 0 48px; height: 48px; border-radius: 12px; background: var(--blue-100);
+  display: grid; place-items: center; font-size: 1.3rem; transition: transform .2s;
+}
+.contact-list li:hover .contact-ico { transform: scale(1.1); }
+.contact-list strong { display: block; color: var(--blue-800); }
+.contact-list a { text-decoration: none; }
+.map { border: 0; width: 100%; height: 380px; border-radius: var(--radius); box-shadow: var(--shadow); }
+
+/* ---------- Patička ---------- */
+.site-footer { background: var(--ink); color: #c9d6e0; padding: 60px 0 24px; font-size: .95rem; }
+.site-footer h4 { color: #fff; font-family: "Playfair Display", Georgia, serif; font-size: 1.15rem; margin: 0 0 14px; }
+.site-footer a { color: #c9d6e0; text-decoration: none; }
+.site-footer a:hover { color: #fff; }
+.footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px; }
+.footer-grid ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.footer-bottom { border-top: 1px solid rgba(255, 255, 255, .12); margin-top: 40px; padding-top: 20px; font-size: .85rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- Animace při scrollu (jemné) ---------- */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
+.reveal.visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  * { scroll-behavior: auto; }
+}
+
+.to-top {
+  position: fixed; right: 22px; bottom: 22px; width: 48px; height: 48px; border-radius: 50%;
+  background: var(--brown-500); color: #fff; border: 0; font-size: 1.3rem; cursor: pointer;
+  box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .3s, transform .2s;
+}
+.to-top.show { opacity: 1; pointer-events: auto; }
+.to-top:hover { transform: scale(1.1); }
+
+/* ---------- Responzivita ---------- */
+@media (max-width: 980px) {
+  .grid-3 { grid-template-columns: 1fr 1fr; }
+  .steps { grid-template-columns: 1fr 1fr; }
+  .split { grid-template-columns: 1fr; gap: 32px; }
+  .caravan { grid-template-columns: 1fr; }
+  .caravan .card-img { aspect-ratio: 16 / 9; }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 860px) {
+  .nav-toggle { display: block; }
+  .menu {
+    position: absolute; top: 76px; left: 0; right: 0; flex-direction: column; align-items: stretch;
+    background: #fff; padding: 12px 4%; gap: 4px; border-bottom: 1px solid var(--blue-100);
+    display: none; box-shadow: 0 10px 20px rgba(29, 74, 109, .08);
+  }
+  .menu.open { display: flex; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stat:nth-child(2) { border-right: 0; }
+  .stat:nth-child(-n+2) { border-bottom: 1px solid var(--blue-100); }
+}
+@media (max-width: 620px) {
+  body { font-size: 16px; }
+  .section { padding: 60px 0; }
+  .grid-3, .grid-2, .steps, .form-row, .footer-grid { grid-template-columns: 1fr; }
+  .cta-band { padding: 34px 26px; }
+  .form { padding: 24px; }
+  .hero { min-height: 72vh; }
+}

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kontakt | Karavany Helios</title>
+  <meta name="description" content="Kontakt na půjčovnu karavanů Karavany Helios – Litvínovice u Českých Budějovic. Telefon +420 602 432 232.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="container nav">
+    <a href="index.html" class="logo">
+      <span class="logo-mark">H</span>
+      <span class="logo-text">Karavany Helios<small>tvoříme vaši dovolenou</small></span>
+    </a>
+    <button class="nav-toggle" aria-label="Otevřít menu" aria-expanded="false">☰</button>
+    <ul class="menu">
+      <li><a href="index.html" data-page="index">Úvod</a></li>
+      <li><a href="pujcovna.html" data-page="pujcovna">Půjčování karavanů</a></li>
+      <li><a href="prodej.html" data-page="prodej">Prodej karavanů</a></li>
+      <li><a href="stresni-stany.html" data-page="stresni-stany">Střešní stany</a></li>
+      <li><a href="kontakt.html" data-page="kontakt" class="menu-cta">Kontakt</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <section class="hero page-hero" style="background-image:url('https://images.unsplash.com/photo-1627664819818-e147d6221422?auto=format&fit=crop&w=2000&q=80')">
+    <div class="container">
+      <span class="hero-badge">Kontakt</span>
+      <h1>Ozvěte se nám</h1>
+      <p>Máte zájem o naše služby nebo potřebujete s něčím poradit? Rádi vám pomůžeme.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container split" style="align-items:start">
+      <div class="reveal">
+        <span class="eyebrow">Kontaktní údaje</span>
+        <h2>Karavany Helios</h2>
+        <ul class="contact-list" style="margin-top:24px">
+          <li><span class="contact-ico">📞</span><div><strong>Telefon</strong><a href="tel:+420602432232">+420 602 432 232</a></div></li>
+          <li><span class="contact-ico">✉️</span><div><strong>E-mail</strong><a href="mailto:karavanyhelios@seznam.cz">karavanyhelios@seznam.cz</a></div></li>
+          <li><span class="contact-ico">🏠</span><div><strong>Sídlo</strong>Polní 360, 370 01 Litvínovice</div></li>
+          <li><span class="contact-ico">🚐</span><div><strong>Předávání karavanů</strong>Letiště Planá u Českých Budějovic<br><small style="color:var(--muted)">Dethleffs Camper Life předáváme v Jindřichově Hradci</small></div></li>
+          <li><span class="contact-ico">🕑</span><div><strong>Otevírací doba</strong>Podle telefonické domluvy</div></li>
+          <li><span class="contact-ico">👍</span><div><strong>Sledujte nás</strong><a href="https://www.facebook.com/Karavany-Helios-p%C5%AFj%C4%8Dovna-a-prodej-karavan%C5%AF-415442535659956/" target="_blank" rel="noopener">Facebook</a></div></li>
+        </ul>
+        <p style="margin-top:28px;color:var(--muted);font-size:.95rem">
+          Provozovatel: Jaroslav Mikyška, fyzická osoba podnikající dle živnostenského zákona<br>
+          IČO: 04887450 · datum vzniku: 9. 3. 2016
+        </p>
+      </div>
+      <form class="form reveal" data-mail="Dotaz z webu Karavany Helios">
+        <h3 style="margin:0">Napište nám</h3>
+        <div class="form-row">
+          <div><label for="k-jmeno">Jméno a příjmení</label><input id="k-jmeno" name="Jméno" required></div>
+          <div><label for="k-tel">Telefon</label><input id="k-tel" name="Telefon" type="tel"></div>
+        </div>
+        <div><label for="k-email">E-mail</label><input id="k-email" name="E-mail" type="email" required></div>
+        <div><label for="k-zprava">Zpráva</label><textarea id="k-zprava" name="Zpráva" required></textarea></div>
+        <button class="btn btn-brown" type="submit">Odeslat zprávu</button>
+        <p class="form-hint">Odesláním souhlasíte se <a href="#gdpr">zpracováním osobních údajů</a>.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="section section--blue" style="padding-top:60px">
+    <div class="container reveal">
+      <h2 class="center">Kde karavany předáváme</h2>
+      <p class="center lead" style="margin:0 auto 28px">Letiště Planá u Českých Budějovic</p>
+      <iframe class="map" title="Mapa – Letiště Planá u Českých Budějovic" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+        src="https://www.google.com/maps?q=Leti%C5%A1t%C4%9B+Plan%C3%A1+u+%C4%8Cesk%C3%BDch+Bud%C4%9Bjovic&output=embed"></iframe>
+    </div>
+  </section>
+
+  <section class="section" id="gdpr">
+    <div class="container" style="max-width:860px">
+      <h2>Zásady ochrany osobních údajů</h2>
+      <div class="accordion">
+        <div class="acc-item">
+          <button class="acc-btn" aria-expanded="false">Kdo je správcem údajů</button>
+          <div class="acc-panel"><div>Správcem osobních údajů je Jaroslav Mikyška, Polní 360, Litvínovice, e-mail karavanyhelios@seznam.cz, telefon 602 432 232.</div></div>
+        </div>
+        <div class="acc-item">
+          <button class="acc-btn" aria-expanded="false">Jaké údaje sbíráme a proč</button>
+          <div class="acc-panel"><div>Sbíráme jméno, e-mailovou adresu a telefonní číslo. Používáme je k odpovědím na dotazy zaslané přes formulář a ke komunikaci o našich službách (např. potvrzení rezervace). Novinky zasíláme jen tehdy, pokud jste s tím souhlasili.</div></div>
+        </div>
+        <div class="acc-item">
+          <button class="acc-btn" aria-expanded="false">Právní základ a doba uchování</button>
+          <div class="acc-panel"><div>Údaje zpracováváme na základě souhlasu (čl. 6 odst. 1 písm. a) GDPR), plnění smlouvy (písm. b) a oprávněného zájmu (písm. f). Údaje z dotazů uchováváme nejdéle 6 měsíců, údaje pro newsletter do odvolání souhlasu a smluvní údaje po dobu trvání smluvního vztahu a po dobu, kterou stanoví zákon.</div></div>
+        </div>
+        <div class="acc-item">
+          <button class="acc-btn" aria-expanded="false">Komu údaje předáváme</button>
+          <div class="acc-panel"><div>Údaje mohou být předány pouze poskytovatelům služeb, kteří pro nás zajišťují provoz: poskytovateli hostingu, e-mailingové platformy nebo IT správci webu.</div></div>
+        </div>
+        <div class="acc-item">
+          <button class="acc-btn" aria-expanded="false">Vaše práva</button>
+          <div class="acc-panel"><div>Máte právo na přístup ke svým údajům, jejich opravu, výmaz, omezení zpracování a přenositelnost. Máte také právo vznést námitku, odvolat souhlas a podat stížnost u Úřadu pro ochranu osobních údajů. Svá práva můžete uplatnit e-mailem na karavanyhelios@seznam.cz. Údaje chráníme odpovídajícími technickými a organizačními opatřeními.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <h4>Karavany Helios</h4>
+        <p>Půjčovna a prodej karavanů a kempingového příslušenství v Českých Budějovicích, jižní Čechy.</p>
+        <p><a href="https://www.facebook.com/Karavany-Helios-p%C5%AFj%C4%8Dovna-a-prodej-karavan%C5%AF-415442535659956/" target="_blank" rel="noopener">Facebook →</a></p>
+      </div>
+      <div>
+        <h4>Služby</h4>
+        <ul>
+          <li><a href="pujcovna.html">Půjčování karavanů</a></li>
+          <li><a href="pujcovna.html#cenik">Ceník</a></li>
+          <li><a href="pujcovna.html#prislusenstvi">Kempingové příslušenství</a></li>
+          <li><a href="prodej.html">Prodej karavanů</a></li>
+          <li><a href="stresni-stany.html">Střešní stany</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Kontakt</h4>
+        <ul>
+          <li><a href="tel:+420602432232">+420 602 432 232</a></li>
+          <li><a href="mailto:karavanyhelios@seznam.cz">karavanyhelios@seznam.cz</a></li>
+          <li>Polní 360, 370 01 Litvínovice</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year">2026</span> Karavany Helios · Jaroslav Mikyška · IČO 04887450</span>
+      <a href="kontakt.html#gdpr">Ochrana osobních údajů</a>
+    </div>
+  </div>
+</footer>
+
+<button class="to-top" aria-label="Nahoru">↑</button>
+<script src="js/main.js"></script>
+</body>
+</html>
