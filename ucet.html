@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Můj účet | Karavany Helios</title>
+  <meta name="description" content="Zákaznický účet Karavany Helios – historie půjčení.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="images/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="container nav">
+    <a href="index.html" class="logo">
+      <img src="images/logo.svg" alt="" class="logo-mark" width="48" height="48">
+      <span class="logo-text">Karavany Helios<small>tvoříme vaši dovolenou</small></span>
+    </a>
+    <button class="nav-toggle" aria-label="Otevřít menu" aria-expanded="false">☰</button>
+    <ul class="menu">
+      <li><a href="index.html" data-page="index">Úvod</a></li>
+      <li><a href="pujcovna.html" data-page="pujcovna">Půjčování karavanů</a></li>
+      <li><a href="prodej.html" data-page="prodej">Prodej karavanů</a></li>
+      <li><a href="stresni-stany.html" data-page="stresni-stany">Střešní stany</a></li>
+      <li><a href="ucet.html" data-page="ucet" class="menu-account">Můj účet</a></li>
+      <li><a href="kontakt.html" data-page="kontakt" class="menu-cta">Kontakt</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <section class="section section--blue" style="padding-top:64px;min-height:70vh">
+    <div class="container">
+      <div class="account-head reveal">
+        <div>
+          <span class="eyebrow">Můj účet</span>
+          <h1 id="hello">Vítejte zpět</h1>
+          <p class="muted" id="user-email" style="margin:6px 0 0"></p>
+        </div>
+        <div class="btn-row">
+          <a href="pujcovna.html#rezervace" class="btn btn-brown btn-sm">Nová rezervace</a>
+          <button id="logout" class="btn btn-ghost btn-sm" type="button">Odhlásit se</button>
+        </div>
+      </div>
+
+      <div id="demo-notice" class="notice" hidden style="margin-bottom:22px">Ukázkový režim: databáze zatím není připojená, záznamy se ukládají jen v tomto prohlížeči.</div>
+
+      <details class="add-trip reveal">
+        <summary>Přidat půjčení do historie</summary>
+        <form id="add-trip">
+          <div class="form-row">
+            <div>
+              <label for="t-karavan">Karavan</label>
+              <select id="t-karavan" required></select>
+            </div>
+            <div><label for="t-kam">Kam jste jeli?</label><input id="t-kam" placeholder="Např. Chorvatsko, Istrie"></div>
+          </div>
+          <div class="form-row">
+            <div><label for="t-od">Od</label><input id="t-od" type="date" required></div>
+            <div><label for="t-do">Do</label><input id="t-do" type="date" required></div>
+          </div>
+          <div><button class="btn btn-primary btn-sm" type="submit">Uložit půjčení</button></div>
+        </form>
+      </details>
+
+      <h2 style="font-size:1.6rem">Historie půjčení</h2>
+      <div id="trips" class="trips"><p class="muted">Načítám…</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="center">
+        <span class="eyebrow">Pro registrované</span>
+        <h2>Výhody pro naše zákazníky</h2>
+        <p class="lead">Výhody pro registrované zákazníky právě připravujeme. Jakmile je spustíme, najdete je tady.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <h4>Karavany Helios</h4>
+        <p>Půjčovna a prodej karavanů a kempingového příslušenství v Českých Budějovicích, jižní Čechy.</p>
+        <p><a href="https://www.facebook.com/Karavany-Helios-p%C5%AFj%C4%8Dovna-a-prodej-karavan%C5%AF-415442535659956/" target="_blank" rel="noopener">Facebook →</a></p>
+      </div>
+      <div>
+        <h4>Služby</h4>
+        <ul>
+          <li><a href="pujcovna.html">Půjčování karavanů</a></li>
+          <li><a href="pujcovna.html#cenik">Ceník</a></li>
+          <li><a href="pujcovna.html#prislusenstvi">Kempingové příslušenství</a></li>
+          <li><a href="prodej.html">Prodej karavanů</a></li>
+          <li><a href="stresni-stany.html">Střešní stany</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Kontakt</h4>
+        <ul>
+          <li><a href="tel:+420602432232">+420 602 432 232</a></li>
+          <li><a href="mailto:karavanyhelios@seznam.cz">karavanyhelios@seznam.cz</a></li>
+          <li>Polní 360, 370 01 Litvínovice</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year">2026</span> Karavany Helios · Jaroslav Mikyška · IČO 04887450</span>
+      <a href="kontakt.html#gdpr">Ochrana osobních údajů</a>
+    </div>
+  </div>
+</footer>
+
+<button class="to-top" aria-label="Nahoru">↑</button>
+<script src="js/main.js"></script>
+<script src="js/karavany.js"></script>
+<script src="js/supabase-config.js"></script>
+<script src="js/ucet.js"></script>
+<script>
+(function () {
+  var A = window.HeliosAuth, K = window.KARAVANY;
+  var FOTO = { burstner: "burstner-1", ctrend: "ctrend-2", knaus: "knaus-1", camper: "camper-2", eriba: "eriba-1" };
+  var list = document.getElementById("trips");
+  if (!A.configured) document.getElementById("demo-notice").hidden = false;
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function cz(iso) { if (!iso) return ""; var p = iso.split("-"); return +p[2] + ". " + +p[1] + ". " + p[0]; }
+  function todayIso() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+
+  A.getUser().then(function (u) {
+    if (!u) { location.replace("prihlaseni.html"); return; }
+    document.getElementById("hello").textContent = u.jmeno ? "Dobrý den, " + u.jmeno.split(" ")[0] : "Vítejte zpět";
+    document.getElementById("user-email").textContent = u.email;
+    load();
+  });
+
+  document.getElementById("logout").addEventListener("click", function () { A.signOut().then(function () { location.href = "index.html"; }); });
+
+  var sel = document.getElementById("t-karavan");
+  Object.keys(K).forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = K[k].nazev; sel.appendChild(o); });
+
+  document.getElementById("add-trip").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = e.target;
+    if (f.querySelector("#t-do").value < f.querySelector("#t-od").value) { alert("Datum vrácení musí být po datu vyzvednutí."); return; }
+    A.addTrip({
+      karavan: sel.value,
+      datum_od: f.querySelector("#t-od").value,
+      datum_do: f.querySelector("#t-do").value,
+      kam: f.querySelector("#t-kam").value.trim() || null
+    }).then(function () { f.reset(); f.closest("details").open = false; load(); })
+      .catch(function (err) { alert(A.errorText(err)); });
+  });
+
+  function stars(n) { var h = ""; for (var i = 1; i <= 5; i++) h += i <= n ? "★" : "☆"; return h; }
+
+  function tripHtml(t, editing) {
+    var k = K[t.karavan] || { nazev: t.karavan };
+    var done = t.datum_do <= todayIso();
+    var answered = t.hodnoceni != null;
+    var h = '<article class="trip" data-id="' + esc(t.id) + '">' +
+      '<img src="images/thumb/' + (FOTO[t.karavan] || "burstner-1") + '.jpg" alt="' + esc(k.nazev) + '" loading="lazy">' +
+      '<div class="trip-body"><h3 style="margin-bottom:6px">' + esc(k.nazev) + "</h3>" +
+      '<div class="trip-meta"><span>Termín: <b>' + cz(t.datum_od) + " – " + cz(t.datum_do) + "</b></span>" +
+      (t.kam ? "<span>Kam: <b>" + esc(t.kam) + "</b></span>" : "") +
+      (answered ? '<span style="color:#e0a63b;letter-spacing:2px">' + stars(t.hodnoceni) + "</span>" : "") + "</div>";
+
+    if (!done && !editing) {
+      h += '<p class="muted" style="margin:0">Šťastnou cestu! Po návratu se vás tady zeptáme, jak jste si ji užili.</p>';
+    } else if (answered && !editing) {
+      if (t.zazitek) h += '<div class="trip-answer"><strong>Jak jste si to užili</strong>' + esc(t.zazitek) + "</div>";
+      if (t.pripominky) h += '<div class="trip-answer" style="margin-top:8px"><strong>Vaše připomínky</strong>' + esc(t.pripominky) + "</div>";
+      h += '<button type="button" class="btn-link js-edit" style="margin-top:10px">Upravit hodnocení</button>';
+    } else {
+      h += '<form class="trip-q js-feedback">' +
+        "<h4>Jak jste si cestu užili?</h4>" +
+        '<div><label>Kam jste jeli?</label><input name="kam" value="' + esc(t.kam || "") + '" placeholder="Např. Rakousko, jezero Wörthersee"></div>' +
+        '<div><label>Celkové hodnocení</label><div class="rating" data-value="' + (t.hodnoceni || 0) + '">' +
+        [1, 2, 3, 4, 5].map(function (i) { return '<button type="button" data-v="' + i + '" class="' + (i <= (t.hodnoceni || 0) ? "on" : "") + '" aria-label="' + i + ' z 5">★</button>'; }).join("") +
+        "</div></div>" +
+        '<div><label>Jak jste si to užili?</label><textarea name="zazitek" placeholder="Co se vám nejvíc líbilo, kde jste byli…">' + esc(t.zazitek || "") + "</textarea></div>" +
+        '<div><label>Máte pro nás nějaké připomínky?</label><textarea name="pripominky" placeholder="Co můžeme zlepšit, co v karavanu chybělo…">' + esc(t.pripominky || "") + "</textarea></div>" +
+        '<div><button class="btn btn-brown btn-sm" type="submit">Uložit hodnocení</button></div></form>';
+    }
+    return h + "</div></article>";
+  }
+
+  var trips = [];
+  function render(editId) {
+    if (!trips.length) {
+      list.innerHTML = '<div class="empty-state"><p style="margin:0 0 14px">Zatím tu nemáte žádné půjčení.</p><a href="pujcovna.html" class="btn btn-primary btn-sm">Vybrat karavan</a></div>';
+      return;
+    }
+    list.innerHTML = trips.map(function (t) { return tripHtml(t, String(t.id) === String(editId)); }).join("");
+  }
+  function load() {
+    A.listTrips().then(function (t) { trips = t || []; render(); })
+      .catch(function (err) { list.innerHTML = '<p class="form-msg show err">' + esc(A.errorText(err)) + "</p>"; });
+  }
+
+  list.addEventListener("click", function (e) {
+    var b = e.target;
+    if (b.dataset.v) {
+      var box = b.parentElement; box.dataset.value = b.dataset.v;
+      box.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", +x.dataset.v <= +b.dataset.v); });
+    }
+    if (b.classList.contains("js-edit")) render(b.closest(".trip").dataset.id);
+  });
+
+  list.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = e.target, id = f.closest(".trip").dataset.id;
+    var rating = +f.querySelector(".rating").dataset.value;
+    if (!rating) { alert("Ohodnoťte prosím cestu hvězdičkami."); return; }
+    var trip = trips.filter(function (t) { return String(t.id) === id; })[0];
+    A.updateTrip(trip.id, {
+      kam: f.kam.value.trim() || null,
+      hodnoceni: rating,
+      zazitek: f.zazitek.value.trim() || null,
+      pripominky: f.pripominky.value.trim() || null
+    }).then(load).catch(function (err) { alert(A.errorText(err)); });
+  });
+})();
+</script>
+</body>
+</html>

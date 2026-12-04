@@ -15,6 +15,7 @@
 
   // Zvýraznění aktivní záložky
   var page = location.pathname.split("/").pop().replace(".html", "") || "index";
+  if (page === "prihlaseni") page = "ucet";
   document.querySelectorAll(".menu a[data-page]").forEach(function (a) {
     if (a.dataset.page === page) a.classList.add("active");
   });
@@ -102,9 +103,9 @@
 
   function render() {
     var k = K[state.key];
-    var tabs = [["foto", "📷 Fotky (" + k.fotky.length + ")"]];
-    if (k.video) tabs.push(["video", "▶ Video prohlídka"]);
-    if (k.pudorys) tabs.push(["pudorys", "📐 Půdorys"]);
+    var tabs = [["foto", "Fotky (" + k.fotky.length + ")"]];
+    if (k.video) tabs.push(["video", "Videoprohlídka"]);
+    if (k.pudorys) tabs.push(["pudorys", "Půdorys"]);
     modal.querySelector(".modal-tabs").innerHTML = tabs.map(function (t) {
       return '<button data-tab="' + t[0] + '" class="' + (state.tab === t[0] ? "active" : "") + '">' + t[1] + "</button>";
     }).join("");

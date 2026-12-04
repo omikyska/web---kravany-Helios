@@ -405,3 +405,74 @@ textarea { min-height: 120px; resize: vertical; }
 .caravan-media .photo-count { bottom: auto; top: 14px; }
 .caravan-media .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; padding: 10px; overflow: visible; }
 .caravan-media .thumbs img { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+
+/* ===================================================================
+   Čistší typografický styl místo ikonek
+   =================================================================== */
+.page-hero { min-height: 60vh; }
+
+.check-list li { padding-left: 28px; }
+.check-list li::before {
+  content: ""; width: 14px; height: 2px; border-radius: 2px; top: .8em;
+  background: var(--brown-500); font-size: 0;
+}
+
+.feature { border-top: 2px solid var(--brown-300); padding: 22px 6px 0 0; }
+.feature-num { display: block; font-family: "Playfair Display", Georgia, serif; font-size: 2.4rem; line-height: 1; color: var(--brown-500); margin-bottom: 14px; }
+.feature p { color: var(--muted); margin: 0; }
+
+.contact-phone { display: block; font-family: "Playfair Display", Georgia, serif; font-size: clamp(1.8rem, 3.4vw, 2.4rem); color: var(--blue-800); text-decoration: none; margin-top: 18px; }
+.contact-phone:hover { color: var(--brown-500); }
+.contact-mail { display: inline-block; font-size: 1.15rem; text-decoration: none; border-bottom: 1px solid var(--blue-200); margin: 4px 0 26px; }
+.contact-mail:hover { border-color: var(--blue-600); }
+.contact-rows { margin: 0; border-top: 1px solid var(--blue-100); }
+.contact-rows > div { display: grid; grid-template-columns: 190px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--blue-100); }
+.contact-rows dt { font-size: .78rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--brown-500); padding-top: 3px; }
+.contact-rows dd { margin: 0; }
+.muted { color: var(--muted); font-size: .92rem; }
+@media (max-width: 620px) { .contact-rows > div { grid-template-columns: 1fr; gap: 2px; } }
+
+/* ===================================================================
+   Účet: přihlášení, registrace, historie půjčení
+   =================================================================== */
+.menu a.menu-account { border: 1.5px solid var(--blue-200); }
+.auth-wrap { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; background: #fff; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); }
+.auth-side { background: linear-gradient(160deg, rgba(20, 52, 78, .9), rgba(29, 74, 109, .75)), url('../images/eriba-1.jpg') center/cover; color: #fff; padding: 48px 40px; display: flex; flex-direction: column; justify-content: flex-end; }
+.auth-side h2 { color: #fff; }
+.auth-side p { opacity: .9; }
+.auth-side ul { padding: 0; margin: 10px 0 0; list-style: none; }
+.auth-side li { padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, .2); }
+.auth-form { padding: 44px 40px; display: grid; gap: 16px; align-content: start; }
+.auth-switch { display: flex; gap: 0; border-bottom: 1px solid var(--blue-100); margin-bottom: 8px; }
+.auth-switch button { flex: 1; background: none; border: 0; padding: 12px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.auth-switch button.active { color: var(--blue-800); border-color: var(--brown-500); }
+.form-msg { font-size: .92rem; padding: 10px 14px; border-radius: 10px; display: none; }
+.form-msg.show { display: block; }
+.form-msg.err { background: #fbecec; color: #8a3030; }
+.form-msg.ok { background: #e8f5ec; color: #2c6b40; }
+.notice { background: var(--brown-100); border-left: 3px solid var(--brown-500); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: .9rem; color: var(--brown-700); }
+
+.account-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin-bottom: 30px; }
+.account-head h1 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); margin: 0; }
+.trips { display: grid; gap: 22px; }
+.trip { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); display: grid; grid-template-columns: 240px 1fr; overflow: hidden; border: 1px solid var(--blue-100); }
+.trip img { width: 100%; height: 100%; object-fit: cover; min-height: 180px; }
+.trip-body { padding: 22px 26px; }
+.trip-meta { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: .92rem; color: var(--muted); margin-bottom: 12px; }
+.trip-meta b { color: var(--ink); font-weight: 600; }
+.trip-q { border-top: 1px solid var(--blue-100); margin-top: 14px; padding-top: 14px; display: grid; gap: 12px; }
+.trip-q h4 { margin: 0; font-family: "Playfair Display", Georgia, serif; color: var(--blue-800); font-size: 1.1rem; }
+.rating { display: flex; gap: 4px; }
+.rating button { background: none; border: 0; font-size: 1.6rem; line-height: 1; color: #d9d2c7; cursor: pointer; padding: 0 2px; transition: transform .15s, color .15s; }
+.rating button.on { color: #e0a63b; }
+.rating button:hover { transform: scale(1.15); }
+.trip-answer { background: var(--blue-50); border-radius: 10px; padding: 12px 16px; font-size: .95rem; }
+.trip-answer strong { display: block; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--brown-500); margin-bottom: 2px; }
+.empty-state { text-align: center; padding: 50px 20px; background: #fff; border-radius: var(--radius); border: 1.5px dashed var(--blue-200); color: var(--muted); }
+.perks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+details.add-trip { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 4px 24px; margin-bottom: 26px; }
+details.add-trip summary { cursor: pointer; padding: 16px 0; font-weight: 600; color: var(--blue-800); }
+details.add-trip form { padding-bottom: 22px; display: grid; gap: 14px; }
+@media (max-width: 860px) { .auth-wrap { grid-template-columns: 1fr; } .auth-side { padding: 34px 28px; } .auth-form { padding: 30px 24px; } .trip { grid-template-columns: 1fr; } .trip img { aspect-ratio: 16 / 9; min-height: 0; } .perks { grid-template-columns: 1fr; } }
+.btn-link { background: none; border: 0; padding: 0; font: inherit; font-size: .92rem; color: var(--blue-600); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+.btn-link:hover { color: var(--brown-500); }

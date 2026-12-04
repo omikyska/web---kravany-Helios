@@ -15,3 +15,17 @@ Nasazuje se automaticky na Vercel při každém pushi na větev `main`.
 - `images/` – upravené fotky karavanů (`images/thumb/` = náhledy), `images/logo.svg` = logo
 
 Fotky karavanů jsou vlastní (převzaté ze starého webu karavanyhelios.cz a upravené). Fotky z Unsplash jsou jen jako pozadí.
+
+## Zákaznické účty (Supabase)
+
+- `prihlaseni.html` – přihlášení a registrace, `ucet.html` – historie půjčení a hodnocení cest
+- `js/ucet.js` – práce s účty a daty, `js/supabase-config.js` – připojení k databázi
+- `supabase/schema.sql` – tabulky `profily` a `pujcky` včetně zabezpečení (RLS)
+
+Dokud v `js/supabase-config.js` nejsou vyplněné údaje, účty běží v **ukázkovém režimu** (data jen v prohlížeči).
+
+Připojení:
+1. Založit projekt na https://supabase.com
+2. SQL Editor → vložit obsah `supabase/schema.sql` → Run
+3. Project Settings → API → zkopírovat „Project URL“ a „anon public“ klíč do `js/supabase-config.js`
+4. Authentication → URL Configuration → Site URL nastavit na adresu webu na Vercelu
