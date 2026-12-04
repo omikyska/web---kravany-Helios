@@ -10,4 +10,8 @@ Nasazuje se automaticky na Vercel při každém pushi na větev `main`.
 - `kontakt.html` – kontakt, mapa, GDPR
 - `css/style.css`, `js/main.js` – společný vzhled a interaktivita
 
-Fotky jsou zatím ilustrační z Unsplash, časem nahradit vlastními fotkami karavanů.
+- `js/karavany.js` – fotky, videoprohlídky, půdorysy a ceny karavanů (pro galerii a kalendář)
+- `js/obsazenost.js` – **obsazené termíny** karavanů; zapsané termíny se v kalendáři ukážou jako obsazené
+- `images/` – upravené fotky karavanů (`images/thumb/` = náhledy), `images/logo.svg` = logo
+
+Fotky karavanů jsou vlastní (převzaté ze starého webu karavanyhelios.cz a upravené). Fotky z Unsplash jsou jen jako pozadí.

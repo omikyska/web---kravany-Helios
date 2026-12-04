@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="images/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -15,7 +16,7 @@
 <header class="site-header">
   <nav class="container nav">
     <a href="index.html" class="logo">
-      <span class="logo-mark">H</span>
+      <img src="images/logo.svg" alt="" class="logo-mark" width="48" height="48">
       <span class="logo-text">Karavany Helios<small>tvoříme vaši dovolenou</small></span>
     </a>
     <button class="nav-toggle" aria-label="Otevřít menu" aria-expanded="false">☰</button>
@@ -60,7 +61,7 @@
       </div>
       <div class="grid grid-3" style="margin-top:44px">
         <article class="card reveal">
-          <div class="card-img"><img src="https://images.unsplash.com/photo-1591447722629-2d3ecd3b2d62?auto=format&fit=crop&w=900&q=75" alt="Karavan na louce za slunečného dne" loading="lazy"></div>
+          <div class="card-img"><img src="images/thumb/camper-2.jpg" alt="Karavan Dethleffs Camper Life z naší půjčovny" loading="lazy"></div>
           <div class="card-body">
             <h3>Půjčování karavanů</h3>
             <p>Pět plně vybavených karavanů pro 3 až 6 osob. V ceně je nádobí, lůžkoviny, plyn, voda, předstan nebo markýza a havarijní pojištění.</p>
@@ -68,7 +69,7 @@
           </div>
         </article>
         <article class="card reveal">
-          <div class="card-img"><img src="https://images.unsplash.com/photo-1513311068348-19c8fbdc0bb6?auto=format&fit=crop&w=900&q=75" alt="Bílý obytný vůz" loading="lazy"></div>
+          <div class="card-img"><img src="images/thumb/home-2.jpg" alt="Karavany připravené k prodeji" loading="lazy"></div>
           <div class="card-body">
             <h3>Prodej a dovoz karavanů</h3>
             <p>Pomůžeme vám vybrat a dovézt nový nebo ojetý karavan z Německa. Poradíme s výběrem, prověříme stav a vyřídíme papíry.</p>
@@ -76,7 +77,7 @@
           </div>
         </article>
         <article class="card reveal">
-          <div class="card-img"><img src="https://images.unsplash.com/photo-1519443933981-c665c4a62ad4?auto=format&fit=crop&w=900&q=75" alt="Auto se střešním stanem v přírodě" loading="lazy"></div>
+          <div class="card-img"><img src="images/thumb/stan-2.jpg" alt="Střešní stan Vickywood na terénním autě" loading="lazy" style="object-position:center 70%"></div>
           <div class="card-body">
             <h3>Střešní stany</h3>
             <p>Proměňte své auto v pojízdnou ložnici. Půjčujeme a prodáváme kvalitní střešní stany německého výrobce Vickywood.</p>
@@ -87,10 +88,27 @@
     </div>
   </section>
 
+  <section class="section section--blue" style="padding-top:70px">
+    <div class="container">
+      <div class="center reveal">
+        <span class="eyebrow">Naše karavany</span>
+        <h2>Vyberte si z našich karavanů</h2>
+        <p class="lead">Každý karavan si můžete prohlédnout na fotkách, ve videoprohlídce i na půdorysu.</p>
+      </div>
+      <div class="fleet reveal" style="margin-top:36px">
+        <a href="pujcovna.html#burstner"><img src="images/thumb/burstner-1.jpg" alt="Bürstner Premio 495 TK" loading="lazy"><span>Bürstner Premio 495 TK</span><small>až 6 osob · od 1 500 Kč</small></a>
+        <a href="pujcovna.html#ctrend"><img src="images/thumb/ctrend-2.jpg" alt="Dethleffs C'Trend 505 FSK" loading="lazy"><span>Dethleffs C'Trend 505</span><small>až 6 osob · od 1 500 Kč</small></a>
+        <a href="pujcovna.html#knaus"><img src="images/thumb/knaus-1.jpg" alt="Knaus Sport 500 FDK" loading="lazy"><span>Knaus Sport 500 FDK</span><small>až 6 osob · od 1 400 Kč</small></a>
+        <a href="pujcovna.html#camper"><img src="images/thumb/camper-2.jpg" alt="Dethleffs Camper Life 510 TK" loading="lazy"><span>Dethleffs Camper Life</span><small>až 6 osob · od 1 500 Kč</small></a>
+        <a href="pujcovna.html#eriba"><img src="images/thumb/eriba-1.jpg" alt="Eriba Touring 310 GT" loading="lazy"><span>Eriba Touring 310 GT</span><small>až 3 osoby · od 1 300 Kč</small></a>
+      </div>
+    </div>
+  </section>
+
   <section class="section section--sand">
     <div class="container split">
       <div class="reveal">
-        <img src="https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?auto=format&fit=crop&w=1100&q=75" alt="Pár odpočívá před karavanem" loading="lazy">
+        <img class="photo" src="images/eriba-1.jpg" alt="Karavan Eriba z naší půjčovny" loading="lazy">
       </div>
       <div class="reveal">
         <span class="eyebrow">Kdo jsme</span>
@@ -135,22 +153,17 @@
     </div>
   </section>
 
-  <section class="section">
-    <div class="container split">
-      <div class="reveal">
-        <span class="eyebrow">Tip na cestu</span>
-        <h2>Nebojte se karavanu ani v zimě</h2>
-        <p>Naše karavany mají plynové topení s rozfukem, takže uvnitř udržíte přes 20 °C, i když je venku −20 °C. V Rakousku a Německu je spousta celoročních kempů přímo u sjezdovek, s lyžárnou, saunou i bazénem.</p>
-        <p>Karavan vám můžeme odvézt třeba do kempu na německé straně Šumavy nebo na parkoviště pod lanovkou na Lipně. Rádi poradíme, jak se na zimní kempování připravit.</p>
-        <a href="pujcovna.html#zima" class="btn btn-ghost">Zimní kempování</a>
-      </div>
-      <div class="reveal">
-        <img src="https://images.unsplash.com/photo-1530357075171-3c4b84478ebd?auto=format&fit=crop&w=1100&q=75" alt="Karavan v horách se zasněženými vrcholky" loading="lazy">
-      </div>
+  <section class="section bg-section" style="background-image:url('https://images.unsplash.com/photo-1530357075171-3c4b84478ebd?auto=format&fit=crop&w=2000&q=80')">
+    <div class="container reveal">
+      <span class="eyebrow">Tip na cestu</span>
+      <h2>Nebojte se karavanu ani v zimě</h2>
+      <p>Naše karavany mají plynové topení s rozfukem, takže uvnitř udržíte přes 20 °C, i když je venku −20 °C. V Rakousku a Německu je spousta celoročních kempů přímo u sjezdovek, s lyžárnou, saunou i bazénem.</p>
+      <p>Karavan vám můžeme odvézt třeba do kempu na německé straně Šumavy nebo na parkoviště pod lanovkou na Lipně. Rádi poradíme, jak se na zimní kempování připravit.</p>
+      <a href="pujcovna.html#zima" class="btn btn-outline">Zimní kempování</a>
     </div>
   </section>
 
-  <section class="section" style="padding-top:0">
+  <section class="section">
     <div class="container">
       <div class="cta-band reveal">
         <div>

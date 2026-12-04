@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Karavany Helios">
+  <defs>
+    <linearGradient id="hs" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd45e"/>
+      <stop offset="1" stop-color="#f39a2c"/>
+    </linearGradient>
+    <clipPath id="hz"><rect x="0" y="0" width="64" height="44"/></clipPath>
+  </defs>
+  <g stroke="#f2a93b" stroke-width="3" stroke-linecap="round">
+    <line x1="11" y1="40" x2="5" y2="40"/>
+    <line x1="13.8" y1="29.5" x2="8.6" y2="26.5"/>
+    <line x1="21.5" y1="21.8" x2="18.5" y2="16.6"/>
+    <line x1="32" y1="19" x2="32" y2="13"/>
+    <line x1="42.5" y1="21.8" x2="45.5" y2="16.6"/>
+    <line x1="50.2" y1="29.5" x2="55.4" y2="26.5"/>
+    <line x1="53" y1="40" x2="59" y2="40"/>
+  </g>
+  <circle cx="32" cy="40" r="16" fill="url(#hs)" clip-path="url(#hz)"/>
+  <path d="M15 46.5 C15 37 25 29.5 37 29.5 C44 29.5 48.5 33.5 48.5 39.5 L48.5 46.5 Z" fill="#1d4a6d"/>
+  <rect x="35.5" y="33" width="8" height="6" rx="2" fill="#ffd45e"/>
+  <line x1="15.5" y1="45.5" x2="9" y2="47.5" stroke="#1d4a6d" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="31" cy="47" r="4" fill="#1d4a6d" stroke="#fff" stroke-width="1.8"/>
+  <path d="M3 54 Q12 50 21 54 T39 54 T57 54" fill="none" stroke="#3b8ec8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M11 60 Q19 56.5 27 60 T43 60 T59 60" fill="none" stroke="#8cc4e8" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

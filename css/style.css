@@ -61,11 +61,8 @@ p { margin: 0 0 1em; }
 .site-header.scrolled { box-shadow: 0 4px 20px rgba(29, 74, 109, 0.08); }
 .nav { display: flex; align-items: center; justify-content: space-between; height: 76px; }
 .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--blue-800); }
-.logo-mark {
-  width: 42px; height: 42px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f6c66a, var(--brown-500));
-  display: grid; place-items: center; color: #fff; font-weight: 700; font-family: Georgia, serif;
-}
+.logo-mark { width: 48px; height: 48px; transition: transform .3s ease; }
+.logo:hover .logo-mark { transform: rotate(-6deg) scale(1.06); }
 .logo-text { font-family: "Playfair Display", Georgia, serif; font-size: 1.3rem; font-weight: 700; line-height: 1; }
 .logo-text small { display: block; font-family: "Inter", sans-serif; font-size: .7rem; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--brown-500); margin-top: 4px; }
 
@@ -300,3 +297,111 @@ textarea { min-height: 120px; resize: vertical; }
   .form { padding: 24px; }
   .hero { min-height: 72vh; }
 }
+
+/* ===================================================================
+   Pravé fotky, galerie, prohlídky, kalendář
+   =================================================================== */
+
+/* Sekce s fotkou na pozadí */
+.bg-section { position: relative; color: #fff; background: center/cover no-repeat; }
+.bg-section::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(20, 52, 78, .88), rgba(29, 74, 109, .55)); }
+.bg-section .container { position: relative; }
+.bg-section h2 { color: #fff; }
+.bg-section p { opacity: .93; max-width: 640px; }
+.bg-section .eyebrow { color: #f6c66a; }
+
+/* Ikony místo fotek */
+.icon-card { background: #fff; border-radius: var(--radius); padding: 30px 26px; box-shadow: var(--shadow); border: 1px solid var(--blue-100); transition: transform .25s, box-shadow .25s; }
+.icon-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-hover); }
+.icon-card .ico { width: 58px; height: 58px; border-radius: 16px; background: linear-gradient(135deg, var(--blue-100), var(--brown-100)); display: grid; place-items: center; font-size: 1.7rem; margin-bottom: 16px; }
+.icon-card p { color: var(--muted); margin: 0; }
+
+/* Fotky – jednotný vzhled */
+.photo { border-radius: var(--radius); box-shadow: var(--shadow); width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+
+/* Karta karavanu */
+.caravan { grid-template-columns: 420px 1fr; }
+.caravan-media { position: relative; background: var(--blue-50); }
+.caravan-media .main-photo { width: 100%; height: 100%; min-height: 300px; object-fit: cover; cursor: zoom-in; transition: transform .5s ease; }
+.caravan:hover .caravan-media .main-photo { transform: scale(1.03); }
+.caravan-media { overflow: hidden; }
+.photo-count { position: absolute; left: 14px; bottom: 14px; background: rgba(20, 40, 60, .75); color: #fff; font-size: .85rem; padding: 5px 12px; border-radius: 999px; pointer-events: none; }
+.thumbs { display: flex; gap: 8px; margin: 4px 0 16px; overflow-x: auto; padding-bottom: 4px; }
+.thumbs img { width: 74px; height: 56px; object-fit: cover; border-radius: 8px; cursor: pointer; flex: 0 0 auto; opacity: .85; transition: transform .2s, opacity .2s; }
+.thumbs img:hover { transform: scale(1.08); opacity: 1; }
+.dims { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0 0 16px; }
+.dims div { background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: 10px; padding: 8px 12px; }
+.dims small { display: block; color: var(--muted); font-size: .78rem; }
+.dims strong { color: var(--blue-800); }
+.tour-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn-sm { padding: 10px 18px; font-size: .92rem; }
+.btn-light { background: var(--blue-100); color: var(--blue-800); }
+.btn-light:hover { background: var(--blue-200); }
+.badge-3d { background: linear-gradient(135deg, var(--brown-500), #c48a52); color: #fff; }
+
+/* Okno (lightbox / video / prohlídka) */
+.modal { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center; background: rgba(12, 26, 38, .92); padding: 24px; }
+.modal.open { display: flex; animation: fade .25s ease; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.modal-inner { position: relative; width: min(1100px, 100%); max-height: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.modal-img { max-width: 100%; max-height: 78vh; border-radius: 10px; box-shadow: 0 20px 50px rgba(0, 0, 0, .4); background: #fff; }
+.modal-video { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; background: #000; }
+.modal-caption { color: #dbe7f0; font-size: .95rem; text-align: center; }
+.modal-close, .modal-prev, .modal-next { position: absolute; border: 0; background: rgba(255, 255, 255, .14); color: #fff; width: 48px; height: 48px; border-radius: 50%; font-size: 1.4rem; cursor: pointer; transition: background .2s, transform .2s; }
+.modal-close:hover, .modal-prev:hover, .modal-next:hover { background: rgba(255, 255, 255, .28); transform: scale(1.08); }
+.modal-close { top: -6px; right: -6px; z-index: 2; }
+.modal-prev { left: -64px; top: 45%; }
+.modal-next { right: -64px; top: 45%; }
+.modal-tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.modal-tabs button { border: 1px solid rgba(255, 255, 255, .3); background: transparent; color: #fff; padding: 8px 16px; border-radius: 999px; cursor: pointer; font: inherit; font-size: .92rem; }
+.modal-tabs button.active { background: #fff; color: var(--blue-800); }
+@media (max-width: 1240px) { .modal-prev { left: 8px; } .modal-next { right: 8px; } .modal-close { top: 8px; right: 8px; } }
+
+/* Kalendář */
+.calendar { background: var(--blue-50); border: 1.5px solid var(--blue-200); border-radius: 12px; padding: 14px; }
+.cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.cal-head button { border: 0; background: #fff; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 1.1rem; color: var(--blue-800); box-shadow: 0 2px 6px rgba(29, 74, 109, .12); transition: transform .2s; }
+.cal-head button:hover { transform: scale(1.1); }
+.cal-head button:disabled { opacity: .3; cursor: default; transform: none; }
+.cal-months { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.cal-month h4 { margin: 0 0 8px; text-align: center; font-size: .98rem; color: var(--blue-800); text-transform: capitalize; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal-dow { font-size: .72rem; text-align: center; color: var(--muted); font-weight: 600; padding: 2px 0; }
+.cal-day { aspect-ratio: 1; border: 0; background: #fff; border-radius: 8px; font: inherit; font-size: .86rem; cursor: pointer; color: var(--ink); transition: background .15s, transform .15s; padding: 0; }
+.cal-day:hover:not(:disabled) { background: var(--blue-200); transform: scale(1.08); }
+.cal-day:disabled { background: transparent; color: #b5c0c8; cursor: default; }
+.cal-day.booked { background: repeating-linear-gradient(135deg, #f3e3e3, #f3e3e3 4px, #fbf3f3 4px, #fbf3f3 8px); color: #b08a8a; text-decoration: line-through; }
+.cal-day.in-range { background: var(--blue-200); border-radius: 0; }
+.cal-day.start, .cal-day.end { background: var(--blue-600); color: #fff; font-weight: 700; }
+.cal-day.start { border-radius: 8px 0 0 8px; }
+.cal-day.end { border-radius: 0 8px 8px 0; }
+.cal-day.start.end { border-radius: 8px; }
+.cal-day.empty { visibility: hidden; }
+.cal-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); margin-top: 10px; }
+.cal-legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.cal-legend .l-sel::before { background: var(--blue-600); }
+.cal-legend .l-booked::before { background: #f0dada; }
+.price-box { background: linear-gradient(135deg, var(--brown-100), #fff); border: 1px solid var(--brown-300); border-radius: 12px; padding: 16px 18px; }
+.price-box .total { font-family: "Playfair Display", Georgia, serif; font-size: 1.6rem; color: var(--brown-700); }
+.price-box ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: .9rem; }
+.price-box p { margin: 0; }
+
+/* Naše karavany – pás na úvodu */
+.fleet { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.fleet a { display: block; text-decoration: none; color: var(--ink); background: #fff; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); transition: transform .25s, box-shadow .25s; }
+.fleet a:hover { transform: translateY(-6px) scale(1.02); box-shadow: var(--shadow-hover); }
+.fleet img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.fleet span { display: block; padding: 12px 14px 4px; font-weight: 600; font-size: .95rem; color: var(--blue-800); }
+.fleet small { display: block; padding: 0 14px 14px; color: var(--brown-500); font-weight: 600; }
+
+@media (max-width: 1100px) { .fleet { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 980px) { .caravan { grid-template-columns: 1fr; } .caravan-media .main-photo { aspect-ratio: 16 / 10; min-height: 0; } }
+@media (max-width: 620px) { .cal-months { grid-template-columns: 1fr; } .cal-month + .cal-month { display: none; } .fleet { grid-template-columns: 1fr 1fr; } }
+
+/* Fotka karavanu 4:3 + náhledy pod ní */
+.caravan { align-items: start; }
+.caravan-media { align-self: stretch; }
+.caravan-media .main-photo { height: auto; min-height: 0; aspect-ratio: 4 / 3; }
+.caravan-media .photo-count { bottom: auto; top: 14px; }
+.caravan-media .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; padding: 10px; overflow: visible; }
+.caravan-media .thumbs img { width: 100%; height: auto; aspect-ratio: 4 / 3; }
