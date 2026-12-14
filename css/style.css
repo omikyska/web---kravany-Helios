@@ -526,11 +526,6 @@ details.add-trip form { padding-bottom: 22px; display: grid; gap: 14px; }
 .b-check input { accent-color: var(--blue-600); width: 18px; height: 18px; margin: 3px 0 0; }
 .b-check small { display: block; color: var(--muted); font-size: .85rem; }
 .b-extras { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.b-extra span { flex: 1; font-size: .93rem; }
-.b-extra em { font-style: normal; font-size: .85rem; color: var(--brown-700); font-weight: 600; white-space: nowrap; }
-.b-km label small { display: block; font-weight: 400; color: var(--muted); }
-.b-km-row { display: flex; align-items: center; gap: 10px; max-width: 220px; margin-top: 6px; }
-.b-km-row span { color: var(--muted); }
 .b-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .booking-sum { position: sticky; top: 100px; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 26px; display: grid; gap: 12px; border-top: 4px solid var(--brown-500); }
 .booking-sum p { margin: 0; }
@@ -549,3 +544,89 @@ details.add-trip form { padding-bottom: 22px; display: grid; gap: 14px; }
 .b-submit:disabled { opacity: .5; cursor: not-allowed; }
 @media (max-width: 980px) { .booking { grid-template-columns: 1fr; } .booking-sum { position: static; } }
 @media (max-width: 620px) { .b-step { padding: 20px 16px; } .b-dates, .b-extras { grid-template-columns: 1fr; } }
+
+/* ---------- Interaktivní kalkulačka ---------- */
+.b-date--ret .b-date-row { justify-content: center; min-height: 32px; }
+.b-len, .b-km { display: grid; gap: 12px; background: var(--blue-50); border-radius: 14px; padding: 18px 20px; }
+.b-len-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.b-len-label { font-weight: 600; color: var(--blue-800); }
+.b-len-label small { display: block; font-weight: 400; font-size: .84rem; color: var(--muted); }
+.b-stepper { display: flex; align-items: center; gap: 12px; }
+.b-pm--lg { width: 40px; height: 40px; font-size: 1.3rem; }
+.b-len-out { min-width: 92px; text-align: center; color: var(--muted); }
+.b-len-out strong { font-family: "Playfair Display", Georgia, serif; font-size: 2rem; color: var(--blue-800); margin-right: 2px; }
+.b-len-scale { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); margin-top: -4px; }
+.b-len-note { margin: 0; background: #fff7e8; border-left: 3px solid var(--brown-500); border-radius: 0 8px 8px 0; padding: 8px 12px; font-size: .88rem; }
+.b-len .b-presets button.active { background: var(--blue-800); border-color: var(--blue-800); color: #fff; }
+.b-sub { margin: -6px 0 0; color: var(--muted); font-size: .9rem; }
+
+/* posuvníky */
+.b-step input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 10px; border-radius: 999px; cursor: pointer; margin: 4px 0;
+  background: linear-gradient(90deg, var(--blue-600) var(--p, 0%), var(--blue-200) var(--p, 0%)); }
+.b-step input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 3px solid var(--brown-500); box-shadow: 0 3px 10px rgba(29, 74, 109, .25); transition: transform .15s; }
+.b-step input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--brown-500); box-shadow: 0 3px 10px rgba(29, 74, 109, .25); }
+.b-step input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.18); }
+.b-step input[type="range"]:focus-visible { outline: 3px solid var(--blue-200); outline-offset: 4px; }
+.b-km-val { display: flex; align-items: center; gap: 8px; }
+.b-km-val input { width: 92px; text-align: right; font-weight: 600; }
+.b-km-val span { color: var(--muted); }
+
+/* kalendář jako rozbalovací */
+.b-cal-wrap summary { cursor: pointer; font-weight: 600; color: var(--blue-600); font-size: .92rem; margin-bottom: 10px; }
+
+/* dlaždice náčiní */
+.b-extras { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.b-extra { display: grid; gap: 4px; align-content: start; text-align: left; font: inherit; color: var(--ink); background: #fff; border: 1.5px solid var(--blue-100); border-radius: 14px; padding: 16px 16px 14px; cursor: pointer; position: relative; transition: border-color .2s, background .2s, transform .2s, box-shadow .2s; }
+.b-extra:hover { border-color: var(--blue-200); transform: translateY(-2px); box-shadow: 0 8px 18px rgba(29, 74, 109, .08); }
+.b-extra-name { font-weight: 600; font-size: .95rem; line-height: 1.3; padding-right: 26px; }
+.b-extra-price { font-size: .85rem; color: var(--muted); }
+.b-extra-state { margin-top: 8px; font-size: .85rem; font-weight: 600; }
+.b-extra-state .add { color: var(--blue-600); }
+.b-extra-state .add::before { content: "+ "; }
+.b-extra-state .on { display: none; color: var(--brown-700); }
+.b-extra::after { content: ""; position: absolute; top: 14px; right: 14px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--blue-200); transition: background .2s, border-color .2s; }
+.b-extra[aria-pressed="true"] { border-color: var(--brown-500); background: var(--brown-100); }
+.b-extra[aria-pressed="true"]::after { background: var(--brown-500) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat; border-color: var(--brown-500); }
+.b-extra[aria-pressed="true"] .add { display: none; }
+.b-extra[aria-pressed="true"] .on { display: inline; }
+.b-extra.pop { animation: b-pop .3s ease; }
+@keyframes b-pop { 40% { transform: scale(.96); } 100% { transform: none; } }
+
+/* živý souhrn */
+.b-sum-live, .b-sum-done { display: grid; gap: 12px; }
+.b-sum-live[hidden], .b-sum-done[hidden] { display: none; }
+.b-big { display: grid; gap: 2px; padding: 6px 0 2px; }
+.b-big span { font-family: "Playfair Display", Georgia, serif; font-size: 2.6rem; line-height: 1.1; color: var(--brown-700); font-variant-numeric: tabular-nums; }
+.b-big small { color: var(--muted); font-size: .86rem; }
+.b-big.bump span { animation: b-bump .4s ease; }
+@keyframes b-bump { 30% { color: var(--brown-500); transform: translateY(-2px); } }
+.b-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--blue-100); gap: 2px; }
+.b-bar .seg { transition: width .45s cubic-bezier(.2, .8, .2, 1); min-width: 4px; }
+.seg--najem, .lg--najem::before { background: var(--blue-600); }
+.seg--nacini, .lg--nacini::before { background: var(--brown-500); }
+.seg--doprava, .lg--doprava::before { background: #e3b25b; }
+.seg--priplatek, .lg--priplatek::before { background: #9fb4c4; }
+.b-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .9rem; }
+.b-legend li { display: flex; align-items: center; gap: 8px; }
+.b-legend li::before { content: ""; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.b-legend li span { flex: 1; }
+.b-save { margin: 0; background: #eaf6ee; color: #2f6b45; border-radius: 8px; padding: 8px 12px; font-size: .88rem; font-weight: 600; }
+.b-detail summary { cursor: pointer; font-size: .88rem; color: var(--blue-600); font-weight: 600; }
+.b-detail .b-lines { margin-top: 10px; }
+
+/* mobilní lišta s cenou */
+.b-mobile-bar { display: none; }
+@media (max-width: 980px) {
+  .b-mobile-bar { display: flex; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 60; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--blue-800); color: #fff; border-radius: 16px; padding: 10px 12px 10px 18px; box-shadow: 0 12px 30px rgba(20, 52, 78, .35);
+    transform: translateY(140%); transition: transform .3s ease; }
+  .b-mobile-bar.show { transform: none; }
+  .b-mobile-bar small { display: block; font-size: .72rem; opacity: .75; text-transform: uppercase; letter-spacing: .08em; }
+  .b-mobile-bar strong { font-family: "Playfair Display", Georgia, serif; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+}
+@media (max-width: 620px) { .b-extras { grid-template-columns: 1fr 1fr; } .b-extra { padding: 12px; } .b-len, .b-km { padding: 14px; } .b-big span { font-size: 2.2rem; } }
+.b-len-scale--abs { position: relative; display: block; height: 1.2em; margin: -4px 14px 0; }
+.b-len-scale--abs span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.b-len-scale--abs span:first-child { transform: translateX(-14px); }
+.b-len-scale--abs span:last-child { transform: translateX(calc(-100% + 14px)); }
+@media (max-width: 980px) { body:has(.b-mobile-bar.show) .to-top { opacity: 0; pointer-events: none; } }

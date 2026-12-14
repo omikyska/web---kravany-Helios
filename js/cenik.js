@@ -54,21 +54,21 @@
     }
 
     var radky = [];
-    if (vysoke) radky.push({ text: dny(vysoke) + " × " + kc(k.ceny[0]) + " (prázdniny)", castka: vysoke * k.ceny[0] });
-    if (nizke) radky.push({ text: dny(nizke) + " × " + kc(k.ceny[1]), castka: nizke * k.ceny[1] });
+    if (vysoke) radky.push({ text: dny(vysoke) + " × " + kc(k.ceny[0]) + " (prázdniny)", castka: vysoke * k.ceny[0], typ: "najem" });
+    if (nizke) radky.push({ text: dny(nizke) + " × " + kc(k.ceny[1]), castka: nizke * k.ceny[1], typ: "najem" });
     var najem = vysoke * k.ceny[0] + nizke * k.ceny[1];
-    if (vecer) radky.push({ text: "Převzetí po 18:00, první den neúčtujeme", castka: 0 });
-    if (!prazdniny && placene >= 6) radky.push({ text: "Sleva 10 % mimo prázdniny", castka: -Math.round(najem * CENIK.slevaMimoPrazdniny) });
-    if (topeni) radky.push({ text: "Topení (říjen–květen), " + dny(topeni) + " × " + kc(CENIK.topeni), castka: topeni * CENIK.topeni });
-    if (celkemDni < 3) radky.push({ text: "Krátká zápůjčka (méně než 3 dny)", castka: CENIK.kratka });
+    if (vecer) radky.push({ text: "Převzetí po 18:00, první den neúčtujeme", castka: 0, typ: "sleva" });
+    if (!prazdniny && placene >= 6) radky.push({ text: "Sleva 10 % mimo prázdniny", castka: -Math.round(najem * CENIK.slevaMimoPrazdniny), typ: "sleva" });
+    if (topeni) radky.push({ text: "Topení (říjen–květen), " + dny(topeni) + " × " + kc(CENIK.topeni), castka: topeni * CENIK.topeni, typ: "priplatek" });
+    if (celkemDni < 3) radky.push({ text: "Krátká zápůjčka (méně než 3 dny)", castka: CENIK.kratka, typ: "priplatek" });
 
     (v.prislusenstvi || []).forEach(function (id) {
       var p = CENIK.prislusenstvi.filter(function (x) { return x.id === id; })[0];
-      if (p) radky.push({ text: p.nazev + ", " + dny(placene) + " × " + kc(p.cena), castka: placene * p.cena });
+      if (p) radky.push({ text: p.nazev + ", " + dny(placene) + " × " + kc(p.cena), castka: placene * p.cena, typ: "nacini", id: p.id });
     });
 
     var km = Math.max(0, Math.round(+v.km || 0));
-    if (km) radky.push({ text: "Přistavení karavanu, " + km + " km × " + kc(CENIK.zaKm), castka: km * CENIK.zaKm });
+    if (km) radky.push({ text: "Přistavení karavanu, " + km + " km × " + kc(CENIK.zaKm), castka: km * CENIK.zaKm, typ: "doprava" });
 
     var celkem = radky.reduce(function (s, r) { return s + r.castka; }, 0);
     var zaloha = Math.min(5000, Math.max(2000, Math.round(celkem * 0.2 / 100) * 100));

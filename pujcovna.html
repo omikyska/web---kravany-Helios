@@ -308,7 +308,7 @@
       <div class="center reveal">
         <span class="eyebrow">Kalkulace a rezervace</span>
         <h2>Spočítejte si celou dovolenou</h2>
-        <p class="lead">Vyberte karavan, termín a co chcete přibalit. Cena se přepočítá hned a odpovídá našemu ceníku. Obsazené dny v kalendáři vidíte rovnou, takže se nestane, že by si stejný termín zarezervoval někdo jiný.</p>
+        <p class="lead">Posuňte délku pobytu, přidejte si, co chcete vzít s sebou, a cena se přepočítá v reálném čase. Obsazené dny vidíte rovnou v kalendáři, takže si stejný termín nezarezervuje nikdo jiný.</p>
       </div>
       <form class="booking reveal" id="booking" novalidate>
         <div class="booking-main">
@@ -318,33 +318,56 @@
           </fieldset>
 
           <fieldset class="b-step">
-            <legend><span>2</span>Kdy pojedete</legend>
+            <legend><span>2</span>Kdy a na jak dlouho</legend>
             <div class="b-dates">
               <div class="b-date">
                 <small>Převzetí</small>
-                <div class="b-date-row"><button type="button" class="b-pm" data-shift="od:-1" aria-label="O den dříve">−</button><strong id="b-od">vyberte v kalendáři</strong><button type="button" class="b-pm" data-shift="od:1" aria-label="O den později">+</button></div>
+                <div class="b-date-row"><button type="button" class="b-pm" data-shift="-1" aria-label="Převzetí o den dříve">−</button><strong id="b-od">vyberte níže</strong><button type="button" class="b-pm" data-shift="1" aria-label="Převzetí o den později">+</button></div>
               </div>
-              <div class="b-date">
+              <div class="b-date b-date--ret">
                 <small>Vrácení</small>
-                <div class="b-date-row"><button type="button" class="b-pm" data-shift="do:-1" aria-label="O den dříve">−</button><strong id="b-do">–</strong><button type="button" class="b-pm" data-shift="do:1" aria-label="O den později">+</button></div>
+                <div class="b-date-row"><strong id="b-do">–</strong></div>
               </div>
             </div>
-            <div class="b-presets">
-              <button type="button" data-days="3">Prodloužený víkend</button>
-              <button type="button" data-days="7">Týden</button>
-              <button type="button" data-days="10">10 dní</button>
-              <button type="button" data-days="14">Dva týdny</button>
+
+            <div class="b-len">
+              <div class="b-len-head">
+                <span class="b-len-label">Délka pobytu</span>
+                <div class="b-stepper">
+                  <button type="button" class="b-pm b-pm--lg" data-len="-1" aria-label="O den méně">−</button>
+                  <output id="b-len-out" class="b-len-out"><strong>7</strong> dní</output>
+                  <button type="button" class="b-pm b-pm--lg" data-len="1" aria-label="O den více">+</button>
+                </div>
+              </div>
+              <input type="range" id="b-len" min="1" max="30" value="7" aria-label="Počet dní v karavanu">
+              <div class="b-len-scale b-len-scale--abs"><span style="left:0">1 den</span><span style="left:20.7%">týden</span><span style="left:44.8%">2 týdny</span><span style="left:69%">3 týdny</span><span style="left:100%">30 dní</span></div>
+              <p class="b-len-note" id="b-len-note" hidden></p>
+              <div class="b-presets">
+                <button type="button" data-days="3">Prodloužený víkend</button>
+                <button type="button" data-days="7">Týden</button>
+                <button type="button" data-days="10">10 dní</button>
+                <button type="button" data-days="14">Dva týdny</button>
+              </div>
             </div>
-            <div id="calendar" class="calendar"></div>
+
+            <details class="b-cal-wrap" id="b-cal-wrap" open>
+              <summary>Kalendář obsazenosti</summary>
+              <div id="calendar" class="calendar"></div>
+            </details>
             <label class="b-check" id="b-vecer-wrap"><input type="checkbox" id="b-vecer"> <span>Karavan převezmu až po 18:00<small>První den vám pak neúčtujeme.</small></span></label>
           </fieldset>
 
           <fieldset class="b-step">
             <legend><span>3</span>Co přibalit</legend>
+            <p class="b-sub">Kliknutím přidáte nebo odeberete. Cena se počítá za každý den pronájmu.</p>
             <div class="b-extras" id="b-extras"></div>
             <div class="b-km">
-              <label for="b-km">Přistavení karavanu <small>18 Kč za km, karavan přivezeme třeba do kempu nebo pod sjezdovku</small></label>
-              <div class="b-km-row"><input id="b-km" type="number" min="0" step="10" placeholder="0" inputmode="numeric"><span>km</span></div>
+              <div class="b-len-head">
+                <span class="b-len-label">Přistavení karavanu<small>18 Kč za km, třeba do kempu nebo pod sjezdovku</small></span>
+                <div class="b-km-val"><input id="b-km-num" type="number" min="0" max="1000" step="5" value="0" inputmode="numeric" aria-label="Kilometry"><span>km</span></div>
+              </div>
+              <input type="range" id="b-km" min="0" max="300" step="5" value="0" aria-label="Vzdálenost pro přistavení v km">
+              <div class="b-len-scale"><span>vyzvednu si sám</span><span>100 km</span><span>200 km</span><span>300 km</span></div>
             </div>
           </fieldset>
 
@@ -360,8 +383,28 @@
           </fieldset>
         </div>
 
-        <aside class="booking-sum" id="b-sum" aria-live="polite"></aside>
+        <aside class="booking-sum" id="b-sum" aria-live="polite">
+          <div class="b-sum-live" id="b-sum-live">
+            <p class="b-sum-car" id="s-car"></p>
+            <p class="b-sum-when" id="s-when"></p>
+            <div class="b-big"><span id="s-total">0 Kč</span><small id="s-perday"></small></div>
+            <div class="b-bar" id="s-bar" aria-hidden="true"></div>
+            <ul class="b-legend" id="s-legend"></ul>
+            <p class="b-save" id="s-save" hidden></p>
+            <details class="b-detail"><summary>Podrobný rozpis</summary><dl class="b-lines" id="s-lines"></dl></details>
+            <dl class="b-lines b-lines--small"><div><dt>Záloha na rezervaci</dt><dd id="s-zaloha">–</dd></div><div><dt>Vratná kauce při předání</dt><dd id="s-kauce"></dd></div></dl>
+            <p class="b-note">Cena je konečná, v ceně je plyn, voda, chemie do WC a havarijní pojištění.</p>
+            <p class="b-alert" id="s-alert" hidden></p>
+            <button class="btn btn-brown b-submit" type="submit" id="s-submit">Rezervovat termín</button>
+            <p class="form-hint">Termín vám hned podržíme a do 24 hodin se ozveme s potvrzením a platbou zálohy. Raději voláte? <a href="tel:+420602432232">602 432 232</a>. Odesláním souhlasíte se <a href="kontakt.html#gdpr">zpracováním osobních údajů</a>.</p>
+          </div>
+          <div class="b-sum-done" id="b-sum-done" hidden></div>
+        </aside>
       </form>
+      <div class="b-mobile-bar" id="b-mobile-bar" aria-hidden="true">
+        <div><small>Celkem</small><strong id="m-total">0 Kč</strong></div>
+        <a href="#b-sum" class="btn btn-brown btn-sm">Rezervovat</a>
+      </div>
     </div>
   </section>
 </main>
