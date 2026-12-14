@@ -1,5 +1,41 @@
 {
   "crons": [
     { "path": "/api/cron-emaily", "schedule": "0 6 * * *" }
+  ],
+  "redirects": [
+    { "source": "/pronajemkaravanujiznicechy", "destination": "/pujcovna.html", "permanent": true },
+    { "source": "/pronajemkaravanujiznicechy/", "destination": "/pujcovna.html", "permanent": true },
+    { "source": "/pronajem-karavanu-burstner", "destination": "/pujcovna.html#burstner", "permanent": true },
+    { "source": "/pronajem-karavanu-burstner/", "destination": "/pujcovna.html#burstner", "permanent": true },
+    { "source": "/dethleffs", "destination": "/pujcovna.html#ctrend", "permanent": true },
+    { "source": "/dethleffs/", "destination": "/pujcovna.html#ctrend", "permanent": true },
+    { "source": "/knaus-sport", "destination": "/pujcovna.html#knaus", "permanent": true },
+    { "source": "/knaus-sport/", "destination": "/pujcovna.html#knaus", "permanent": true },
+    { "source": "/pronajemdethleffs", "destination": "/pujcovna.html#camper", "permanent": true },
+    { "source": "/pronajemdethleffs/", "destination": "/pujcovna.html#camper", "permanent": true },
+    { "source": "/minikaravan", "destination": "/pujcovna.html#eriba", "permanent": true },
+    { "source": "/minikaravan/", "destination": "/pujcovna.html#eriba", "permanent": true },
+    { "source": "/cenik", "destination": "/pujcovna.html#cenik", "permanent": true },
+    { "source": "/cenik/", "destination": "/pujcovna.html#cenik", "permanent": true },
+    { "source": "/cenypronajmukaravanu", "destination": "/pujcovna.html#cenik", "permanent": true },
+    { "source": "/cenypronajmukaravanu/", "destination": "/pujcovna.html#cenik", "permanent": true },
+    { "source": "/karavanyprislusenstvi", "destination": "/pujcovna.html#prislusenstvi", "permanent": true },
+    { "source": "/karavanyprislusenstvi/", "destination": "/pujcovna.html#prislusenstvi", "permanent": true },
+    { "source": "/prodejkaravanujiznicechy", "destination": "/prodej.html", "permanent": true },
+    { "source": "/prodejkaravanujiznicechy/", "destination": "/prodej.html", "permanent": true },
+    { "source": "/obytnevestavby", "destination": "/prodej.html", "permanent": true },
+    { "source": "/obytnevestavby/", "destination": "/prodej.html", "permanent": true },
+    { "source": "/vestavby-stresni-stany", "destination": "/stresni-stany.html", "permanent": true },
+    { "source": "/vestavby-stresni-stany/", "destination": "/stresni-stany.html", "permanent": true },
+    { "source": "/jackfruit-135", "destination": "/stresni-stany.html", "permanent": true },
+    { "source": "/jackfruit-135/", "destination": "/stresni-stany.html", "permanent": true },
+    { "source": "/provedeni-sport", "destination": "/stresni-stany.html", "permanent": true },
+    { "source": "/provedeni-sport/", "destination": "/stresni-stany.html", "permanent": true },
+    { "source": "/provedeni-bike", "destination": "/stresni-stany.html", "permanent": true },
+    { "source": "/provedeni-bike/", "destination": "/stresni-stany.html", "permanent": true },
+    { "source": "/zimni-kempovani-s-karavanem-na-lyze", "destination": "/tipy.html", "permanent": true },
+    { "source": "/zimni-kempovani-s-karavanem-na-lyze/", "destination": "/tipy.html", "permanent": true },
+    { "source": "/pujcovnakaravanuceskebudejovice", "destination": "/kontakt.html", "permanent": true },
+    { "source": "/pujcovnakaravanuceskebudejovice/", "destination": "/kontakt.html", "permanent": true }
   ]
 }
