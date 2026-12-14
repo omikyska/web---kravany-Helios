@@ -12,7 +12,9 @@ Nasazuje se automaticky na Vercel při každém pushi na větev `main`.
 - `css/style.css`, `js/main.js` – společný vzhled a interaktivita
 
 - `js/karavany.js` – fotky, videoprohlídky, půdorysy a ceny karavanů (pro galerii a kalendář)
-- `js/obsazenost.js` – **obsazené termíny** karavanů; zapsané termíny se v kalendáři ukážou jako obsazené
+- `js/cenik.js` – **ceník** (ceny karavanů, příslušenství, příplatky). Používá ho kalkulačka i server, ceny se mění jen tady
+- `js/rezervace.js` – kalkulačka a rezervační kalendář na stránce půjčovny
+- `js/obsazenost.js` – ručně zapsané obsazené termíny (doplňují rezervace z databáze); formát `["RRRR-MM-DD","RRRR-MM-DD"]`, oba dny včetně
 - `images/` – upravené fotky karavanů (`images/thumb/` = náhledy), `images/logo.svg` = logo
 
 Fotky karavanů jsou vlastní (převzaté ze starého webu karavanyhelios.cz a upravené). Fotky z Unsplash jsou jen jako pozadí. Fotky kempů v `images/tipy/` pocházejí z webů jednotlivých kempů (uveden zdroj).
@@ -30,3 +32,32 @@ Připojení:
 2. SQL Editor → vložit obsah `supabase/schema.sql` → Run
 3. Project Settings → API → zkopírovat „Project URL“ a „anon public“ klíč do `js/supabase-config.js`
 4. Authentication → URL Configuration → Site URL nastavit na adresu webu na Vercelu
+
+## Rezervace, sdílený kalendář a automatické e-maily
+
+- `api/obsazenost.js` – obsazené dny pro kalendář (bez osobních údajů)
+- `api/rezervace.js` – uloží rezervaci, pošle potvrzení zákazníkovi a upozornění majiteli
+- `api/cron-emaily.js` – každý den ráno (viz `vercel.json`) pošle e-mail v den převzetí a den po vrácení
+- tabulka `rezervace` v `supabase/schema.sql`; databáze sama nedovolí dvě rezervace stejného karavanu přes sebe
+
+Stavy rezervace (mění se v Supabase → Table Editor → `rezervace` → sloupec `stav`):
+- `poptavka` – nová rezervace z webu, termín je v kalendáři zablokovaný
+- `potvrzeno` – zaplacená záloha; jen těmto rezervacím chodí automatické e-maily
+- `zruseno` – termín se uvolní
+
+Rezervaci po telefonu stačí přidat jako nový řádek v tabulce (stav `potvrzeno`) a objeví se v kalendáři.
+
+Nastavení (jednorázově):
+1. V Supabase spustit `supabase/schema.sql` (SQL Editor → Run).
+2. Založit účet na https://resend.com, ověřit doménu karavanyhelios.cz (Domains → Add domain, DNS záznamy zadat u správce domény) a vytvořit API klíč.
+3. Ve Vercelu: Project → Settings → Environment Variables přidat:
+   - `SUPABASE_URL` – Supabase → Project Settings → API → Project URL
+   - `SUPABASE_SERVICE_ROLE_KEY` – tamtéž, klíč „service_role“ (tajný, nikam jinam ho nedávat)
+   - `RESEND_API_KEY` – klíč z Resend
+   - `MAIL_FROM` – např. `Karavany Helios <rezervace@karavanyhelios.cz>`
+   - `MAIL_MAJITEL` – kam chodí upozornění na nové rezervace (výchozí karavanyhelios@seznam.cz)
+   - `WEB_URL` – např. `https://www.karavanyhelios.cz`
+   - `CRON_SECRET` – libovolné dlouhé náhodné heslo
+4. Deployments → Redeploy, aby se proměnné načetly.
+
+Dokud není nastaveno, kalkulačka funguje a rezervace se odešle e-mailem (otevře se poštovní program).

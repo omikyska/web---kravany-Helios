@@ -302,46 +302,65 @@
     </div>
   </section>
 
-  <!-- Rezervace -->
+  <!-- Rezervace a kalkulačka -->
   <section class="section section--blue" id="rezervace">
     <div class="container">
       <div class="center reveal">
-        <span class="eyebrow">Rezervace</span>
-        <h2>Rezervujte si svůj karavan včas</h2>
-        <p class="lead">Vyberte karavan a v kalendáři si označte den vyzvednutí a den vrácení. Hned uvidíte orientační cenu a my se vám co nejdříve ozveme s potvrzením.</p>
+        <span class="eyebrow">Kalkulace a rezervace</span>
+        <h2>Spočítejte si celou dovolenou</h2>
+        <p class="lead">Vyberte karavan, termín a co chcete přibalit. Cena se přepočítá hned a odpovídá našemu ceníku. Obsazené dny v kalendáři vidíte rovnou, takže se nestane, že by si stejný termín zarezervoval někdo jiný.</p>
       </div>
-      <form class="form reveal" data-mail="Rezervace karavanu – poptávka z webu" style="margin-top:36px;max-width:980px;margin-left:auto;margin-right:auto">
-        <div class="form-row" style="grid-template-columns:1.2fr 1fr;align-items:start">
-          <div style="display:grid;gap:14px">
-            <div>
-              <label for="zajem">Karavan</label>
-              <select id="zajem" name="Karavan">
-                <option value="burstner">Bürstner Premio 495 TK (až 6 osob)</option>
-                <option value="ctrend">Dethleffs C'Trend 505 FSK (až 6 osob)</option>
-                <option value="knaus">Knaus Sport 500 FDK (až 6 osob)</option>
-                <option value="camper">Dethleffs Camper Life 510 TK (až 6 osob)</option>
-                <option value="eriba">Eriba Touring 310 GT (až 3 osoby)</option>
-                <option value="konzultace">Nevím si rady, chci poradit</option>
-              </select>
+      <form class="booking reveal" id="booking" novalidate>
+        <div class="booking-main">
+          <fieldset class="b-step">
+            <legend><span>1</span>Který karavan</legend>
+            <div class="b-caravans" id="b-caravans"></div>
+          </fieldset>
+
+          <fieldset class="b-step">
+            <legend><span>2</span>Kdy pojedete</legend>
+            <div class="b-dates">
+              <div class="b-date">
+                <small>Převzetí</small>
+                <div class="b-date-row"><button type="button" class="b-pm" data-shift="od:-1" aria-label="O den dříve">−</button><strong id="b-od">vyberte v kalendáři</strong><button type="button" class="b-pm" data-shift="od:1" aria-label="O den později">+</button></div>
+              </div>
+              <div class="b-date">
+                <small>Vrácení</small>
+                <div class="b-date-row"><button type="button" class="b-pm" data-shift="do:-1" aria-label="O den dříve">−</button><strong id="b-do">–</strong><button type="button" class="b-pm" data-shift="do:1" aria-label="O den později">+</button></div>
+              </div>
             </div>
-            <div>
-              <label>Termín zápůjčky</label>
-              <div id="calendar" class="calendar"></div>
-              <input type="hidden" id="od" name="Vyzvednutí">
-              <input type="hidden" id="do" name="Vrácení">
-              <input type="hidden" id="cena" name="Orientační cena">
+            <div class="b-presets">
+              <button type="button" data-days="3">Prodloužený víkend</button>
+              <button type="button" data-days="7">Týden</button>
+              <button type="button" data-days="10">10 dní</button>
+              <button type="button" data-days="14">Dva týdny</button>
             </div>
-          </div>
-          <div style="display:grid;gap:14px">
-            <div id="price-box" class="price-box"></div>
-            <div><label for="jmeno">Jméno a příjmení</label><input id="jmeno" name="Jméno" required></div>
-            <div><label for="telefon">Telefon</label><input id="telefon" name="Telefon" type="tel" required></div>
-            <div><label for="email">E-mail</label><input id="email" name="E-mail" type="email" required></div>
-            <div><label for="termin">Poznámka</label><textarea id="termin" name="Poznámka" placeholder="Počet osob, příslušenství (nosič kol, předstan…), přistavení…" style="min-height:90px"></textarea></div>
-            <button class="btn btn-brown" type="submit">Odeslat poptávku</button>
-            <p class="form-hint">Formulář otevře váš e-mail s předvyplněnou zprávou. Raději voláte? <a href="tel:+420602432232">602 432 232</a>. Odesláním souhlasíte se <a href="kontakt.html#gdpr">zpracováním osobních údajů</a>.</p>
-          </div>
+            <div id="calendar" class="calendar"></div>
+            <label class="b-check" id="b-vecer-wrap"><input type="checkbox" id="b-vecer"> <span>Karavan převezmu až po 18:00<small>První den vám pak neúčtujeme.</small></span></label>
+          </fieldset>
+
+          <fieldset class="b-step">
+            <legend><span>3</span>Co přibalit</legend>
+            <div class="b-extras" id="b-extras"></div>
+            <div class="b-km">
+              <label for="b-km">Přistavení karavanu <small>18 Kč za km, karavan přivezeme třeba do kempu nebo pod sjezdovku</small></label>
+              <div class="b-km-row"><input id="b-km" type="number" min="0" step="10" placeholder="0" inputmode="numeric"><span>km</span></div>
+            </div>
+          </fieldset>
+
+          <fieldset class="b-step">
+            <legend><span>4</span>Kontakt</legend>
+            <div class="form-row">
+              <div><label for="jmeno">Jméno a příjmení</label><input id="jmeno" autocomplete="name" required></div>
+              <div><label for="telefon">Telefon</label><input id="telefon" type="tel" autocomplete="tel" required></div>
+            </div>
+            <div><label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required></div>
+            <div><label for="poznamka">Poznámka</label><textarea id="poznamka" placeholder="Počet osob, kam se chystáte, dotazy…" style="min-height:80px"></textarea></div>
+            <input type="text" id="b-web" tabindex="-1" autocomplete="off" class="b-hp" aria-hidden="true">
+          </fieldset>
         </div>
+
+        <aside class="booking-sum" id="b-sum" aria-live="polite"></aside>
       </form>
     </div>
   </section>
@@ -384,7 +403,9 @@
 
 <button class="to-top" aria-label="Nahoru">↑</button>
 <script src="js/karavany.js"></script>
+<script src="js/cenik.js"></script>
 <script src="js/obsazenost.js"></script>
 <script src="js/main.js"></script>
+<script src="js/rezervace.js"></script>
 </body>
 </html>
