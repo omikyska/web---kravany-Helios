@@ -61,3 +61,12 @@ Nastavení (jednorázově):
 4. Deployments → Redeploy, aby se proměnné načetly.
 
 Dokud není nastaveno, kalkulačka funguje a rezervace se odešle e-mailem (otevře se poštovní program).
+
+## SEO
+
+- Každá stránka má titulek a popisek (`<title>`, `meta description`), kanonickou adresu na `https://www.karavanyhelios.cz/…` a náhled pro sdílení (Open Graph).
+- `index.html` a `kontakt.html` obsahují strukturovaná data o firmě (schema.org `LocalBusiness`).
+- `sitemap.xml` – mapa webu pro vyhledávače; při přidání nové stránky ji sem dopsat a změnit `lastmod`.
+- `robots.txt` – vyhledávače nechodí do `/api/`; `prihlaseni.html` a `ucet.html` mají `noindex`.
+- Ve Vercelu nastavit `www.karavanyhelios.cz` jako hlavní doménu (Settings → Domains), `karavanyhelios.cz` na ni přesměrovat.
+- Po přepnutí domény: Google Search Console a Seznam Webmaster → přidat web a odeslat `https://www.karavanyhelios.cz/sitemap.xml`.
