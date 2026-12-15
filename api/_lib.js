@@ -7,6 +7,8 @@
 //   MAIL_MAJITEL               kam chodí upozornění na nové rezervace (výchozí karavanyhelios@seznam.cz)
 //   WEB_URL                    adresa webu, např. https://www.karavanyhelios.cz
 //   CRON_SECRET                libovolné dlouhé heslo, chrání denní rozesílání e-mailů
+//   GOOGLE_RECENZE_URL         odkaz na napsání recenze na Googlu (z Firemního profilu Google: „Požádat o recenze“)
+//   PRIPOMENUTI_DNI            kolik dní před převzetím poslat připomínku (výchozí 2)
 
 const cenik = require("../js/cenik.js");
 
@@ -122,22 +124,21 @@ const sablony = {
         <p style="font-size:13px;color:#6b7c8a">Termín je v kalendáři na webu zablokovaný. Po zaplacení zálohy přepněte v Supabase (tabulka rezervace) stav na <strong>potvrzeno</strong>. Jen potvrzeným rezervacím chodí automatické e-maily v den převzetí a po návratu. Zrušená rezervace = stav <strong>zruseno</strong>, termín se tím uvolní.</p>`)
     };
   },
-  // v den převzetí
+  // připomínka před převzetím
   start(r) {
     return {
-      subject: "Dnes vyrážíte! Pár informací k převzetí karavanu",
-      html: obal("Dnes vyrážíte", `
+      subject: `Připomínka: ${datum(r.datum_od)} si přebíráte karavan`,
+      html: obal("Brzy vyrážíte", `
         <p>Dobrý den, ${esc(r.jmeno)},</p>
-        <p>dnes si u nás přebíráte karavan a my se na vás těšíme. Pro jistotu shrnujeme, co se bude hodit:</p>
+        <p>připomínáme, že si u nás <strong>${datum(r.datum_od)}</strong> přebíráte karavan <strong>${esc(cenik.CENIK.karavany[r.karavan] ? cenik.CENIK.karavany[r.karavan].nazev : r.karavan)}</strong>. Vracíte ho ${datum(r.datum_do)}. Těšíme se na vás. Pro jistotu shrnujeme, co se bude hodit:</p>
         <ul style="padding-left:20px">
-          <li><strong>Kde:</strong> ${mistoPredani(r.karavan)}, v čase, na kterém jsme se domluvili.</li>
+          <li><strong>Kde:</strong> ${r.pristaveni_km ? "karavan vám přivezeme na domluvené místo" : mistoPredani(r.karavan)}, v čase, na kterém jsme se domluvili. Kdyby se něco změnilo, zavolejte.</li>
           <li><strong>Na předání si vyhraďte asi 40 minut.</strong> Ukážeme vám obsluhu karavanu a podepíšeme smlouvu.</li>
           <li><strong>S sebou:</strong> občanský a řidičský průkaz a vratnou kauci (10 000 nebo 15 000 Kč podle karavanu).</li>
           <li><strong>Auto:</strong> aby lednička a světla fungovaly i za jízdy, musí mít funkční 13pólovou zásuvku.</li>
           <li><strong>Do karavanu si vezměte</strong> jen jídlo, oblečení a vlastní peřiny nebo spacáky. Nádobí, prostěradla i kabel na elektřinu v něm najdete.</li>
         </ul>
-        <p>Tipy, kam vyrazit, najdete na <a href="${WEB()}/tipy.html" style="color:#8b5e34">našem webu</a>. Kdyby cokoliv, volejte na ${TELEFON}.</p>
-        <p>Přejeme šťastnou cestu!</p>`)
+        <p>Tipy, kam vyrazit, najdete na <a href="${WEB()}/tipy.html" style="color:#8b5e34">našem webu</a>. Kdyby cokoliv, volejte na ${TELEFON}.</p>`)
     };
   },
   // den po vrácení
@@ -147,10 +148,12 @@ const sablony = {
       html: obal("Jak se vám líbilo?", `
         <p>Dobrý den, ${esc(r.jmeno)},</p>
         <p>děkujeme, že jste vyrazili s naším karavanem. Doufáme, že se vám dovolená vydařila.</p>
-        <p>Moc by nám pomohlo, kdybyste nám napsali, jak jste byli spokojení a co bychom mohli zlepšit. Stačí <strong>odpovědět na tento e-mail</strong>, nebo si cestu i hodnocení zapsat do <a href="${WEB()}/ucet.html" style="color:#8b5e34">svého účtu na webu</a>.</p>
+        ${env("GOOGLE_RECENZE_URL") ? `<p>Moc by nám pomohlo, kdybyste o nás napsali pár slov na Googlu. Ostatním to usnadní výběr a nám udělá radost.</p>
+        <p style="text-align:center;margin:24px 0"><a href="${env("GOOGLE_RECENZE_URL")}" style="background:#8b5e34;color:#fff;text-decoration:none;font-weight:bold;padding:13px 26px;border-radius:999px;display:inline-block">Napsat recenzi na Googlu</a></p>
+        <p>Připomínky, co bychom mohli zlepšit, nám klidně napište i v odpovědi na tento e-mail.</p>` : `<p>Moc by nám pomohlo, kdybyste nám napsali, jak jste byli spokojení a co bychom mohli zlepšit. Stačí <strong>odpovědět na tento e-mail</strong>, nebo si cestu i hodnocení zapsat do <a href="${WEB()}/ucet.html" style="color:#8b5e34">svého účtu na webu</a>.</p>`}
         <p>Budeme rádi, když s námi zase někdy vyrazíte.</p>`)
     };
   }
 };
 
-module.exports = { cenik, nastaveno, db, posliMail, dnes, datum, sablony, MAJITEL };
+module.exports = { cenik, nastaveno, db, posliMail, dnes, datum, sablony, MAJITEL, env };

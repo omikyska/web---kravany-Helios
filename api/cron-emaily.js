@@ -1,8 +1,8 @@
 // Spouští se každý den ráno (nastavení ve vercel.json, „crons“).
-// 1) V den převzetí pošle zákazníkovi informace k předání.
+// 1) Pár dní před převzetím (PRIPOMENUTI_DNI, výchozí 2) pošle připomínku s informacemi k předání.
 // 2) Den po vrácení se zeptá, jak se mu pobyt líbil.
 // Posílá se jen rezervacím ve stavu „potvrzeno“ a každý e-mail jen jednou.
-const { nastaveno, db, posliMail, dnes, sablony } = require("./_lib");
+const { nastaveno, db, posliMail, dnes, sablony, env } = require("./_lib");
 
 async function rozeslat(filtr, sablona, sloupec) {
   const r = await db("rezervace?select=*&stav=eq.potvrzeno&" + sloupec + "=is.null&" + filtr);
@@ -23,8 +23,9 @@ module.exports = async (req, res) => {
   if (secret && req.headers.authorization !== "Bearer " + secret) return res.status(401).json({ chyba: "Neoprávněný přístup." });
   if (!nastaveno()) return res.status(503).json({ chyba: "Databáze není nastavená." });
 
-  // malé okno o pár dní zpátky, kdyby se rozesílání jeden den nespustilo
-  const start = await rozeslat("datum_od=lte." + dnes() + "&datum_od=gte." + dnes(-1) + "&datum_do=gt." + dnes(), "start", "mail_start_odeslan");
+  // připomínka: převzetí za N dní nebo dřív (kdyby se rozesílání jeden den nespustilo), ale ne v minulosti
+  const n = Math.max(0, parseInt(env("PRIPOMENUTI_DNI", "2"), 10) || 0);
+  const start = await rozeslat("datum_od=lte." + dnes(n) + "&datum_od=gte." + dnes() + "&datum_do=gt." + dnes(), "start", "mail_start_odeslan");
   const po = await rozeslat("datum_do=lte." + dnes(-1) + "&datum_do=gte." + dnes(-3), "po", "mail_po_odeslan");
 
   res.status(200).json({ ok: true, den: dnes(), odeslano: { start, po } });

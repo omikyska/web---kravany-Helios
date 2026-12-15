@@ -169,6 +169,36 @@
     });
   });
 
+  // Fotka majitele (Kam vyrazit): zobrazí se, jakmile existuje soubor images/majitel.jpg
+  document.querySelectorAll(".owner-photo[data-foto]").forEach(function (el) {
+    var img = new Image();
+    img.onload = function () { el.style.backgroundImage = "url('" + el.dataset.foto + "')"; el.classList.add("has-photo"); };
+    img.src = el.dataset.foto;
+  });
+
+  // Příslušenství: dlaždice z ceníku (js/cenik.js), ať ceny sedí s kalkulačkou
+  var accGrid = document.querySelector("#acc-grid");
+  if (accGrid && window.HeliosCenik) {
+    accGrid.innerHTML = window.HeliosCenik.CENIK.prislusenstvi.map(function (p) {
+      return '<article class="acc-card"><h3>' + p.nazev + '</h3><p class="acc-price"><strong>' + window.HeliosCenik.kc(p.cena) + "</strong> / den</p>" +
+        '<a class="card-link" href="obsazenost.html#rezervace">Přidat k rezervaci</a></article>';
+    }).join("");
+  }
+
+  // Rychlé hledání termínu na úvodu
+  var qOd = document.querySelector("#q-od"), qDo = document.querySelector("#q-do");
+  if (qOd && qDo) {
+    var isoD = function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+    var t = new Date(); t.setDate(t.getDate() + 1);
+    qOd.min = qDo.min = isoD(t);
+    qOd.addEventListener("change", function () {
+      if (!qOd.value) return;
+      var p = qOd.value.split("-"), d = new Date(+p[0], p[1] - 1, +p[2] + 1);
+      qDo.min = isoD(d);
+      if (!qDo.value || qDo.value <= qOd.value) { d.setDate(d.getDate() + 6); qDo.value = isoD(d); }
+    });
+  }
+
   // Rok v patičce
   var year = document.querySelector("#year");
   if (year) year.textContent = new Date().getFullYear();

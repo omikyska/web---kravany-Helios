@@ -1,19 +1,21 @@
 # Karavany Helios – web
 
-Statický web (HTML + CSS + JS, bez build kroku) pro půjčovnu a prodej karavanů Karavany Helios.
+Statický web (HTML + CSS + JS, bez build kroku) pro půjčovnu karavanů Karavany Helios (jen pronájem, prodej a střešní stany už web nenabízí).
 Nasazuje se automaticky na Vercel při každém pushi na větev `main`.
 
-- `index.html` – úvod
-- `pujcovna.html` – půjčování karavanů, ceník, podmínky, příslušenství
-- `prodej.html` – prodej a dovoz karavanů
-- `stresni-stany.html` – střešní stany
+- `index.html` – úvod: rychlé hledání termínu, přistavení karavanu, co je v ceně, akční nabídky
+- `karavany.html` – naše karavany (fotky, půdorysy, videa)
+- `prislusenstvi.html` – příslušenství k zapůjčení
+- `cenik.html` – ceník, co je v ceně, podmínky
+- `obsazenost.html` – **rezervace**: termín → volné karavany → výběr → cena → odeslání, a přehled obsazenosti všech karavanů. Umí parametry `?od=RRRR-MM-DD&do=RRRR-MM-DD&karavan=knaus`
 - `kontakt.html` – kontakt, mapa, GDPR
-- `tipy.html` – tipy na cesty: vyzkoušené kempy, zimní karavaning, odkazy na stellplatzy
+- `tipy.html` – Kam vyrazit (fotka a motto majitele nahoře, fotku uložit jako `images/majitel.jpg`): vyzkoušené kempy, zimní karavaning, odkazy na stellplatzy
 - `css/style.css`, `js/main.js` – společný vzhled a interaktivita
 
 - `js/karavany.js` – fotky, videoprohlídky, půdorysy a ceny karavanů (pro galerii a kalendář)
 - `js/cenik.js` – **ceník** (ceny karavanů, příslušenství, příplatky). Používá ho kalkulačka i server, ceny se mění jen tady
-- `js/rezervace.js` – kalkulačka a rezervační kalendář na stránce půjčovny
+- `js/rezervace.js` – rezervace a přehled obsazenosti na stránce `obsazenost.html`
+- `js/akce.js` – **akční nabídky** na úvodní stránce. Přidat, upravit nebo smazat akci = upravit seznam v tomto souboru (`platiDo` = po tomto datu akce sama zmizí)
 - `js/obsazenost.js` – ručně zapsané obsazené termíny (doplňují rezervace z databáze); formát `["RRRR-MM-DD","RRRR-MM-DD"]`, oba dny včetně
 - `images/` – upravené fotky karavanů (`images/thumb/` = náhledy), `images/logo.svg` = logo
 
@@ -37,7 +39,7 @@ Připojení:
 
 - `api/obsazenost.js` – obsazené dny pro kalendář (bez osobních údajů)
 - `api/rezervace.js` – uloží rezervaci, pošle potvrzení zákazníkovi a upozornění majiteli
-- `api/cron-emaily.js` – každý den ráno (viz `vercel.json`) pošle e-mail v den převzetí a den po vrácení
+- `api/cron-emaily.js` – každý den ráno (viz `vercel.json`) pošle připomínku 2 dny před převzetím a den po vrácení prosbu o recenzi
 - tabulka `rezervace` v `supabase/schema.sql`; databáze sama nedovolí dvě rezervace stejného karavanu přes sebe
 
 Stavy rezervace (mění se v Supabase → Table Editor → `rezervace` → sloupec `stav`):
@@ -58,6 +60,8 @@ Nastavení (jednorázově):
    - `MAIL_MAJITEL` – kam chodí upozornění na nové rezervace (výchozí karavanyhelios@seznam.cz)
    - `WEB_URL` – např. `https://www.karavanyhelios.cz`
    - `CRON_SECRET` – libovolné dlouhé náhodné heslo
+   - `GOOGLE_RECENZE_URL` – (nepovinné) odkaz „napsat recenzi“ z Firemního profilu Google; v e-mailu po pobytu se pak ukáže tlačítko
+   - `PRIPOMENUTI_DNI` – (nepovinné) kolik dní před převzetím poslat připomínku, výchozí 2
 4. Deployments → Redeploy, aby se proměnné načetly.
 
 Dokud není nastaveno, kalkulačka funguje a rezervace se odešle e-mailem (otevře se poštovní program).
@@ -70,3 +74,8 @@ Dokud není nastaveno, kalkulačka funguje a rezervace se odešle e-mailem (otev
 - `robots.txt` – vyhledávače nechodí do `/api/`; `prihlaseni.html` a `ucet.html` mají `noindex`.
 - Ve Vercelu nastavit `www.karavanyhelios.cz` jako hlavní doménu (Settings → Domains), `karavanyhelios.cz` na ni přesměrovat.
 - Po přepnutí domény: Google Search Console a Seznam Webmaster → přidat web a odeslat `https://www.karavanyhelios.cz/sitemap.xml`.
+
+## Vlastní administrace (plán)
+
+Zatím se rezervace spravují v Supabase (Table Editor), akce v `js/akce.js` a texty přímo v HTML.
+Další fáze: stránka `admin.html` s přihlášením (Supabase), kde půjde potvrdit nebo zrušit rezervaci, přidat akci a napsat článek bez zásahu do kódu.

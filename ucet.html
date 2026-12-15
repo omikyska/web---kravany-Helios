@@ -14,21 +14,32 @@
 </head>
 <body>
 
+<div class="topbar">
+  <div class="container topbar-in">
+    <span class="topbar-text">Půjčovna karavanů · České Budějovice</span>
+    <span class="topbar-links">
+      <a href="tel:+420602432232" class="topbar-tel">Volejte <strong>602 432 232</strong></a>
+      <a href="mailto:karavanyhelios@seznam.cz" class="topbar-mail">karavanyhelios@seznam.cz</a>
+    </span>
+  </div>
+</div>
 <header class="site-header">
   <nav class="container nav">
     <a href="index.html" class="logo">
       <img src="images/logo.svg" alt="" class="logo-mark" width="48" height="48">
-      <span class="logo-text">Karavany Helios<small>tvoříme vaši dovolenou</small></span>
+      <span class="logo-text">Karavany Helios<small>půjčovna karavanů</small></span>
     </a>
+    <a href="tel:+420602432232" class="nav-tel" aria-label="Zavolat 602 432 232">602 432 232</a>
     <button class="nav-toggle" aria-label="Otevřít menu" aria-expanded="false">☰</button>
     <ul class="menu">
-      <li><a href="index.html" data-page="index">Úvod</a></li>
-      <li><a href="pujcovna.html" data-page="pujcovna">Půjčování karavanů</a></li>
-      <li><a href="prodej.html" data-page="prodej">Prodej karavanů</a></li>
-      <li><a href="stresni-stany.html" data-page="stresni-stany">Střešní stany</a></li>
-      <li><a href="tipy.html" data-page="tipy">Tipy na cesty</a></li>
+      <li><a href="karavany.html" data-page="karavany">Naše karavany</a></li>
+      <li><a href="prislusenstvi.html" data-page="prislusenstvi">Příslušenství</a></li>
+      <li><a href="cenik.html" data-page="cenik">Ceník</a></li>
+      <li><a href="obsazenost.html" data-page="obsazenost">Obsazenost</a></li>
+      <li><a href="tipy.html" data-page="tipy">Kam vyrazit</a></li>
+      <li><a href="kontakt.html" data-page="kontakt">Kontakt</a></li>
       <li><a href="ucet.html" data-page="ucet" class="menu-account">Můj účet</a></li>
-      <li><a href="kontakt.html" data-page="kontakt" class="menu-cta">Kontakt</a></li>
+      <li><a href="obsazenost.html#rezervace" class="menu-cta">Volný termín a cena</a></li>
     </ul>
   </nav>
 </header>
@@ -43,7 +54,7 @@
           <p class="muted" id="user-email" style="margin:6px 0 0"></p>
         </div>
         <div class="btn-row">
-          <a href="pujcovna.html#rezervace" class="btn btn-brown btn-sm">Nová rezervace</a>
+          <a href="obsazenost.html#rezervace" class="btn btn-brown btn-sm">Nová rezervace</a>
           <button id="logout" class="btn btn-ghost btn-sm" type="button">Odhlásit se</button>
         </div>
       </div>
@@ -89,18 +100,17 @@
     <div class="footer-grid">
       <div>
         <h4>Karavany Helios</h4>
-        <p>Půjčovna a prodej karavanů a kempingového příslušenství v Českých Budějovicích, jižní Čechy.</p>
+        <p>Rodinná půjčovna karavanů v Českých Budějovicích. Karavan vám připravíme, vysvětlíme obsluhu a na přání přistavíme až na místo.</p>
         <p><a href="https://www.facebook.com/Karavany-Helios-p%C5%AFj%C4%8Dovna-a-prodej-karavan%C5%AF-415442535659956/" target="_blank" rel="noopener">Facebook →</a></p>
       </div>
       <div>
-        <h4>Služby</h4>
+        <h4>Půjčovna</h4>
         <ul>
-          <li><a href="pujcovna.html">Půjčování karavanů</a></li>
-          <li><a href="pujcovna.html#cenik">Ceník</a></li>
-          <li><a href="pujcovna.html#prislusenstvi">Kempingové příslušenství</a></li>
-          <li><a href="prodej.html">Prodej karavanů</a></li>
-          <li><a href="stresni-stany.html">Střešní stany</a></li>
-          <li><a href="tipy.html">Tipy na cesty</a></li>
+          <li><a href="karavany.html">Naše karavany</a></li>
+          <li><a href="prislusenstvi.html">Příslušenství</a></li>
+          <li><a href="cenik.html">Ceník a co je v ceně</a></li>
+          <li><a href="obsazenost.html">Obsazenost a rezervace</a></li>
+          <li><a href="tipy.html">Kam vyrazit</a></li>
         </ul>
       </div>
       <div>
@@ -196,7 +206,7 @@
   var trips = [];
   function render(editId) {
     if (!trips.length) {
-      list.innerHTML = '<div class="empty-state"><p style="margin:0 0 14px">Zatím tu nemáte žádné půjčení.</p><a href="pujcovna.html" class="btn btn-primary btn-sm">Vybrat karavan</a></div>';
+      list.innerHTML = '<div class="empty-state"><p style="margin:0 0 14px">Zatím tu nemáte žádné půjčení.</p><a href="karavany.html" class="btn btn-primary btn-sm">Vybrat karavan</a></div>';
       return;
     }
     list.innerHTML = trips.map(function (t) { return tripHtml(t, String(t.id) === String(editId)); }).join("");
