@@ -15,7 +15,6 @@
 
   // Zvýraznění aktivní záložky
   var page = location.pathname.split("/").pop().replace(".html", "") || "index";
-  if (page === "prihlaseni") page = "ucet";
   document.querySelectorAll(".menu a[data-page]").forEach(function (a) {
     if (a.dataset.page === page) a.classList.add("active");
   });

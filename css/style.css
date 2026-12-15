@@ -437,7 +437,7 @@ textarea { min-height: 120px; resize: vertical; }
 /* ===================================================================
    Účet: přihlášení, registrace, historie půjčení
    =================================================================== */
-.menu a.menu-account { border: 1.5px solid var(--blue-200); }
+
 .auth-wrap { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; background: #fff; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); }
 .auth-side { background: linear-gradient(160deg, rgba(20, 52, 78, .9), rgba(29, 74, 109, .75)), url('../images/eriba-1.jpg') center/cover; color: #fff; padding: 48px 40px; display: flex; flex-direction: column; justify-content: flex-end; }
 .auth-side h2 { color: #fff; }

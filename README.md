@@ -21,19 +21,6 @@ Nasazuje se automaticky na Vercel při každém pushi na větev `main`.
 
 Fotky karavanů jsou vlastní (převzaté ze starého webu karavanyhelios.cz a upravené). Fotky z Unsplash jsou jen jako pozadí. Fotky kempů v `images/tipy/` pocházejí z webů jednotlivých kempů (uveden zdroj).
 
-## Zákaznické účty (Supabase)
-
-- `prihlaseni.html` – přihlášení a registrace, `ucet.html` – historie půjčení a hodnocení cest
-- `js/ucet.js` – práce s účty a daty, `js/supabase-config.js` – připojení k databázi
-- `supabase/schema.sql` – tabulky `profily` a `pujcky` včetně zabezpečení (RLS)
-
-Dokud v `js/supabase-config.js` nejsou vyplněné údaje, účty běží v **ukázkovém režimu** (data jen v prohlížeči).
-
-Připojení:
-1. Založit projekt na https://supabase.com
-2. SQL Editor → vložit obsah `supabase/schema.sql` → Run
-3. Project Settings → API → zkopírovat „Project URL“ a „anon public“ klíč do `js/supabase-config.js`
-4. Authentication → URL Configuration → Site URL nastavit na adresu webu na Vercelu
 
 ## Rezervace, sdílený kalendář a automatické e-maily
 
@@ -50,7 +37,7 @@ Stavy rezervace (mění se v Supabase → Table Editor → `rezervace` → sloup
 Rezervaci po telefonu stačí přidat jako nový řádek v tabulce (stav `potvrzeno`) a objeví se v kalendáři.
 
 Nastavení (jednorázově):
-1. V Supabase spustit `supabase/schema.sql` (SQL Editor → Run).
+1. Založit projekt na https://supabase.com a v něm spustit `supabase/schema.sql` (SQL Editor → Run).
 2. Založit účet na https://resend.com, ověřit doménu karavanyhelios.cz (Domains → Add domain, DNS záznamy zadat u správce domény) a vytvořit API klíč.
 3. Ve Vercelu: Project → Settings → Environment Variables přidat:
    - `SUPABASE_URL` – Supabase → Project Settings → API → Project URL
@@ -71,7 +58,7 @@ Dokud není nastaveno, kalkulačka funguje a rezervace se odešle e-mailem (otev
 - Každá stránka má titulek a popisek (`<title>`, `meta description`), kanonickou adresu na `https://www.karavanyhelios.cz/…` a náhled pro sdílení (Open Graph).
 - `index.html` a `kontakt.html` obsahují strukturovaná data o firmě (schema.org `LocalBusiness`).
 - `sitemap.xml` – mapa webu pro vyhledávače; při přidání nové stránky ji sem dopsat a změnit `lastmod`.
-- `robots.txt` – vyhledávače nechodí do `/api/`; `prihlaseni.html` a `ucet.html` mají `noindex`.
+- `robots.txt` – vyhledávače nechodí do `/api/`.
 - Ve Vercelu nastavit `www.karavanyhelios.cz` jako hlavní doménu (Settings → Domains), `karavanyhelios.cz` na ni přesměrovat.
 - Po přepnutí domény: Google Search Console a Seznam Webmaster → přidat web a odeslat `https://www.karavanyhelios.cz/sitemap.xml`.
 

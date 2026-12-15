@@ -190,6 +190,16 @@
                           "source":  "/pujcovnakaravanuceskebudejovice/",
                           "destination":  "/kontakt.html",
                           "permanent":  true
+                      },
+                      {
+                          "source":  "/ucet.html",
+                          "destination":  "/",
+                          "permanent":  true
+                      },
+                      {
+                          "source":  "/prihlaseni.html",
+                          "destination":  "/",
+                          "permanent":  true
                       }
                   ]
 }

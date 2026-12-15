@@ -150,7 +150,7 @@ const sablony = {
         <p>děkujeme, že jste vyrazili s naším karavanem. Doufáme, že se vám dovolená vydařila.</p>
         ${env("GOOGLE_RECENZE_URL") ? `<p>Moc by nám pomohlo, kdybyste o nás napsali pár slov na Googlu. Ostatním to usnadní výběr a nám udělá radost.</p>
         <p style="text-align:center;margin:24px 0"><a href="${env("GOOGLE_RECENZE_URL")}" style="background:#8b5e34;color:#fff;text-decoration:none;font-weight:bold;padding:13px 26px;border-radius:999px;display:inline-block">Napsat recenzi na Googlu</a></p>
-        <p>Připomínky, co bychom mohli zlepšit, nám klidně napište i v odpovědi na tento e-mail.</p>` : `<p>Moc by nám pomohlo, kdybyste nám napsali, jak jste byli spokojení a co bychom mohli zlepšit. Stačí <strong>odpovědět na tento e-mail</strong>, nebo si cestu i hodnocení zapsat do <a href="${WEB()}/ucet.html" style="color:#8b5e34">svého účtu na webu</a>.</p>`}
+        <p>Připomínky, co bychom mohli zlepšit, nám klidně napište i v odpovědi na tento e-mail.</p>` : `<p>Moc by nám pomohlo, kdybyste nám napsali, jak jste byli spokojení a co bychom mohli zlepšit. Stačí <strong>odpovědět na tento e-mail</strong>.</p>`}
         <p>Budeme rádi, když s námi zase někdy vyrazíte.</p>`)
     };
   }
