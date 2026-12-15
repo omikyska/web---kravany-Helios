@@ -2,6 +2,7 @@
 // Ceny: [cena/den, cena od 6. dne a mimo prázdniny]
 window.KARAVANY = {
   burstner: {
+    url: "karavany/burstner-premio-495/",
     nazev: "Bürstner Premio 495 TK",
     ceny: [1600, 1500],
     fotky: ["burstner-1", "burstner-2", "burstner-3", "burstner-4", "burstner-6", "burstner-7", "burstner-5", "burstner-8"],
@@ -11,6 +12,7 @@ window.KARAVANY = {
     pozn3d: ""
   },
   ctrend: {
+    url: "karavany/dethleffs-c-trend-505/",
     nazev: "Dethleffs C'Trend 505 FSK",
     ceny: [1600, 1500],
     fotky: ["ctrend-2", "ctrend-1", "ctrend-7", "ctrend-4", "ctrend-3", "ctrend-6", "ctrend-5"],
@@ -19,6 +21,7 @@ window.KARAVANY = {
     video: "F6IS6mmhLn8"
   },
   knaus: {
+    url: "karavany/knaus-sport-500/",
     nazev: "Knaus Sport 500 FDK",
     ceny: [1500, 1400],
     fotky: ["knaus-1", "knaus-2", "knaus-3", "knaus-6", "knaus-7", "knaus-11", "knaus-10", "knaus-4", "knaus-9", "knaus-8", "knaus-5"],
@@ -27,6 +30,7 @@ window.KARAVANY = {
     video: "Vsv9yhAEhkk"
   },
   camper: {
+    url: "karavany/dethleffs-camper-life-510/",
     nazev: "Dethleffs Camper Life 510 TK",
     ceny: [1600, 1500],
     fotky: ["camper-2", "camper-1", "camper-4", "camper-3", "camper-5", "camper-6", "camper-7", "camper-8", "camper-10", "camper-9"],
@@ -35,6 +39,7 @@ window.KARAVANY = {
     video: "A24_cnlxssU"
   },
   eriba: {
+    url: "karavany/eriba-touring-310/",
     nazev: "Eriba Touring 310 GT",
     ceny: [1400, 1300],
     fotky: ["eriba-1", "eriba-7", "eriba-2", "eriba-3", "eriba-4", "eriba-5", "eriba-6"],

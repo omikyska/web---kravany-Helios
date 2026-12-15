@@ -740,3 +740,23 @@ details.add-trip form { padding-bottom: 22px; display: grid; gap: 14px; }
 .tl tbody th { background: #fff; color: var(--ink); font-weight: 600; }
 .tl tbody tr:hover th { color: var(--blue-600); }
 .tl td { padding: 0; } .tl tbody th { padding: 0 12px 0 0; }
+
+/* samostatné stránky karavanů */
+.crumbs { font-size: .88rem; margin-bottom: 1rem; opacity: .9; }
+.crumbs a { color: #fff; }
+.caravan-detail .caravan { max-width: none; }
+@media (min-width: 900px) {
+  .caravan-detail .caravan { display: grid; grid-template-columns: 1.1fr 1fr; align-items: start; }
+  .caravan-detail .caravan-media .main-photo { aspect-ratio: 4 / 3; }
+}
+.h3 { font-size: 1.45rem; }
+.detail-media { gap: 32px; align-items: start; }
+.detail-media h2 { margin-bottom: 14px; }
+.video-box { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); background: #000; }
+.video-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.pudorys-img { width: 100%; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; cursor: zoom-in; }
+.fleet--4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 900px) { .fleet--4 { grid-template-columns: repeat(2, 1fr); } }
+.caravan h3 a { color: inherit; text-decoration: none; }
+.caravan h3 a:hover { color: var(--blue-600); }
+.detail-media > :only-child { grid-column: 1 / -1; width: 100%; max-width: 860px; margin: 0 auto; }

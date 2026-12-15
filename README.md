@@ -5,6 +5,7 @@ Nasazuje se automaticky na Vercel při každém pushi na větev `main`.
 
 - `index.html` – úvod: rychlé hledání termínu, přistavení karavanu, co je v ceně, akční nabídky
 - `karavany.html` – naše karavany (fotky, půdorysy, videa)
+- `karavany/<nazev>/index.html` – samostatná stránka každého karavanu (např. `/karavany/knaus-sport-500/`), kvůli vyhledávání na konkrétní model. Při změně ceny nebo popisu upravit i tuto stránku
 - `prislusenstvi.html` – příslušenství k zapůjčení
 - `cenik.html` – ceník, co je v ceně, podmínky
 - `obsazenost.html` – **rezervace**: termín → volné karavany → výběr → cena → odeslání, a přehled obsazenosti všech karavanů. Umí parametry `?od=RRRR-MM-DD&do=RRRR-MM-DD&karavan=knaus`

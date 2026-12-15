@@ -33,52 +33,52 @@
                       },
                       {
                           "source":  "/pronajem-karavanu-burstner",
-                          "destination":  "/karavany.html#burstner",
+                          "destination":  "/karavany/burstner-premio-495/",
                           "permanent":  true
                       },
                       {
                           "source":  "/pronajem-karavanu-burstner/",
-                          "destination":  "/karavany.html#burstner",
+                          "destination":  "/karavany/burstner-premio-495/",
                           "permanent":  true
                       },
                       {
                           "source":  "/dethleffs",
-                          "destination":  "/karavany.html#ctrend",
+                          "destination":  "/karavany/dethleffs-c-trend-505/",
                           "permanent":  true
                       },
                       {
                           "source":  "/dethleffs/",
-                          "destination":  "/karavany.html#ctrend",
+                          "destination":  "/karavany/dethleffs-c-trend-505/",
                           "permanent":  true
                       },
                       {
                           "source":  "/knaus-sport",
-                          "destination":  "/karavany.html#knaus",
+                          "destination":  "/karavany/knaus-sport-500/",
                           "permanent":  true
                       },
                       {
                           "source":  "/knaus-sport/",
-                          "destination":  "/karavany.html#knaus",
+                          "destination":  "/karavany/knaus-sport-500/",
                           "permanent":  true
                       },
                       {
                           "source":  "/pronajemdethleffs",
-                          "destination":  "/karavany.html#camper",
+                          "destination":  "/karavany/dethleffs-camper-life-510/",
                           "permanent":  true
                       },
                       {
                           "source":  "/pronajemdethleffs/",
-                          "destination":  "/karavany.html#camper",
+                          "destination":  "/karavany/dethleffs-camper-life-510/",
                           "permanent":  true
                       },
                       {
                           "source":  "/minikaravan",
-                          "destination":  "/karavany.html#eriba",
+                          "destination":  "/karavany/eriba-touring-310/",
                           "permanent":  true
                       },
                       {
                           "source":  "/minikaravan/",
-                          "destination":  "/karavany.html#eriba",
+                          "destination":  "/karavany/eriba-touring-310/",
                           "permanent":  true
                       },
                       {

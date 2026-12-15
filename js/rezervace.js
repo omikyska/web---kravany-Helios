@@ -167,7 +167,7 @@
       var sel = st.karavan === key;
       var h = '<article class="b-fl' + (sel ? " sel" : "") + (free ? "" : " busy") + '">' +
         (foto ? '<img src="' + foto + '" alt="" loading="lazy">' : "") +
-        '<div class="b-fl-body"><h4>' + esc(k.nazev) + "</h4><small>" + k.osob + " osob" + (k.osob < 5 ? "y" : "") + ' · <a href="karavany.html#' + key + '" target="_blank" rel="noopener">fotky a detail</a></small>';
+        '<div class="b-fl-body"><h4>' + esc(k.nazev) + "</h4><small>" + k.osob + " osob" + (k.osob < 5 ? "y" : "") + ' · <a href="' + (FOTO[key] && FOTO[key].url || "karavany.html") + '" target="_blank" rel="noopener">fotky a detail</a></small>';
       if (!st.od) h += "<p>Vyberte termín.</p>";
       else if (free) h += '<p class="b-fl-price">' + kc(v.celkem) + "<small> za " + C.dny(v.dni) + "</small></p>" +
         '<button type="button" class="btn ' + (sel ? "btn-primary" : "btn-light") + ' btn-sm" data-vyber="' + key + '">' + (sel ? "Vybráno ✓" : "Vybrat") + "</button>";
