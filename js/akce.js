@@ -1,5 +1,6 @@
 // Akční nabídky na úvodní stránce.
-// Novou akci přidáte tak, že zkopírujete jeden blok { ... } a upravíte texty.
+// Spravují se v administraci webu (admin.html → Akce). Tento seznam je jen záloha,
+// která se ukáže, dokud není připojená databáze.
 // "platiDo" je poslední den, kdy se akce zobrazuje (RRRR-MM-DD); bez něj se zobrazuje pořád.
 // Když je seznam prázdný, sekce Akční nabídky se na webu vůbec neukáže.
 window.AKCE = [
@@ -24,11 +25,12 @@ window.AKCE = [
   var box = document.querySelector("#offers");
   if (!box) return;
   var dnes = new Date().toISOString().slice(0, 10);
+  function vykresli(seznam) {
   var esc = function (s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var akce = (window.AKCE || []).filter(function (a) { return !a.platiDo || a.platiDo >= dnes; });
-  if (!akce.length) return;
+  var akce = (seznam || []).filter(function (a) { return !a.platiDo || a.platiDo >= dnes; });
+  if (!akce.length) { box.closest("section").hidden = true; return; }
   box.innerHTML = akce.map(function (a) {
-    return '<article class="offer reveal">' +
+    return '<article class="offer">' +
       (a.stitek ? '<span class="offer-tag">' + esc(a.stitek) + "</span>" : "") +
       "<h3>" + esc(a.nadpis) + "</h3><p>" + esc(a.text) + "</p>" +
       (a.platiDo ? '<p class="offer-until">Platí do ' + a.platiDo.split("-").reverse().map(Number).join(". ") + "</p>" : "") +
@@ -36,4 +38,11 @@ window.AKCE = [
       "</article>";
   }).join("");
   box.closest("section").hidden = false;
+  }
+  // akce z administrace; když databáze ještě není, použije se seznam výše
+  if (location.protocol === "file:") return vykresli(window.AKCE);
+  fetch("/api/verejne").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (d && Array.isArray(d.akce)) vykresli(d.akce.map(function (a) { return { stitek: a.stitek, nadpis: a.nadpis, text: a.text, odkaz: a.odkaz, tlacitko: a.tlacitko, platiDo: a.plati_do }; }));
+    else vykresli(window.AKCE);
+  }).catch(function () { vykresli(window.AKCE); });
 })();

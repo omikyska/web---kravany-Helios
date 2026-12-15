@@ -13,7 +13,7 @@ create table if not exists public.rezervace (
   karavan text not null check (karavan in ('burstner', 'ctrend', 'knaus', 'camper', 'eriba')),
   datum_od date not null,             -- den převzetí
   datum_do date not null,             -- den vrácení (ten den už může karavan převzít někdo další)
-  stav text not null default 'poptavka' check (stav in ('poptavka', 'potvrzeno', 'zruseno')),
+  stav text not null default 'poptavka',   -- poptavka / potvrzeno / zruseno / blokace (viz níže)
   jmeno text not null,
   telefon text not null,
   email text not null,
@@ -23,7 +23,7 @@ create table if not exists public.rezervace (
   vecerni_prevzeti boolean not null default false,
   cena integer,
   zaloha integer,
-  mail_start_odeslan timestamptz,     -- e-mail v den převzetí
+  mail_start_odeslan timestamptz,     -- připomínka před převzetím
   mail_po_odeslan timestamptz,        -- e-mail den po vrácení
   vytvoreno timestamptz not null default now(),
   check (datum_do > datum_od),
@@ -38,3 +38,57 @@ create index if not exists rezervace_od_idx on public.rezervace (datum_od);
 -- RLS zapnuté a bez pravidel = přes veřejný klíč se k tabulce nikdo nedostane.
 -- Server webu používá klíč service_role, který RLS obchází.
 alter table public.rezervace enable row level security;
+
+-- Povolené stavy rezervace. „blokace“ = termín zablokovaný z administrace (servis, vlastní použití),
+-- nechodí na něj žádné e-maily. Dá se spustit znovu, nic se nerozbije.
+alter table public.rezervace drop constraint if exists rezervace_stav_check;
+alter table public.rezervace add constraint rezervace_stav_check
+  check (stav in ('poptavka', 'potvrzeno', 'zruseno', 'blokace'));
+
+-- ============================================================
+-- Akční nabídky na úvodní stránce (spravují se v administraci)
+-- ============================================================
+create table if not exists public.akce (
+  id bigint generated always as identity primary key,
+  stitek text,                        -- např. „Sleva 10 %“
+  nadpis text not null,
+  text text,
+  odkaz text,                         -- kam vede tlačítko, např. obsazenost.html#rezervace
+  tlacitko text,                      -- text tlačítka
+  plati_do date,                      -- po tomto dni se akce sama skryje
+  aktivni boolean not null default true,
+  poradi integer not null default 0,
+  vytvoreno timestamptz not null default now()
+);
+alter table public.akce enable row level security;
+
+-- výchozí akce (vloží se jen do prázdné tabulky)
+insert into public.akce (stitek, nadpis, text, odkaz, tlacitko, poradi)
+select * from (values
+  ('Sleva 10 %', 'Mimo prázdniny levněji', 'Při pronájmu alespoň na 6 dní mimo červenec a srpen dostanete slevu 10 % z ceny pronájmu.', 'obsazenost.html#rezervace', 'Spočítat cenu', 1),
+  ('První den zdarma', 'Převzetí po 18:00', 'Když si karavan převezmete až večer po 18. hodině, první den vám neúčtujeme.', 'obsazenost.html#rezervace', 'Vybrat termín', 2)
+) v(stitek, nadpis, text, odkaz, tlacitko, poradi)
+where not exists (select 1 from public.akce);
+
+-- ============================================================
+-- Články (Kam vyrazit, novinky) – píšou se v administraci,
+-- na webu mají adresu /clanky/<slug>
+-- ============================================================
+create table if not exists public.clanky (
+  id bigint generated always as identity primary key,
+  slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  nadpis text not null,
+  perex text,                         -- krátký úvod, ukáže se i ve výsledcích Googlu
+  obsah text not null default '',
+  foto text,                          -- adresa úvodní fotky
+  publikovano boolean not null default false,
+  datum date not null default current_date,
+  upraveno timestamptz not null default now(),
+  vytvoreno timestamptz not null default now()
+);
+alter table public.clanky enable row level security;
+
+-- Úložiště fotek k článkům (veřejně čitelné, nahrávat smí jen server webu)
+insert into storage.buckets (id, name, public)
+values ('fotky', 'fotky', true)
+on conflict (id) do nothing;

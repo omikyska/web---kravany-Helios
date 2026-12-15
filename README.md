@@ -30,12 +30,11 @@ Fotky karavanů jsou vlastní (převzaté ze starého webu karavanyhelios.cz a u
 - `api/cron-emaily.js` – každý den ráno (viz `vercel.json`) pošle připomínku 2 dny před převzetím a den po vrácení prosbu o recenzi
 - tabulka `rezervace` v `supabase/schema.sql`; databáze sama nedovolí dvě rezervace stejného karavanu přes sebe
 
-Stavy rezervace (mění se v Supabase → Table Editor → `rezervace` → sloupec `stav`):
+Stavy rezervace (mění se v administraci, viz níže):
 - `poptavka` – nová rezervace z webu, termín je v kalendáři zablokovaný
-- `potvrzeno` – zaplacená záloha; jen těmto rezervacím chodí automatické e-maily
+- `potvrzeno` – zaplacená záloha; jen těmto rezervacím chodí připomínka a e-mail po pobytu
+- `blokace` – termín zablokovaný bez zákazníka (servis, vlastní dovolená)
 - `zruseno` – termín se uvolní
-
-Rezervaci po telefonu stačí přidat jako nový řádek v tabulce (stav `potvrzeno`) a objeví se v kalendáři.
 
 Nastavení (jednorázově):
 1. Založit projekt na https://supabase.com a v něm spustit `supabase/schema.sql` (SQL Editor → Run).
@@ -58,12 +57,40 @@ Dokud není nastaveno, kalkulačka funguje a rezervace se odešle e-mailem (otev
 
 - Každá stránka má titulek a popisek (`<title>`, `meta description`), kanonickou adresu na `https://www.karavanyhelios.cz/…` a náhled pro sdílení (Open Graph).
 - `index.html` a `kontakt.html` obsahují strukturovaná data o firmě (schema.org `LocalBusiness`).
-- `sitemap.xml` – mapa webu pro vyhledávače; při přidání nové stránky ji sem dopsat a změnit `lastmod`.
-- `robots.txt` – vyhledávače nechodí do `/api/`.
+- `/sitemap.xml` – mapa webu pro vyhledávače; tvoří ji `api/sitemap.js` (pevné stránky + publikované články). Při přidání nové stránky ji dopsat do seznamu `STRANKY` v tomto souboru.
+- `robots.txt` – vyhledávače nechodí do `/api/` a do administrace.
 - Ve Vercelu nastavit `www.karavanyhelios.cz` jako hlavní doménu (Settings → Domains), `karavanyhelios.cz` na ni přesměrovat.
 - Po přepnutí domény: Google Search Console a Seznam Webmaster → přidat web a odeslat `https://www.karavanyhelios.cz/sitemap.xml`.
 
-## Vlastní administrace (plán)
+## Administrace
 
-Zatím se rezervace spravují v Supabase (Table Editor), akce v `js/akce.js` a texty přímo v HTML.
-Další fáze: stránka `admin.html` s přihlášením (Supabase), kde půjde potvrdit nebo zrušit rezervaci, přidat akci a napsat článek bez zásahu do kódu.
+Adresa: `https://www.karavanyhelios.cz/admin.html` (odkaz „Administrace“ je dole v patičce každé stránky).
+Pustí jen účty, jejichž e-mail je v proměnné `ADMIN_EMAILY`. Ostatním se ukáže jen přihlašovací formulář.
+
+Co v ní jde dělat:
+- **Rezervace** – přehled nadcházejících, čekajících, proběhlých a zrušených; potvrdit (zákazníkovi odejde e-mail s potvrzením), zrušit, upravit, přidat rezervaci z telefonu, zablokovat termín (servis). Vše se hned propíše do kalendáře na webu.
+- **Akce** – akční nabídky na úvodní stránce: přidat, upravit, skrýt, smazat, nastavit „platí do“.
+- **Články** – napsat článek s fotkami, náhled vedle, uložit jako koncept nebo publikovat. Publikovaný článek je na stránce Kam vyrazit a na vlastní adrese `/clanky/<adresa>`, kterou najde i Google (je i v mapě webu).
+
+Soubory: `admin.html`, `js/admin.js`, `css/admin.css`, `api/admin.js` (server, kontroluje přihlášení), `api/verejne.js` (akce a články pro web), `api/clanek.js` + `clanek.html` (stránka článku), `js/clanek-format.js` (formátování textu článku).
+
+### Připojení databáze a administrace (jednorázově)
+
+1. **Supabase** (https://supabase.com, zdarma): New project, region `Central EU (Frankfurt)`, heslo k databázi si uložte.
+2. **Tabulky:** v projektu vlevo **SQL Editor → New query**, vložit celý obsah `supabase/schema.sql` → **Run**. Vytvoří tabulky `rezervace`, `akce`, `clanky` a úložiště fotek `fotky`. Skript jde spustit i znovu (např. po aktualizaci webu), nic nesmaže.
+3. **Klíče:** **Project Settings → API** (případně **API Keys**). Odtud budete potřebovat:
+   - Project URL (např. `https://abcd1234.supabase.co`)
+   - klíč `anon` / `publishable` (veřejný)
+   - klíč `service_role` / `secret` (tajný, nikomu neposílat)
+4. **Přihlašování:** **Authentication → Sign In / Providers**: vypnout **Allow new users to sign up** (cizí lidé si pak nemůžou založit účet). **Authentication → URL Configuration**: Site URL = `https://www.karavanyhelios.cz`, do Redirect URLs přidat `https://www.karavanyhelios.cz/admin.html` (a dokud běží jen adresa na Vercelu, i tu `https://…vercel.app/admin.html`).
+5. **Účty administrátorů:** **Authentication → Users → Add user → Create new user**: e-mail a heslo, zaškrtnout **Auto Confirm User**. Tak pro každého, kdo má mít přístup.
+6. **Vercel:** Project → **Settings → Environment Variables** přidat (prostředí Production i Preview):
+   - `SUPABASE_URL` = Project URL
+   - `SUPABASE_ANON_KEY` = klíč anon
+   - `SUPABASE_SERVICE_ROLE_KEY` = klíč service_role
+   - `ADMIN_EMAILY` = e-maily z kroku 5 oddělené čárkou
+   - další proměnné pro e-maily viz výše (`RESEND_API_KEY`, `MAIL_FROM`, …)
+7. **Deployments → u posledního nasazení ⋯ → Redeploy**, aby se proměnné načetly.
+8. Otevřít `/admin.html` a přihlásit se. Zapomenuté heslo jde obnovit přímo na přihlašovací stránce.
+
+Odebrání přístupu: smazat e-mail z `ADMIN_EMAILY` (a Redeploy), případně smazat uživatele v Supabase → Authentication → Users.

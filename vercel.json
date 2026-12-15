@@ -5,6 +5,20 @@
                       "schedule":  "0 6 * * *"
                   }
               ],
+    "rewrites":  [
+                     {
+                         "source":  "/sitemap.xml",
+                         "destination":  "/api/sitemap"
+                     },
+                     {
+                         "source":  "/clanky/:slug",
+                         "destination":  "/api/clanek?slug=:slug"
+                     },
+                     {
+                         "source":  "/clanky/:slug/",
+                         "destination":  "/api/clanek?slug=:slug"
+                     }
+                 ],
     "redirects":  [
                       {
                           "source":  "/pujcovna.html",

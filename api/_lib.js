@@ -9,6 +9,8 @@
 //   CRON_SECRET                libovolné dlouhé heslo, chrání denní rozesílání e-mailů
 //   GOOGLE_RECENZE_URL         odkaz na napsání recenze na Googlu (z Firemního profilu Google: „Požádat o recenze“)
 //   PRIPOMENUTI_DNI            kolik dní před převzetím poslat připomínku (výchozí 2)
+//   SUPABASE_ANON_KEY          veřejný klíč „anon“ (Supabase → Project Settings → API), používá ho přihlášení do administrace
+//   ADMIN_EMAILY               e-maily, které smí do administrace, oddělené čárkou (např. "majitel@seznam.cz, pomocnik@gmail.com")
 
 const cenik = require("../js/cenik.js");
 
@@ -121,7 +123,19 @@ const sablony = {
         <p>${esc(r.jmeno)}<br><a href="tel:${esc(r.telefon)}">${esc(r.telefon)}</a><br><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></p>
         ${r.poznamka ? `<p><em>Poznámka:</em> ${esc(r.poznamka)}</p>` : ""}
         ${tabulkaCeny(v)}
-        <p style="font-size:13px;color:#6b7c8a">Termín je v kalendáři na webu zablokovaný. Po zaplacení zálohy přepněte v Supabase (tabulka rezervace) stav na <strong>potvrzeno</strong>. Jen potvrzeným rezervacím chodí automatické e-maily v den převzetí a po návratu. Zrušená rezervace = stav <strong>zruseno</strong>, termín se tím uvolní.</p>`)
+        <p style="font-size:13px;color:#6b7c8a">Termín je v kalendáři na webu zablokovaný. Po zaplacení zálohy rezervaci potvrďte v <a href="${WEB()}/admin.html">administraci webu</a>. Jen potvrzeným rezervacím chodí připomínka před převzetím a e-mail po návratu. Zrušením rezervace se termín uvolní.</p>`)
+    };
+  },
+  // po potvrzení v administraci (zaplacená záloha)
+  potvrzeno(r) {
+    const k = cenik.CENIK.karavany[r.karavan];
+    return {
+      subject: `Rezervace potvrzena: ${k ? k.nazev : r.karavan}, ${datum(r.datum_od)}`,
+      html: obal("Rezervace je potvrzená", `
+        <p>Dobrý den, ${esc(r.jmeno)},</p>
+        <p>děkujeme, zálohu jsme přijali a rezervace je <strong>závazně potvrzená</strong>.</p>
+        <p><strong>${esc(k ? k.nazev : r.karavan)}</strong><br>převzetí ${datum(r.datum_od)}, vrácení ${datum(r.datum_do)}${r.cena ? `<br>cena celkem ${cenik.kc(r.cena)}` : ""}</p>
+        <p>Dva dny před převzetím vám pošleme připomínku s tím, co si vzít s sebou. Kdyby se cokoliv změnilo, stačí odpovědět na tento e-mail nebo zavolat.</p>`)
     };
   },
   // připomínka před převzetím
@@ -156,4 +170,17 @@ const sablony = {
   }
 };
 
-module.exports = { cenik, nastaveno, db, posliMail, dnes, datum, sablony, MAJITEL, env };
+// Přihlášený administrátor: ověří přihlášení u Supabase a e-mail v seznamu ADMIN_EMAILY.
+async function overAdmina(req) {
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  if (!token || !nastaveno()) return null;
+  const r = await fetch(env("SUPABASE_URL").replace(/\/$/, "") + "/auth/v1/user", {
+    headers: { apikey: env("SUPABASE_ANON_KEY") || env("SUPABASE_SERVICE_ROLE_KEY"), authorization: "Bearer " + token }
+  });
+  if (!r.ok) return null;
+  const u = await r.json().catch(() => null);
+  const povoleni = env("ADMIN_EMAILY").toLowerCase().split(/[\s,;]+/).filter(Boolean);
+  return u && u.email && povoleni.includes(u.email.toLowerCase()) ? u : null;
+}
+
+module.exports = { cenik, nastaveno, db, posliMail, dnes, datum, sablony, MAJITEL, env, esc, WEB, overAdmina };

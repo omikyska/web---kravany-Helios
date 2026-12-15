@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /admin.html
+Disallow: /clanek.html
 
 Sitemap: https://www.karavanyhelios.cz/sitemap.xml

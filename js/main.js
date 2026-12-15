@@ -16,6 +16,7 @@
   // Zvýraznění aktivní záložky
   var page = location.pathname.split("/").pop().replace(".html", "") || "index";
   if (location.pathname.indexOf("/karavany/") === 0) page = "karavany";
+  if (location.pathname.indexOf("/clanky/") === 0) page = "tipy";
   document.querySelectorAll(".menu a[data-page]").forEach(function (a) {
     if (a.dataset.page === page) a.classList.add("active");
   });

@@ -5,7 +5,7 @@
 const { nastaveno, db, posliMail, dnes, sablony, env } = require("./_lib");
 
 async function rozeslat(filtr, sablona, sloupec) {
-  const r = await db("rezervace?select=*&stav=eq.potvrzeno&" + sloupec + "=is.null&" + filtr);
+  const r = await db("rezervace?select=*&stav=eq.potvrzeno&email=neq.&" + sloupec + "=is.null&" + filtr);
   if (!r.ok) { console.error(r.status, r.data); return 0; }
   let n = 0;
   for (const rez of r.data) {
