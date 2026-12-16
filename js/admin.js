@@ -155,7 +155,7 @@
       nove = (j.rezervace || []).slice().sort(function (a, b) { return String(b.vytvoreno).localeCompare(String(a.vytvoreno)); });
       var el = $("#pocet-novych");
       el.textContent = nove.length; el.hidden = !nove.length;
-      kresliNove();
+      kresliNove(); kresliSeznamy();
     }).catch(function () {});
   }
   function kdyPrislo(ts) {
@@ -168,10 +168,11 @@
   }
   function kresliNove() {
     var box = $("#rez-nove");
-    if (!nove.length || (pohled === "seznam" && filtr === "nove")) { box.hidden = true; box.innerHTML = ""; return; }
+    var nevidene = nove.filter(function (r) { return !videno[r.id]; });
+    if (!nevidene.length || (pohled === "seznam" && filtr === "nove")) { box.hidden = true; box.innerHTML = ""; return; }
     box.hidden = false;
-    box.innerHTML = '<div class="adm-nove-head"><strong>' + (nove.length === 1 ? "Máte novou rezervaci" : "Máte " + nove.length + (nove.length < 5 ? " nové rezervace" : " nových rezervací")) + "</strong> čekající na potvrzení</div>" +
-      nove.map(function (r) {
+    box.innerHTML = '<div class="adm-nove-head"><strong>' + (nevidene.length === 1 ? "Máte novou rezervaci" : "Máte " + nevidene.length + (nevidene.length < 5 ? " nové rezervace" : " nových rezervací")) + "</strong> čekající na potvrzení</div>" +
+      nevidene.map(function (r) {
         var dni = C.dniMezi(C.parse(r.datum_od), C.parse(r.datum_do));
         return '<article class="adm-nova">' +
           '<div class="adm-nova-info">' +
@@ -184,9 +185,21 @@
           '<button type="button" class="btn btn-light btn-sm" data-n-kalendar="' + r.id + '">Zobrazit v kalendáři</button>' +
           '<button type="button" class="btn btn-ghost btn-sm" data-n-upravit="' + r.id + '">Upravit</button>' +
           '<button type="button" class="btn-link adm-danger" data-n-zrusit="' + r.id + '">Zrušit</button>' +
+          '<label class="adm-check adm-videno"><input type="checkbox" data-n-videno="' + r.id + '"> Už jsem viděl</label>' +
           "</div></article>";
       }).join("");
   }
+  // „Už jsem viděl“: rezervace zmizí z upozornění nahoře (pamatuje si to tento prohlížeč),
+  // dál ale čeká na potvrzení v seznamu pod kalendářem
+  var videno = {};
+  try { videno = JSON.parse(localStorage.getItem("helios-videno") || "{}") || {}; } catch (e) {}
+  $("#rez-nove").addEventListener("change", function (e) {
+    var id = e.target.dataset && e.target.dataset.nVideno; if (!id || !e.target.checked) return;
+    videno[id] = 1;
+    try { localStorage.setItem("helios-videno", JSON.stringify(videno)); } catch (er) {}
+    e.target.closest(".adm-nova").classList.add("adm-nova--pryc");
+    setTimeout(function () { kresliNove(); kresliSeznamy(); }, 350);
+  });
   $("#rez-nove").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     var id = b.dataset.nPotvrdit || b.dataset.nKalendar || b.dataset.nUpravit || b.dataset.nZrusit;
@@ -208,6 +221,50 @@
     kresliNove();
     nactiKalendar();
   }
+  // ---------- rozbalovací seznamy pod kalendářem ----------
+  var potvrzene = [], otevreno = { cekaji: true, potvrzene: false };
+  function nactiPotvrzene() {
+    api("rezervace.seznam", { filtr: "aktualni" }).then(function (j) {
+      potvrzene = (j.rezervace || []).filter(function (r) { return r.stav === "potvrzeno"; });
+      kresliSeznamy();
+    }).catch(function () {});
+  }
+  function radekRez(r) {
+    var dni = C.dniMezi(C.parse(r.datum_od), C.parse(r.datum_do)), dnes = dnesIso();
+    var bezi = r.datum_od <= dnes && r.datum_do > dnes;
+    return '<div class="kal-radek kal-radek--' + r.stav + '">' +
+      '<div class="kal-radek-kdy"><strong>' + czKratce(r.datum_od) + " – " + cz(r.datum_do) + "</strong><small>" + dni + (dni === 1 ? " den" : dni < 5 ? " dny" : " dní") + (bezi ? " · právě probíhá" : "") + "</small></div>" +
+      '<div class="kal-radek-co"><strong>' + esc(r.jmeno) + '</strong> · <a href="tel:' + esc(r.telefon) + '">' + esc(r.telefon) + "</a><br><small>" + esc(nazev(r.karavan)) + (r.cena ? " · " + C.kc(r.cena) : "") + " · č. " + r.id + "</small></div>" +
+      '<div class="adm-rez-btns">' +
+      (r.stav === "poptavka" ? '<button type="button" class="btn btn-primary btn-sm" data-s-potvrdit="' + r.id + '">Potvrdit</button>' : "") +
+      '<button type="button" class="btn btn-light btn-sm" data-s-kal="' + r.id + '">Zobrazit v kalendáři</button>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-s-upravit="' + r.id + '">Upravit</button>' +
+      "</div></div>";
+  }
+  function kresliSeznamy() {
+    var box = $("#kal-seznamy"); if (!box) return;
+    var sekce = function (klic, nadpis, pole, prazdno) {
+      return '<details class="kal-sekce" data-sekce="' + klic + '"' + (otevreno[klic] ? " open" : "") + "><summary>" + nadpis + ' <span class="adm-count' + (klic === "potvrzene" ? " adm-count--ok" : "") + '">' + pole.length + "</span></summary>" +
+        (pole.length ? '<div class="kal-radky">' + pole.map(radekRez).join("") + "</div>" : '<p class="adm-muted kal-prazdno">' + prazdno + "</p>") + "</details>";
+    };
+    box.innerHTML = sekce("cekaji", "Čekají na potvrzení", nove.slice().sort(function (a, b) { return a.datum_od < b.datum_od ? -1 : 1; }), "Žádná rezervace nečeká na potvrzení.") +
+      sekce("potvrzene", "Potvrzené rezervace", potvrzene, "Zatím žádné nadcházející potvrzené rezervace.");
+  }
+  $("#kal-seznamy").addEventListener("toggle", function (e) {
+    var d = e.target.closest && e.target.closest("details[data-sekce]"); if (d) otevreno[d.dataset.sekce] = d.open;
+  }, true);
+  $("#kal-seznamy").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var id = b.dataset.sPotvrdit || b.dataset.sKal || b.dataset.sUpravit;
+    var r = nove.concat(potvrzene).filter(function (x) { return String(x.id) === String(id); })[0]; if (!r) return;
+    if (b.dataset.sKal) ukazVKalendari(r);
+    else if (b.dataset.sUpravit) otevriRezervaci(r);
+    else if (b.dataset.sPotvrdit) {
+      if (!confirm("Potvrdit rezervaci " + r.jmeno + " (" + czKratce(r.datum_od) + " – " + cz(r.datum_do) + ")?" + (r.email ? "\n\nZákazníkovi odejde e-mail s potvrzením." : ""))) return;
+      zmenStav(r.id, "potvrzeno", !!r.email);
+    }
+  });
+
   function zvyrazniVKalendari() {
     if (!kalZvyraznit) return;
     var b = $('.kal-b[data-rez="' + kalZvyraznit + '"]', $("#kal-mrizka"));
@@ -301,6 +358,7 @@
   function nactiKalendar() {
     var R = kalRozsah();
     $("#kal-mesic").textContent = MES_CELE[R.m - 1].charAt(0).toUpperCase() + MES_CELE[R.m - 1].slice(1) + " " + R.y;
+    nactiPotvrzene();
     api("rezervace.seznam", { filtr: "obdobi", od: R.od, az: R.az }).then(function (j) {
       kalData = j.rezervace || []; kresliKalendar();
     }).catch(function (e) { if (e.message !== "401") $("#kal-mrizka").innerHTML = '<p class="adm-msg adm-msg--err">' + esc(e.message) + "</p>"; });

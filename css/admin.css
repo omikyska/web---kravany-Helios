@@ -225,3 +225,26 @@ main.adm-wrap { padding: 28px 0 80px; }
 .kal-b--hl { animation: kal-hl 1s ease-in-out 5; z-index: 3; }
 @keyframes kal-hl { 0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #c47f2c; } 50% { box-shadow: 0 0 0 2px #fff, 0 0 0 7px rgba(196, 127, 44, .45); } }
 #rez-kalendar { scroll-margin-top: 90px; }
+
+/* „Už jsem viděl“ */
+.adm-videno { font-size: .85rem; color: var(--muted) !important; margin-left: 6px; }
+.adm-nova--pryc { opacity: 0; transform: translateX(20px); transition: opacity .3s, transform .3s; }
+
+/* rozbalovací seznamy pod kalendářem */
+.kal-seznamy { display: grid; gap: 12px; margin-top: 18px; }
+.kal-sekce { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(29, 74, 109, .06); }
+.kal-sekce summary { cursor: pointer; padding: 14px 18px; font-weight: 700; color: var(--blue-800); font-size: 1.02rem; list-style: none; display: flex; align-items: center; gap: 8px; }
+.kal-sekce summary::-webkit-details-marker { display: none; }
+.kal-sekce summary::before { content: "▸"; color: var(--muted); transition: transform .2s; }
+.kal-sekce[open] summary::before { transform: rotate(90deg); }
+.adm-count--ok { background: #2f8a52; }
+.kal-radky { display: grid; gap: 8px; padding: 0 14px 14px; }
+.kal-prazdno { padding: 0 18px 16px; }
+.kal-radek { display: grid; grid-template-columns: 170px 1fr auto; gap: 12px 16px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border-left: 4px solid var(--blue-200); }
+.kal-radek--poptavka { border-left-color: #c47f2c; }
+.kal-radek--potvrzeno { border-left-color: #2f8a52; }
+.kal-radek-kdy { display: grid; }
+.kal-radek-kdy strong { color: var(--blue-800); }
+.kal-radek small { color: var(--muted); }
+.kal-radek .adm-rez-btns { margin: 0; }
+@media (max-width: 760px) { .kal-radek { grid-template-columns: 1fr; gap: 6px; } .kal-radek .adm-rez-btns { justify-content: flex-start; } }
