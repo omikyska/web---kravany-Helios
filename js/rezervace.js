@@ -360,9 +360,9 @@
           pridej(st.karavan, data.od, data.do);
           if (window.heliosPocitej) window.heliosPocitej("rezervace");
           var done = $("#b-sum-done");
-          done.innerHTML = '<p class="b-sum-car">Děkujeme, termín je zarezervovaný</p>' +
+          done.innerHTML = '<p class="b-sum-car">Děkujeme, rezervaci jsme přijali</p>' +
             "<p>" + esc(v.karavan) + ", " + cz(st.od) + " až " + cz(doo()) + ", celkem <strong>" + kc(v.celkem) + "</strong>.</p>" +
-            "<p>Na " + esc(data.email) + " jsme vám poslali potvrzení. Do 24 hodin se ozveme s pokyny k záloze.</p>" +
+            "<p><strong>Rezervace zatím není potvrzená.</strong> Termín vám podržíme a do 24 hodin se ozveme s pokyny k záloze. Jakmile ji potvrdíme, přijde vám na " + esc(data.email) + " e-mail s potvrzením.</p>" +
             '<button type="button" class="btn btn-ghost" id="b-znovu">Spočítat další termín</button>';
           $("#b-sum-live").hidden = true; done.hidden = false;
           done.querySelector("#b-znovu").addEventListener("click", function () {

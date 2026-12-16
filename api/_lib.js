@@ -105,12 +105,12 @@ const sablony = {
   // hned po odeslání rezervace – zákazníkovi
   prijato(r, v) {
     return {
-      subject: `Rezervace karavanu ${v.karavan}, ${datum(r.datum_od)}`,
-      html: obal("Děkujeme, termín vám držíme", `
+      subject: `Rezervaci jsme přijali (čeká na potvrzení): ${v.karavan}, ${datum(r.datum_od)}`,
+      html: obal("Rezervaci jsme přijali, zatím není potvrzená", `
         <p>Dobrý den, ${esc(r.jmeno)},</p>
-        <p>děkujeme za rezervaci. Karavan <strong>${esc(v.karavan)}</strong> vám držíme od <strong>${datum(r.datum_od)}</strong> do <strong>${datum(r.datum_do)}</strong>.</p>
+        <p>děkujeme za rezervaci. <strong>Zatím není potvrzená</strong>, potvrdíme ji co nejdříve. Karavan <strong>${esc(v.karavan)}</strong> vám držíme od <strong>${datum(r.datum_od)}</strong> do <strong>${datum(r.datum_do)}</strong>.</p>
         ${tabulkaCeny(v)}
-        <p><strong>Co bude dál:</strong> do 24 hodin se vám ozveme, potvrdíme termín a pošleme údaje k platbě zálohy (${cenik.kc(v.zaloha)}). Po zaplacení zálohy je rezervace závazná. Předběžnou rezervaci držíme 14 dní.</p>
+        <p><strong>Co bude dál:</strong> do 24 hodin se vám ozveme a pošleme údaje k platbě zálohy (${cenik.kc(v.zaloha)}). Po zaplacení zálohy rezervaci potvrdíme a přijde vám e-mail „Rezervace potvrzena“. Do té doby je rezervace předběžná, termín vám držíme 14 dní.</p>
         <p>Pokud se vám něco změnilo, stačí odpovědět na tento e-mail nebo zavolat.</p>`)
     };
   },
