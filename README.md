@@ -49,6 +49,7 @@ Nastavení (jednorázově):
    - `CRON_SECRET` – libovolné dlouhé náhodné heslo
    - `GOOGLE_RECENZE_URL` – (nepovinné) odkaz „napsat recenzi“ z Firemního profilu Google; v e-mailu po pobytu se pak ukáže tlačítko
    - `PRIPOMENUTI_DNI` – (nepovinné) kolik dní před převzetím poslat připomínku, výchozí 2
+   - `RECENZE_PO_DNECH` – (nepovinné) kolik dní po vrácení poslat prosbu o recenzi, výchozí 3
 4. Deployments → Redeploy, aby se proměnné načetly.
 
 Dokud není nastaveno, kalkulačka funguje a rezervace se odešle e-mailem (otevře se poštovní program).

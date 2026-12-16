@@ -9,6 +9,7 @@
 //   CRON_SECRET                libovolné dlouhé heslo, chrání denní rozesílání e-mailů
 //   GOOGLE_RECENZE_URL         odkaz na napsání recenze na Googlu (z Firemního profilu Google: „Požádat o recenze“)
 //   PRIPOMENUTI_DNI            kolik dní před převzetím poslat připomínku (výchozí 2)
+//   RECENZE_PO_DNECH           kolik dní po vrácení poslat prosbu o recenzi (výchozí 3)
 //   SUPABASE_ANON_KEY          veřejný klíč „anon“ (Supabase → Project Settings → API), používá ho přihlášení do administrace
 //   ADMIN_EMAILY               e-maily, které smí do administrace, oddělené čárkou (např. "majitel@seznam.cz, pomocnik@gmail.com")
 
