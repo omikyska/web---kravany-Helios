@@ -248,3 +248,4 @@ main.adm-wrap { padding: 28px 0 80px; }
 .kal-radek small { color: var(--muted); }
 .kal-radek .adm-rez-btns { margin: 0; }
 @media (max-width: 760px) { .kal-radek { grid-template-columns: 1fr; gap: 6px; } .kal-radek .adm-rez-btns { justify-content: flex-start; } }
+.adm-btn-danger { background: #b3261e !important; border-color: #b3261e !important; color: #fff !important; }

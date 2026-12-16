@@ -209,10 +209,7 @@
       zmenStav(r.id, "potvrzeno", !!r.email);
     } else if (b.dataset.nKalendar) ukazVKalendari(r);
     else if (b.dataset.nUpravit) otevriRezervaci(r);
-    else if (b.dataset.nZrusit) {
-      if (!confirm("Opravdu zrušit rezervaci " + r.jmeno + "? Termín se uvolní pro ostatní.")) return;
-      zmenStav(r.id, "zruseno", false);
-    }
+    else if (b.dataset.nZrusit) zrus(r);
   });
   function ukazVKalendari(r) {
     kalZvyraznit = r.id;
@@ -315,7 +312,7 @@
       if (!mail) return;
       zmenStav(r.id, "potvrzeno", !!r.email);
     } else if (b.dataset.stav) {
-      if (b.dataset.stav === "zruseno" && !confirm("Opravdu zrušit? Termín se uvolní pro ostatní.")) return;
+      if (b.dataset.stav === "zruseno") return zrus(najdi(b.dataset.id));
       zmenStav(b.dataset.id, b.dataset.stav, false);
     } else if (b.dataset.upravit) otevriRezervaci(najdi(b.dataset.upravit));
     else if (b.dataset.smazat) {
@@ -323,12 +320,37 @@
       api("rezervace.smaz", { id: b.dataset.smazat }).then(function () { toast("Smazáno."); nactiRezervace(); }).catch(function (e) { if (e.message !== "401") toast(e.message, true); });
     }
   });
-  function zmenStav(id, stav, poslatMail) {
-    api("rezervace.stav", { id: id, stav: stav, poslatMail: poslatMail }).then(function (j) {
-      toast(stav === "potvrzeno" ? (j.mail ? "Potvrzeno, zákazníkovi odešel e-mail." : "Potvrzeno.") : stav === "zruseno" ? "Zrušeno, termín je volný." : "Uloženo.");
+  function zmenStav(id, stav, poslatMail, zprava) {
+    api("rezervace.stav", { id: id, stav: stav, poslatMail: poslatMail, zprava: zprava || "" }).then(function (j) {
+      toast(stav === "potvrzeno" ? (j.mail ? "Potvrzeno, zákazníkovi odešel e-mail." : "Potvrzeno.") : stav === "zruseno" ? (j.mail ? "Zrušeno, zákazníkovi odešel e-mail. Termín je volný." : "Zrušeno, termín je volný.") : "Uloženo.");
       nactiRezervace();
     }).catch(function (e) { if (e.message !== "401") toast(e.message, true); });
   }
+
+  // zrušení rezervace: dotaz s volbou, jestli poslat zákazníkovi e-mail (a případně vzkaz)
+  var zrusR = null, fZrus = $("#f-zrus");
+  function zrus(r) {
+    if (!r) return;
+    zrusR = r; fZrus.reset();
+    var blok = r.stav === "blokace";
+    $("#zrus-co").textContent = blok
+      ? "Blokace " + nazev(r.karavan) + ", " + czKratce(r.datum_od) + " – " + cz(r.datum_do) + "."
+      : r.jmeno + ", " + nazev(r.karavan) + ", " + czKratce(r.datum_od) + " – " + cz(r.datum_do) + ".";
+    var sMailem = !blok && !!r.email;
+    $("#zrus-mail-box").hidden = !sMailem;
+    $("#zrus-bez-mailu").hidden = sMailem || blok;
+    fZrus.poslat.checked = sMailem;
+    $("#zrus-zprava-box").hidden = !sMailem;
+    $("#d-zrus").showModal();
+  }
+  fZrus.poslat.addEventListener("change", function () { $("#zrus-zprava-box").hidden = !fZrus.poslat.checked; });
+  fZrus.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!zrusR) return;
+    var poslat = !$("#zrus-mail-box").hidden && fZrus.poslat.checked;
+    zmenStav(zrusR.id, "zruseno", poslat, poslat ? fZrus.zprava.value.trim() : "");
+    $("#d-zrus").close(); zrusR = null;
+  });
 
   // ---------- kalendář rezervací (měsíc × karavany) ----------
   var pohled = "seznam", kalMesic = dnesIso().slice(0, 7), kalData = [];

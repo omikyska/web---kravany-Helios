@@ -90,6 +90,10 @@ async function rezervaceStav(b) {
     const m = sablony.potvrzeno(r);
     mail = await posliMail({ to: r.email, subject: m.subject, html: m.html });
   }
+  if (r && b.stav === "zruseno" && b.poslatMail && r.email) {
+    const m = sablony.zruseno(r, txt(b.zprava, 1000));
+    mail = await posliMail({ to: r.email, subject: m.subject, html: m.html });
+  }
   return { status: 200, data: { ok: true, rezervace: r, mail } };
 }
 

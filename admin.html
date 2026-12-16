@@ -277,6 +277,26 @@
   </form>
 </dialog>
 
+<!-- Zrušení rezervace -->
+<dialog id="d-zrus" class="adm-dialog">
+  <form id="f-zrus" class="adm-form" method="dialog">
+    <h2>Zrušit rezervaci?</h2>
+    <p id="zrus-co"></p>
+    <p class="adm-muted">Termín se uvolní a na webu bude zase volný. Zrušenou rezervaci jde později obnovit (Seznam → Zrušené → Obnovit).</p>
+    <div id="zrus-mail-box">
+      <label class="adm-check"><input type="checkbox" name="poslat" checked> Poslat zákazníkovi e-mail, že je rezervace zrušená</label>
+    </div>
+    <label id="zrus-zprava-box">Vzkaz pro zákazníka (nepovinné, objeví se v e-mailu)
+      <textarea name="zprava" rows="3" maxlength="1000" placeholder="Např. Omlouváme se, karavan je v tomto termínu v servisu."></textarea>
+    </label>
+    <p class="adm-muted" id="zrus-bez-mailu" hidden>Zákazník nemá vyplněný e-mail, nic se mu neodešle. Dejte mu vědět telefonem.</p>
+    <div class="adm-dialog-btns">
+      <button type="button" class="btn btn-ghost btn-sm" data-zavrit>Zpět, nerušit</button>
+      <button type="submit" class="btn btn-primary btn-sm adm-btn-danger">Zrušit rezervaci</button>
+    </div>
+  </form>
+</dialog>
+
 <div class="adm-toast" id="toast" hidden></div>
 <input type="file" accept="image/*" id="foto-input" hidden>
 

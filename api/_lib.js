@@ -128,6 +128,19 @@ const sablony = {
         <p style="font-size:13px;color:#6b7c8a">Termín je v kalendáři na webu zablokovaný. Po zaplacení zálohy rezervaci potvrďte v <a href="${WEB()}/admin.html">administraci webu</a>. Jen potvrzeným rezervacím chodí připomínka před převzetím a e-mail po návratu. Zrušením rezervace se termín uvolní.</p>`, true)
     };
   },
+  // po zrušení rezervace v administraci (když správce zaškrtne poslání e-mailu)
+  zruseno(r, zprava) {
+    const k = cenik.CENIK.karavany[r.karavan];
+    return {
+      subject: `Rezervace zrušena: ${k ? k.nazev : r.karavan}, ${datum(r.datum_od)}`,
+      html: obal("Rezervace je zrušená", `
+        <p>Dobrý den, ${esc(r.jmeno)},</p>
+        <p>vaše rezervace karavanu <strong>${esc(k ? k.nazev : r.karavan)}</strong> na termín <strong>${datum(r.datum_od)} až ${datum(r.datum_do)}</strong> byla zrušena.</p>
+        ${zprava ? `<p style="background:#f3f9fd;border-left:4px solid #1d4a6d;padding:10px 14px;border-radius:6px">${esc(zprava).replace(/\n/g, "<br>")}</p>` : ""}
+        <p>Pokud jde o omyl, máte dotaz, nebo jste už platili zálohu, stačí odpovědět na tento e-mail nebo zavolat a domluvíme se.</p>
+        <p>Budeme rádi, když si u nás vyberete jiný termín: <a href="${WEB()}/obsazenost.html" style="color:#8b5e34">volné termíny a cena</a>.</p>`)
+    };
+  },
   // po potvrzení v administraci (zaplacená záloha)
   potvrzeno(r) {
     const k = cenik.CENIK.karavany[r.karavan];
