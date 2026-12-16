@@ -92,3 +92,9 @@ alter table public.clanky enable row level security;
 insert into storage.buckets (id, name, public)
 values ('fotky', 'fotky', true)
 on conflict (id) do nothing;
+
+-- Přístup pro server webu (klíč service_role). Nové projekty Supabase ho
+-- tabulkám založeným přes SQL nedávají automaticky. Veřejnost (anon) přístup nemá.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.rezervace, public.akce, public.clanky to service_role;
+grant usage, select on all sequences in schema public to service_role;
