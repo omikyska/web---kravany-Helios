@@ -190,7 +190,7 @@ main.adm-wrap { padding: 28px 0 80px; }
 #kal-mrizka { min-width: calc(190px + var(--n, 31) * 30px); }
 .kal-row { display: grid; grid-template-columns: 190px 1fr; border-bottom: 1px solid #eef1f4; }
 .kal-row:last-child { border-bottom: 0; }
-.kal-name { position: sticky; left: 0; z-index: 2; background: #fff; display: flex; align-items: center; padding: 0 12px; font-size: .85rem; font-weight: 600; color: var(--ink); border-right: 1px solid #eef1f4; }
+.kal-name { position: sticky; left: 0; z-index: 5; background: #fff; display: flex; align-items: center; padding: 0 12px; font-size: .85rem; font-weight: 600; color: var(--ink); border-right: 1px solid #eef1f4; }
 .kal-days { position: relative; display: grid; grid-template-columns: repeat(var(--n, 31), 1fr); min-height: 44px; }
 .kal-head .kal-days { min-height: 0; }
 .kal-d { text-align: center; font-size: .78rem; font-weight: 600; color: var(--ink); padding: 6px 0 4px; line-height: 1.2; }
@@ -213,3 +213,15 @@ main.adm-wrap { padding: 28px 0 80px; }
 .adm-volne--malo { color: #8c1d18; }
 .adm-volne--ne { color: #fff; background: #b3261e; padding: 1px 7px; border-radius: 999px; font-weight: 600; }
 @media (max-width: 520px) { .adm-tabs button { padding: 10px 12px; font-size: .95rem; } }
+
+/* nové rezervace nahoře */
+.adm-nove { background: #fff8ee; border: 1.5px solid #e9c99d; border-radius: 14px; padding: 14px 16px; margin-bottom: 18px; display: grid; gap: 10px; }
+.adm-nove-head { color: var(--brown-700); font-size: .95rem; }
+.adm-nove-head strong { font-size: 1.05rem; }
+.adm-nove-head::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #c47f2c; margin-right: 8px; vertical-align: 1px; box-shadow: 0 0 0 4px rgba(196, 127, 44, .18); }
+.adm-nova { display: flex; justify-content: space-between; align-items: center; gap: 12px 18px; flex-wrap: wrap; background: #fff; border-radius: 12px; padding: 12px 14px; border-left: 5px solid #c47f2c; }
+.adm-nova-info p { margin: 2px 0; font-size: .93rem; }
+.adm-nova-kdo { font-size: 1rem !important; }
+.kal-b--hl { animation: kal-hl 1s ease-in-out 5; z-index: 3; }
+@keyframes kal-hl { 0%, 100% { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #c47f2c; } 50% { box-shadow: 0 0 0 2px #fff, 0 0 0 7px rgba(196, 127, 44, .45); } }
+#rez-kalendar { scroll-margin-top: 90px; }

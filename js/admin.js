@@ -148,11 +148,76 @@
     }).catch(function (e) { if (e.message !== "401") box.innerHTML = '<p class="adm-msg adm-msg--err">' + esc(e.message) + "</p>"; });
     pocetNovych();
   }
+  // ---------- nové rezervace (čekají na potvrzení) jako upozornění nahoře ----------
+  var nove = [], kalZvyraznit = null;
   function pocetNovych() {
     api("rezervace.seznam", { filtr: "nove" }).then(function (j) {
-      var n = (j.rezervace || []).length, el = $("#pocet-novych");
-      el.textContent = n; el.hidden = !n;
+      nove = (j.rezervace || []).slice().sort(function (a, b) { return String(b.vytvoreno).localeCompare(String(a.vytvoreno)); });
+      var el = $("#pocet-novych");
+      el.textContent = nove.length; el.hidden = !nove.length;
+      kresliNove();
     }).catch(function () {});
+  }
+  function kdyPrislo(ts) {
+    if (!ts) return "";
+    var d = new Date(ts), dnes = new Date(), vcera = new Date(); vcera.setDate(vcera.getDate() - 1);
+    var cas = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0");
+    if (d.toDateString() === dnes.toDateString()) return "dnes v " + cas;
+    if (d.toDateString() === vcera.toDateString()) return "včera v " + cas;
+    return d.getDate() + ". " + (d.getMonth() + 1) + ". v " + cas;
+  }
+  function kresliNove() {
+    var box = $("#rez-nove");
+    if (!nove.length || (pohled === "seznam" && filtr === "nove")) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    box.innerHTML = '<div class="adm-nove-head"><strong>' + (nove.length === 1 ? "Máte novou rezervaci" : "Máte " + nove.length + (nove.length < 5 ? " nové rezervace" : " nových rezervací")) + "</strong> čekající na potvrzení</div>" +
+      nove.map(function (r) {
+        var dni = C.dniMezi(C.parse(r.datum_od), C.parse(r.datum_do));
+        return '<article class="adm-nova">' +
+          '<div class="adm-nova-info">' +
+          '<p class="adm-nova-kdo"><strong>' + esc(r.jmeno) + '</strong> · <a href="tel:' + esc(r.telefon) + '">' + esc(r.telefon) + "</a>" + (r.email ? ' · <a href="mailto:' + esc(r.email) + '">' + esc(r.email) + "</a>" : "") + "</p>" +
+          "<p>" + esc(nazev(r.karavan)) + ", <strong>" + czKratce(r.datum_od) + " – " + cz(r.datum_do) + "</strong> (" + dni + (dni === 1 ? " den" : dni < 5 ? " dny" : " dní") + ")" + (r.cena ? " · " + C.kc(r.cena) : "") + "</p>" +
+          (r.poznamka ? '<p class="adm-note">„' + esc(r.poznamka) + "“</p>" : "") +
+          '<p class="adm-muted">Rezervace č. ' + r.id + (r.vytvoreno ? " · přišla " + kdyPrislo(r.vytvoreno) : "") + "</p></div>" +
+          '<div class="adm-rez-btns">' +
+          '<button type="button" class="btn btn-primary btn-sm" data-n-potvrdit="' + r.id + '">Potvrdit</button>' +
+          '<button type="button" class="btn btn-light btn-sm" data-n-kalendar="' + r.id + '">Zobrazit v kalendáři</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-n-upravit="' + r.id + '">Upravit</button>' +
+          '<button type="button" class="btn-link adm-danger" data-n-zrusit="' + r.id + '">Zrušit</button>' +
+          "</div></article>";
+      }).join("");
+  }
+  $("#rez-nove").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var id = b.dataset.nPotvrdit || b.dataset.nKalendar || b.dataset.nUpravit || b.dataset.nZrusit;
+    var r = nove.filter(function (x) { return String(x.id) === String(id); })[0]; if (!r) return;
+    if (b.dataset.nPotvrdit) {
+      if (!confirm("Potvrdit rezervaci " + r.jmeno + " (" + czKratce(r.datum_od) + " – " + cz(r.datum_do) + ")?" + (r.email ? "\n\nZákazníkovi odejde e-mail s potvrzením." : ""))) return;
+      zmenStav(r.id, "potvrzeno", !!r.email);
+    } else if (b.dataset.nKalendar) ukazVKalendari(r);
+    else if (b.dataset.nUpravit) otevriRezervaci(r);
+    else if (b.dataset.nZrusit) {
+      if (!confirm("Opravdu zrušit rezervaci " + r.jmeno + "? Termín se uvolní pro ostatní.")) return;
+      zmenStav(r.id, "zruseno", false);
+    }
+  });
+  function ukazVKalendari(r) {
+    kalZvyraznit = r.id;
+    kalMesic = r.datum_od.slice(0, 7);
+    nastavPohled("kalendar");
+    kresliNove();
+    nactiKalendar();
+  }
+  function zvyrazniVKalendari() {
+    if (!kalZvyraznit) return;
+    var b = $('.kal-b[data-rez="' + kalZvyraznit + '"]', $("#kal-mrizka"));
+    kalZvyraznit = null;
+    if (!b) return;
+    b.classList.add("kal-b--hl");
+    var w = $(".kal-wrap");
+    w.scrollLeft += b.getBoundingClientRect().left - w.getBoundingClientRect().left - w.clientWidth / 2 + b.offsetWidth / 2;
+    $("#rez-kalendar").scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(function () { b.classList.remove("kal-b--hl"); }, 6000);
   }
   function kresliRezervace() {
     var box = $("#rez-seznam");
@@ -264,6 +329,7 @@
     var m = $("#kal-mrizka"); m.innerHTML = h; m.style.setProperty("--n", N);
     var t = $(".kal-d.today", m), w = m.parentNode;
     if (t) w.scrollLeft = Math.max(0, t.getBoundingClientRect().left - m.getBoundingClientRect().left - w.clientWidth / 2);
+    zvyrazniVKalendari();
   }
   $("#kal-mrizka").addEventListener("click", function (e) {
     var b = e.target.closest("[data-rez]");
