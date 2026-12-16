@@ -170,6 +170,24 @@ const sablony = {
   }
 };
 
+// Příslušenství: kolik kusů je v termínu volných (počítají se jen potvrzené rezervace).
+// bezId = rezervace, která se právě upravuje/potvrzuje (sama sebe nepočítá).
+async function volneVybaveni(od, doo, bezId) {
+  let q = "rezervace?select=id,datum_od,datum_do,prislusenstvi&stav=eq.potvrzeno&datum_od=lt." + doo + "&datum_do=gt." + od;
+  if (bezId) q += "&id=neq." + parseInt(bezId, 10);
+  const x = await db(q);
+  if (!x.ok) return null;
+  return cenik.volneVybaveni(x.data.map((r) => ({ od: r.datum_od, do: r.datum_do, prislusenstvi: r.prislusenstvi })), od, doo);
+}
+// Vrátí text chyby, pokud některé vybrané příslušenství v termínu už není volné, jinak null.
+async function chybiVybaveni(ids, od, doo, bezId) {
+  if (!ids || !ids.length) return null;
+  const volne = await volneVybaveni(od, doo, bezId);
+  if (!volne) return null;
+  const chybi = ids.filter((id) => volne[id] < 1).map((id) => (cenik.CENIK.prislusenstvi.find((p) => p.id === id) || { nazev: id }).nazev);
+  return chybi.length ? chybi : null;
+}
+
 // Přihlášený administrátor: ověří přihlášení u Supabase a e-mail v seznamu ADMIN_EMAILY.
 async function overAdmina(req) {
   const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
@@ -183,4 +201,4 @@ async function overAdmina(req) {
   return u && u.email && povoleni.includes(u.email.toLowerCase()) ? u : null;
 }
 
-module.exports = { cenik, nastaveno, db, posliMail, dnes, datum, sablony, MAJITEL, env, esc, WEB, overAdmina };
+module.exports = { cenik, nastaveno, db, posliMail, dnes, datum, sablony, MAJITEL, env, esc, WEB, overAdmina, volneVybaveni, chybiVybaveni };

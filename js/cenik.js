@@ -10,14 +10,14 @@
       camper: { nazev: "Dethleffs Camper Life 510 TK", osob: 6, ceny: [1600, 1500] },
       eriba: { nazev: "Eriba Touring 310 GT", osob: 3, ceny: [1400, 1300] }
     },
-    // ceny za den
+    // ceny za den; pocet = kolik kusů máme (víc rezervací naráz nejde potvrdit)
     prislusenstvi: [
-      { id: "stolek", nazev: "Kempingový stolek a 4 židličky", cena: 100 },
-      { id: "nosic-oj", nazev: "Nosič na 2 kola na oj karavanu", cena: 100 },
-      { id: "thule", nazev: "2× střešní nosič kol Thule", cena: 100 },
-      { id: "paddleboard", nazev: "Nafukovací paddleboard Simmer", cena: 150 },
-      { id: "klimatizace", nazev: "Přenosná klimatizace Mestic", cena: 200 },
-      { id: "predstan", nazev: "Letní předstan ke karavanu", cena: 300 }
+      { id: "stolek", nazev: "Kempingový stolek a 4 židličky", cena: 100, pocet: 5 },
+      { id: "nosic-oj", nazev: "Nosič na 2 kola na oj karavanu", cena: 100, pocet: 5 },
+      { id: "thule", nazev: "2× střešní nosič kol Thule", cena: 100, pocet: 5 },
+      { id: "paddleboard", nazev: "Nafukovací paddleboard Simmer", cena: 150, pocet: 5 },
+      { id: "klimatizace", nazev: "Přenosná klimatizace Mestic", cena: 200, pocet: 5 },
+      { id: "predstan", nazev: "Letní předstan ke karavanu", cena: 300, pocet: 5 }
     ],
     zaKm: 18,             // přistavení karavanu, Kč za km
     topeni: 150,          // Kč za den, říjen až květen
@@ -75,7 +75,25 @@
     return { karavan: k.nazev, dni: celkemDni, placene: placene, radky: radky, celkem: celkem, zaloha: zaloha, kc: kc };
   }
 
-  var api = { CENIK: CENIK, spocitej: spocitej, kc: kc, dny: dny, parse: parse, dniMezi: dniMezi };
+  function isoDen(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+
+  // Kolik kusů příslušenství zbývá v termínu od–do (den vrácení se nepočítá).
+  // zabrane: [{ od, do, prislusenstvi: [id] }] = potvrzené rezervace. Vrací { id: počet volných }.
+  function volneVybaveni(zabrane, od, doo) {
+    var max = {}, d = parse(od), konec = parse(doo);
+    for (; d < konec; d.setDate(d.getDate() + 1)) {
+      var den = isoDen(d), dnes = {};
+      (zabrane || []).forEach(function (z) {
+        if (z.od <= den && den < z.do) (z.prislusenstvi || []).forEach(function (id) { dnes[id] = (dnes[id] || 0) + 1; });
+      });
+      Object.keys(dnes).forEach(function (id) { if (dnes[id] > (max[id] || 0)) max[id] = dnes[id]; });
+    }
+    var out = {};
+    CENIK.prislusenstvi.forEach(function (p) { out[p.id] = Math.max(0, (p.pocet == null ? 99 : p.pocet) - (max[p.id] || 0)); });
+    return out;
+  }
+
+  var api = { CENIK: CENIK, spocitej: spocitej, kc: kc, dny: dny, parse: parse, dniMezi: dniMezi, volneVybaveni: volneVybaveni };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.HeliosCenik = api;
 })(this);

@@ -22,6 +22,7 @@
   var view = new Date(today.getFullYear(), today.getMonth(), 1);
   var tlView = new Date(today.getFullYear(), today.getMonth(), 1);
   var obsazeno = {}; // karavan -> [[od, do)], den vrácení je volný pro dalšího
+  var vybaveniZab = []; // potvrzené půjčky příslušenství: [{ od, do, prislusenstvi }]
 
   function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function cz(d) { return DOW[d.getDay()] + " " + d.getDate() + ". " + (d.getMonth() + 1) + ". " + d.getFullYear(); }
@@ -264,6 +265,9 @@
 
   function vsechno(zKalendare) {
     var end = doo();
+    // příslušenství, které je v termínu celé rozpůjčené, nejde vybrat
+    var volneV = st.od && end ? C.volneVybaveni(vybaveniZab, iso(st.od), iso(end)) : {};
+    st.extras = st.extras.filter(function (id) { return volneV[id] !== 0; });
     if (st.od && !zKalendare) {
       var nm = new Date(view.getFullYear(), view.getMonth() + 1, 1);
       var vidim = (st.od.getFullYear() === view.getFullYear() && st.od.getMonth() === view.getMonth()) || (st.od.getFullYear() === nm.getFullYear() && st.od.getMonth() === nm.getMonth());
@@ -285,6 +289,9 @@
     boxE.querySelectorAll(".b-extra").forEach(function (b) {
       var p = CENIK.prislusenstvi.filter(function (x) { return x.id === b.dataset.id; })[0];
       b.setAttribute("aria-pressed", st.extras.indexOf(p.id) !== -1);
+      var pryc = volneV[p.id] === 0;
+      b.disabled = pryc; b.classList.toggle("b-extra--off", pryc);
+      b.querySelector(".add").textContent = pryc ? "V tomto termínu půjčené" : "Přidat";
       b.querySelector(".on").textContent = "Přidáno · " + kc(p.cena * placene);
     });
     $("#s-kauce").textContent = CENIK.kauce;
@@ -410,6 +417,7 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         if (!data || !data.obsazeno) return;
+        vybaveniZab = (data.vybaveni || []).map(function (r) { return { od: r[0], do: r[1], prislusenstvi: r[2] }; });
         Object.keys(data.obsazeno).forEach(function (key) { data.obsazeno[key].forEach(function (r) { pridej(key, r[0], r[1]); }); });
         if (st.karavan && st.od && !volnoK(st.karavan, st.od, doo())) st.karavan = null;
         vsechno();

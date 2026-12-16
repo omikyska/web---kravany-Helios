@@ -2,7 +2,7 @@
 // GET  /api/admin            → veřejné nastavení pro přihlášení (adresa Supabase a veřejný klíč)
 // POST /api/admin  { akce: "...", ... } s hlavičkou Authorization: Bearer <token z přihlášení>
 // Pustí jen přihlášené účty, jejichž e-mail je v proměnné ADMIN_EMAILY.
-const { cenik, nastaveno, db, posliMail, dnes, sablony, env, overAdmina } = require("./_lib");
+const { cenik, nastaveno, db, posliMail, dnes, sablony, env, overAdmina, volneVybaveni, chybiVybaveni } = require("./_lib");
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const STAVY = ["poptavka", "potvrzeno", "zruseno", "blokace"];
@@ -53,6 +53,11 @@ function rezervaceZTela(b) {
 async function rezervaceUloz(b) {
   const { r, chyba: ch } = rezervaceZTela(b);
   if (ch) return { status: 400, data: { chyba: ch } };
+  const idR = parseInt(b.id, 10);
+  if (r.stav === "potvrzeno") {
+    const chybi = await chybiVybaveni(r.prislusenstvi, r.datum_od, r.datum_do, idR);
+    if (chybi) return { status: 409, data: { chyba: "Příslušenství už je v tomto termínu rozpůjčené: " + chybi.join(", ") + ". Odeberte ho z rezervace, nebo nechte rezervaci nepotvrzenou." } };
+  }
   const id = parseInt(b.id, 10);
   const x = id
     ? await db("rezervace?id=eq." + id, { method: "PATCH", body: r, prefer: "return=representation" })
@@ -68,6 +73,12 @@ async function rezervaceUloz(b) {
 async function rezervaceStav(b) {
   const id = parseInt(b.id, 10);
   if (!id || !STAVY.includes(b.stav)) return { status: 400, data: { chyba: "Chybí rezervace nebo stav." } };
+  if (b.stav === "potvrzeno") {
+    const p = await db("rezervace?select=datum_od,datum_do,prislusenstvi&id=eq." + id);
+    const rr = p.ok && p.data[0];
+    const chybi = rr && await chybiVybaveni(rr.prislusenstvi, rr.datum_od, rr.datum_do, id);
+    if (chybi) return { status: 409, data: { chyba: "Nejde potvrdit: v tomto termínu už je rozpůjčené " + chybi.join(", ") + " (všechny kusy mají potvrzené jiné rezervace). Otevřete rezervaci přes „Upravit“ a příslušenství odeberte, nebo se domluvte se zákazníkem." } };
+  }
   const x = await db("rezervace?id=eq." + id, { method: "PATCH", body: { stav: b.stav }, prefer: "return=representation" });
   if (!x.ok) {
     if (x.data && x.data.code === "23P01") return { status: 409, data: { chyba: "Termín už mezitím obsadila jiná rezervace, nejde ji obnovit." } };
@@ -190,6 +201,7 @@ module.exports = async (req, res) => {
     case "clanky.smaz": { const x = await db("clanky?id=eq." + id, { method: "DELETE" }); out = { status: x.ok ? 200 : 500, data: { ok: x.ok } }; break; }
     case "foto.nahraj": out = await fotoNahraj(b); break;
     case "prehled": out = await prehled(b); break;
+    case "vybaveni.volne": { const od = datumNeboNull(b.od), az = datumNeboNull(b.az); if (!od || !az || az <= od) { out = { status: 400, data: { chyba: "Neplatný termín." } }; break; } const v = await volneVybaveni(od, az, b.bez); out = v ? { status: 200, data: { volne: v } } : { status: 500, data: { chyba: "Nepodařilo se načíst." } }; break; }
     default: out = { status: 400, data: { chyba: "Neznámá akce." } };
   }
   res.status(out.status).json(out.data);

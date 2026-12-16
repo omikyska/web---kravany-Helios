@@ -786,3 +786,6 @@ details.add-trip form { padding-bottom: 22px; display: grid; gap: 14px; }
 .footer-links { display: inline-flex; gap: 18px; flex-wrap: wrap; }
 .footer-admin { opacity: .6; }
 .footer-admin:hover { opacity: 1; }
+.b-extra--off, .b-extra--off:hover { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; background: #f6f8fa; border-color: var(--blue-100); }
+.b-extra--off .b-extra-state .add { color: #8c1d18; }
+.b-extra--off .b-extra-state .add::before { content: none; }

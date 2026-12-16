@@ -209,3 +209,6 @@ main.adm-wrap { padding: 28px 0 80px; }
 .kal-b--potvrzeno { background: #2f8a52; }
 .kal-b--blokace { background: #8a96a3; }
 @media (max-width: 620px) { .kal-row { grid-template-columns: 120px 1fr; } #kal-mrizka { min-width: calc(120px + var(--n, 31) * 30px); } .kal-name { font-size: .75rem; padding: 0 8px; } }
+.adm-volne { color: var(--muted); font-weight: 400; font-size: .78rem; white-space: nowrap; }
+.adm-volne--malo { color: #8c1d18; }
+.adm-volne--ne { color: #fff; background: #b3261e; padding: 1px 7px; border-radius: 999px; font-weight: 600; }

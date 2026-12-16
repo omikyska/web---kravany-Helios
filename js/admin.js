@@ -278,10 +278,33 @@
   var fRez = $("#f-rez"), cenaRucne = false;
   fRez.karavan.innerHTML = Object.keys(C.CENIK.karavany).map(function (k) { return '<option value="' + k + '">' + esc(nazev(k)) + "</option>"; }).join("");
   $("#rez-extras").innerHTML = C.CENIK.prislusenstvi.map(function (p) {
-    return '<label class="adm-check"><input type="checkbox" name="prislusenstvi" value="' + p.id + '"> ' + esc(p.nazev) + "</label>";
+    return '<label class="adm-check"><input type="checkbox" name="prislusenstvi" value="' + p.id + '"> ' + esc(p.nazev) + ' <small class="adm-volne" data-v="' + p.id + '"></small></label>';
   }).join("");
+  // kolik kusů příslušenství je v termínu volných (podle potvrzených rezervací)
+  var volneT, volneKlic = "";
+  function nactiVolne(o) {
+    var klic = o.datum_od + o.datum_do + fRez.id.value;
+    if (!o.datum_od || !o.datum_do || o.datum_do <= o.datum_od) { volneKlic = ""; $$(".adm-volne", fRez).forEach(function (s) { s.textContent = ""; }); return; }
+    if (klic === volneKlic) return ukazVolne();
+    volneKlic = klic; clearTimeout(volneT);
+    volneT = setTimeout(function () {
+      api("vybaveni.volne", { od: o.datum_od, az: o.datum_do, bez: fRez.id.value }).then(function (j) { if (volneKlic === klic) { fRez._volne = j.volne; ukazVolne(); } }).catch(function () {});
+    }, 250);
+  }
+  function ukazVolne() {
+    var v = fRez._volne || {};
+    $$(".adm-volne", fRez).forEach(function (s) {
+      var id = s.dataset.v, p = C.CENIK.prislusenstvi.filter(function (x) { return x.id === id; })[0], n = v[id];
+      if (n == null) { s.textContent = ""; return; }
+      var vybrano = $('input[value="' + id + '"]', fRez).checked;
+      s.textContent = n ? "volné " + n + " z " + p.pocet : "vše půjčené";
+      s.classList.toggle("adm-volne--ne", !n && vybrano);
+      s.classList.toggle("adm-volne--malo", !n && !vybrano);
+    });
+  }
   function prepocitej() {
     var o = hodnoty(fRez), hint = $("#rez-cena-hint");
+    nactiVolne(o);
     $(".adm-zakaznik", fRez).hidden = o.stav === "blokace";
     if (o.stav === "blokace") { fRez.cena.value = ""; $("#rez-cena-hint").textContent = ""; return; }
     if (!o.datum_od || !o.datum_do || o.datum_do <= o.datum_od) { hint.textContent = ""; return; }
@@ -293,7 +316,7 @@
   fRez.addEventListener("input", function (e) { if (e.target.name === "cena") cenaRucne = true; prepocitej(); });
   fRez.addEventListener("change", prepocitej);
   function otevriRezervaci(r, blokace) {
-    fRez.reset(); zprava($("#rez-msg"), "");
+    fRez.reset(); volneKlic = ""; fRez._volne = null; zprava($("#rez-msg"), "");
     $("#d-rez-nadpis").textContent = r ? "Upravit rezervaci" : blokace ? "Zablokovat termín" : "Nová rezervace";
     var d = r || { id: "", stav: blokace ? "blokace" : "potvrzeno", karavan: "burstner", datum_od: "", datum_do: "", pristaveni_km: 0, prislusenstvi: [], jmeno: blokace ? "Servis" : "" };
     vypln(fRez, d);

@@ -1,6 +1,6 @@
 // POST /api/rezervace – uloží rezervaci a pošle potvrzení zákazníkovi a upozornění majiteli.
 // Termín se v databázi hlídá pravidlem, které nedovolí dvě rezervace stejného karavanu přes sebe.
-const { cenik, nastaveno, db, posliMail, dnes, sablony, MAJITEL } = require("./_lib");
+const { cenik, nastaveno, db, posliMail, dnes, sablony, MAJITEL, chybiVybaveni } = require("./_lib");
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -36,6 +36,10 @@ module.exports = async (req, res) => {
   // nejvýš 3 nepotvrzené rezervace na jeden e-mail (ať nikdo nezablokuje celý kalendář)
   const otevrene = await db("rezervace?select=id&stav=eq.poptavka&datum_do=gt." + dnes() + "&email=eq." + encodeURIComponent(r.email));
   if (otevrene.ok && otevrene.data.length >= 3) return res.status(400).json({ chyba: "Máte u nás už několik nepotvrzených rezervací. Ozvěte se nám prosím telefonicky." });
+
+  // příslušenství je omezené: co je v termínu už potvrzené u jiných, nejde objednat
+  const chybi = await chybiVybaveni(r.prislusenstvi, r.datum_od, r.datum_do);
+  if (chybi) return res.status(409).json({ chyba: "V tomto termínu už nemáme volné: " + chybi.join(", ") + ". Odeberte je prosím z rezervace, nebo nám zavolejte." });
 
   // cenu vždy přepočítá server, ne prohlížeč
   const v = cenik.spocitej({ karavan: r.karavan, od: r.datum_od, do: r.datum_do, prislusenstvi: r.prislusenstvi, km: r.pristaveni_km, vecer: r.vecerni_prevzeti });
