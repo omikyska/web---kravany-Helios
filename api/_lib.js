@@ -80,7 +80,7 @@ function mistoPredani(karavan) {
 }
 
 // Jednotný vzhled e-mailů
-function obal(nadpis, obsah) {
+function obal(nadpis, obsah, bezPodpisu) {
   return `<!doctype html><html lang="cs"><body style="margin:0;background:#f3f9fd;font-family:Arial,Helvetica,sans-serif;color:#1f2d3a">
 <div style="max-width:600px;margin:0 auto;padding:24px 16px">
   <div style="background:#1d4a6d;color:#fff;border-radius:14px 14px 0 0;padding:22px 28px">
@@ -89,7 +89,8 @@ function obal(nadpis, obsah) {
   </div>
   <div style="background:#fff;border-radius:0 0 14px 14px;padding:26px 28px;line-height:1.6;font-size:15px">
     ${obsah}
-    <p style="margin-top:28px">S pozdravem<br><strong>Jaroslav Mikyška</strong><br>Karavany Helios · <a href="tel:+420602432232" style="color:#8b5e34">${TELEFON}</a></p>
+    ${bezPodpisu ? "" : `    <p style="margin-top:28px">S pozdravem<br><strong>Jaroslav Mikyška</strong><br>Karavany Helios · <a href="tel:+420602432232" style="color:#8b5e34">${TELEFON}</a></p>
+`}
   </div>
   <p style="font-size:12px;color:#6b7c8a;text-align:center;margin-top:14px">Karavany Helios, Polní 360, 370 01 Litvínovice · <a href="${WEB()}" style="color:#6b7c8a">${WEB().replace(/^https?:\/\//, "")}</a></p>
 </div></body></html>`;
@@ -123,7 +124,7 @@ const sablony = {
         <p>${esc(r.jmeno)}<br><a href="tel:${esc(r.telefon)}">${esc(r.telefon)}</a><br><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></p>
         ${r.poznamka ? `<p><em>Poznámka:</em> ${esc(r.poznamka)}</p>` : ""}
         ${tabulkaCeny(v)}
-        <p style="font-size:13px;color:#6b7c8a">Termín je v kalendáři na webu zablokovaný. Po zaplacení zálohy rezervaci potvrďte v <a href="${WEB()}/admin.html">administraci webu</a>. Jen potvrzeným rezervacím chodí připomínka před převzetím a e-mail po návratu. Zrušením rezervace se termín uvolní.</p>`)
+        <p style="font-size:13px;color:#6b7c8a">Termín je v kalendáři na webu zablokovaný. Po zaplacení zálohy rezervaci potvrďte v <a href="${WEB()}/admin.html">administraci webu</a>. Jen potvrzeným rezervacím chodí připomínka před převzetím a e-mail po návratu. Zrušením rezervace se termín uvolní.</p>`, true)
     };
   },
   // po potvrzení v administraci (zaplacená záloha)
