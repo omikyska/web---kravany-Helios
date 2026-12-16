@@ -139,12 +139,16 @@
     });
   });
   function nactiRezervace() {
+    if (pohled === "kalendar") { nactiKalendar(); return pocetNovych(); }
     var box = $("#rez-seznam");
     box.innerHTML = '<p class="adm-muted">Načítám…</p>';
     api("rezervace.seznam", { filtr: filtr }).then(function (j) {
       rezervace = j.rezervace || [];
       kresliRezervace();
     }).catch(function (e) { if (e.message !== "401") box.innerHTML = '<p class="adm-msg adm-msg--err">' + esc(e.message) + "</p>"; });
+    pocetNovych();
+  }
+  function pocetNovych() {
     api("rezervace.seznam", { filtr: "nove" }).then(function (j) {
       var n = (j.rezervace || []).length, el = $("#pocet-novych");
       el.textContent = n; el.hidden = !n;
@@ -203,6 +207,72 @@
       nactiRezervace();
     }).catch(function (e) { if (e.message !== "401") toast(e.message, true); });
   }
+
+  // ---------- kalendář rezervací (měsíc × karavany) ----------
+  var pohled = "seznam", kalMesic = dnesIso().slice(0, 7), kalData = [];
+  try { if (localStorage.getItem("helios-pohled") === "kalendar") pohled = "kalendar"; } catch (e) {}
+  var DNY_TYDNE = ["Ne", "Po", "Út", "St", "Čt", "Pá", "So"];
+  function nastavPohled(p) {
+    pohled = p;
+    try { localStorage.setItem("helios-pohled", p); } catch (e) {}
+    $$("#rez-pohled button").forEach(function (x) { x.classList.toggle("active", x.dataset.p === p); });
+    $("#rez-filtr").hidden = p === "kalendar";
+    $("#rez-seznam").hidden = p === "kalendar";
+    $("#rez-kalendar").hidden = p !== "kalendar";
+  }
+  $$("#rez-pohled button").forEach(function (b) { b.addEventListener("click", function () { nastavPohled(b.dataset.p); nactiRezervace(); }); });
+  function posunMesic(n) {
+    var y = +kalMesic.slice(0, 4), m = +kalMesic.slice(5, 7) - 1 + n;
+    y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+    kalMesic = y + "-" + String(m + 1).padStart(2, "0"); nactiKalendar();
+  }
+  $("#kal-pred").addEventListener("click", function () { posunMesic(-1); });
+  $("#kal-dalsi").addEventListener("click", function () { posunMesic(1); });
+  $("#kal-dnes").addEventListener("click", function () { kalMesic = dnesIso().slice(0, 7); nactiKalendar(); });
+  function kalRozsah() {
+    var y = +kalMesic.slice(0, 4), m = +kalMesic.slice(5, 7), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return { od: kalMesic + "-01", az: kalMesic + "-" + String(n).padStart(2, "0"), n: n, y: y, m: m };
+  }
+  function nactiKalendar() {
+    var R = kalRozsah();
+    $("#kal-mesic").textContent = MES_CELE[R.m - 1].charAt(0).toUpperCase() + MES_CELE[R.m - 1].slice(1) + " " + R.y;
+    api("rezervace.seznam", { filtr: "obdobi", od: R.od, az: R.az }).then(function (j) {
+      kalData = j.rezervace || []; kresliKalendar();
+    }).catch(function (e) { if (e.message !== "401") $("#kal-mrizka").innerHTML = '<p class="adm-msg adm-msg--err">' + esc(e.message) + "</p>"; });
+  }
+  function kresliKalendar() {
+    var R = kalRozsah(), N = R.n, dnes = dnesIso(), dny = [];
+    for (var i = 0; i < N; i++) {
+      var iso = isoPlus(R.od, i), wd = new Date(iso + "T12:00:00Z").getUTCDay();
+      dny.push({ iso: iso, d: i + 1, wd: wd, tr: (wd === 0 || wd === 6 ? " we" : "") + (iso === dnes ? " today" : "") });
+    }
+    var idx = function (iso) { return Math.round((Date.parse(iso) - Date.parse(R.od)) / 864e5); };
+    var h = '<div class="kal-row kal-head"><div class="kal-name"></div><div class="kal-days">' +
+      dny.map(function (x) { return '<div class="kal-d' + x.tr + '"><small>' + DNY_TYDNE[x.wd] + "</small>" + x.d + "</div>"; }).join("") + "</div></div>";
+    KARAVANY.forEach(function (k) {
+      h += '<div class="kal-row"><div class="kal-name">' + esc(nazev(k)) + '</div><div class="kal-days">' +
+        dny.map(function (x) { return '<button type="button" class="kal-c' + x.tr + '" data-k="' + k + '" data-den="' + x.iso + '" aria-label="' + esc(nazev(k) + ", " + cz(x.iso) + ": nová rezervace") + '"></button>'; }).join("");
+      kalData.filter(function (r) { return r.karavan === k; }).forEach(function (r) {
+        var a = idx(r.datum_od) + 0.5, b = idx(r.datum_do) + 0.5, l = a < 0, p = b > N;
+        a = Math.max(a, 0); b = Math.min(b, N);
+        var popis = (r.stav === "blokace" ? "Blokace: " : "") + r.jmeno + "\n" + cz(r.datum_od) + " – " + cz(r.datum_do) + "\n" + STAV[r.stav] +
+          (r.telefon && r.stav !== "blokace" ? "\n" + r.telefon : "") + (r.cena ? "\n" + C.kc(r.cena) : "");
+        h += '<button type="button" class="kal-b kal-b--' + r.stav + (l ? " l" : "") + (p ? " p" : "") + '" style="left:' + (a / N * 100) + "%;width:" + ((b - a) / N * 100) + '%" data-rez="' + r.id + '" title="' + esc(popis) + '">' + esc(r.jmeno) + "</button>";
+      });
+      h += "</div></div>";
+    });
+    var m = $("#kal-mrizka"); m.innerHTML = h; m.style.setProperty("--n", N);
+    var t = $(".kal-d.today", m), w = m.parentNode;
+    if (t) w.scrollLeft = Math.max(0, t.getBoundingClientRect().left - m.getBoundingClientRect().left - w.clientWidth / 2);
+  }
+  $("#kal-mrizka").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-rez]");
+    if (b) return otevriRezervaci(kalData.filter(function (r) { return String(r.id) === b.dataset.rez; })[0]);
+    var c = e.target.closest("[data-den]"); if (!c) return;
+    otevriRezervaci(null);
+    fRez.karavan.value = c.dataset.k; fRez.datum_od.value = c.dataset.den;
+    prepocitej(); fRez.datum_do.focus();
+  });
 
   // formulář rezervace
   var fRez = $("#f-rez"), cenaRucne = false;
@@ -626,6 +696,7 @@
       $("#adm-user").hidden = false;
       try { localStorage.setItem("helios-nepocitat", "1"); } catch (e) {}
       ukaz("v-app");
+      nastavPohled(pohled);
       nactiRezervace();
     });
   }

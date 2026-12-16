@@ -73,6 +73,10 @@
     <!-- Rezervace -->
     <div class="adm-panel" id="p-rezervace">
       <div class="adm-bar">
+        <div class="adm-seg" id="rez-pohled" role="group" aria-label="Zobrazení">
+          <button type="button" data-p="seznam" class="active">Seznam</button>
+          <button type="button" data-p="kalendar">Kalendář</button>
+        </div>
         <div class="adm-chips" id="rez-filtr">
           <button type="button" data-f="aktualni" class="active">Nadcházející</button>
           <button type="button" data-f="nove">Čekají na potvrzení</button>
@@ -86,6 +90,17 @@
         </div>
       </div>
       <div id="rez-seznam" class="adm-list"></div>
+      <div id="rez-kalendar" hidden>
+        <div class="kal-nav">
+          <button type="button" class="btn btn-light btn-sm" id="kal-pred" aria-label="Předchozí měsíc">‹</button>
+          <h3 id="kal-mesic"></h3>
+          <button type="button" class="btn btn-light btn-sm" id="kal-dalsi" aria-label="Další měsíc">›</button>
+          <button type="button" class="btn-link" id="kal-dnes">Dnes</button>
+          <span class="kal-leg"><i class="kal-b--poptavka"></i>Čeká na potvrzení <i class="kal-b--potvrzeno"></i>Potvrzeno <i class="kal-b--blokace"></i>Blokace</span>
+        </div>
+        <div class="kal-wrap"><div id="kal-mrizka"></div></div>
+        <p class="adm-muted">Kliknutím na rezervaci ji otevřete. Kliknutím na volný den založíte novou rezervaci od toho dne.</p>
+      </div>
     </div>
 
     <!-- Akce -->

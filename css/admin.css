@@ -172,3 +172,40 @@ main.adm-wrap { padding: 28px 0 80px; }
 .pr-heat td { padding: 0; }
 .pr-heat thead th { color: #666; text-align: center; }
 .pr-heat tbody th { color: #191919; position: sticky; left: 0; background: #fff; padding: 0 10px 0 0; }
+
+/* skryté prvky vždy skryté (i když mají vlastní display) */
+.adm [hidden] { display: none !important; }
+
+/* přepínač Seznam / Kalendář */
+.adm-seg { display: inline-flex; border: 1.5px solid var(--blue-200); border-radius: 999px; overflow: hidden; background: #fff; }
+.adm-seg button { font: inherit; font-size: .88rem; font-weight: 600; border: 0; background: none; color: var(--blue-800); padding: 6px 16px; cursor: pointer; }
+.adm-seg button.active { background: var(--blue-800); color: #fff; }
+
+/* kalendář */
+.kal-nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.kal-nav h3 { margin: 0; min-width: 9.5em; text-align: center; font-size: 1.25rem; color: var(--blue-800); }
+.kal-leg { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--muted); flex-wrap: wrap; }
+.kal-leg i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-left: 8px; }
+.kal-wrap { overflow-x: auto; background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(29, 74, 109, .06); margin-bottom: 10px; }
+#kal-mrizka { min-width: calc(190px + var(--n, 31) * 30px); }
+.kal-row { display: grid; grid-template-columns: 190px 1fr; border-bottom: 1px solid #eef1f4; }
+.kal-row:last-child { border-bottom: 0; }
+.kal-name { position: sticky; left: 0; z-index: 2; background: #fff; display: flex; align-items: center; padding: 0 12px; font-size: .85rem; font-weight: 600; color: var(--ink); border-right: 1px solid #eef1f4; }
+.kal-days { position: relative; display: grid; grid-template-columns: repeat(var(--n, 31), 1fr); min-height: 44px; }
+.kal-head .kal-days { min-height: 0; }
+.kal-d { text-align: center; font-size: .78rem; font-weight: 600; color: var(--ink); padding: 6px 0 4px; line-height: 1.2; }
+.kal-d small { display: block; font-weight: 400; color: var(--muted); font-size: .68rem; }
+.kal-d.we, .kal-c.we { background: #f6f8fa; }
+.kal-d.today { color: #fff; background: var(--brown-500); border-radius: 6px; }
+.kal-d.today small { color: #fff; }
+.kal-c { border: 0; border-left: 1px solid #f0f2f4; background: none; padding: 0; cursor: pointer; }
+.kal-c.today { background: rgba(154, 107, 67, .12); }
+.kal-c:hover { background: var(--blue-50); }
+.kal-b { position: absolute; top: 7px; height: 30px; border: 0; border-radius: 7px; padding: 0 8px; font: inherit; font-size: .78rem; font-weight: 600; color: #fff; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; box-shadow: 0 0 0 2px #fff; }
+.kal-b.l { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.kal-b.p { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.kal-b:hover { filter: brightness(1.1); }
+.kal-b--poptavka { background: #c47f2c; }
+.kal-b--potvrzeno { background: #2f8a52; }
+.kal-b--blokace { background: #8a96a3; }
+@media (max-width: 620px) { .kal-row { grid-template-columns: 120px 1fr; } #kal-mrizka { min-width: calc(120px + var(--n, 31) * 30px); } .kal-name { font-size: .75rem; padding: 0 8px; } }

@@ -18,6 +18,7 @@ async function rezervaceSeznam(b) {
   if (f === "aktualni") q += "&datum_do=gte." + dnes() + "&stav=neq.zruseno";
   else if (f === "nove") q += "&stav=eq.poptavka&datum_do=gte." + dnes();
   else if (f === "probehle") q = "rezervace?select=*&order=datum_od.desc&datum_do=lt." + dnes() + "&stav=neq.zruseno&limit=200";
+  else if (f === "obdobi" && ISO.test(b.od || "") && ISO.test(b.az || "")) q = "rezervace?select=*&order=datum_od.asc&stav=neq.zruseno&datum_od=lte." + b.az + "&datum_do=gt." + b.od + "&limit=1000";
   else if (f === "zrusene") q = "rezervace?select=*&order=datum_od.desc&stav=eq.zruseno&limit=200";
   else q = "rezervace?select=*&order=datum_od.desc&limit=500";
   return db(q);
