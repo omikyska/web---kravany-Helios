@@ -358,6 +358,7 @@
       .then(function (res) {
         if (res.status === 200 && res.j.ok) {
           pridej(st.karavan, data.od, data.do);
+          if (window.heliosPocitej) window.heliosPocitej("rezervace");
           var done = $("#b-sum-done");
           done.innerHTML = '<p class="b-sum-car">Děkujeme, termín je zarezervovaný</p>' +
             "<p>" + esc(v.karavan) + ", " + cz(st.od) + " až " + cz(doo()) + ", celkem <strong>" + kc(v.celkem) + "</strong>.</p>" +

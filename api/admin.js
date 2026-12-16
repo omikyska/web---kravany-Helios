@@ -126,6 +126,19 @@ async function clanekUloz(b) {
   return { status: 200, data: { ok: true, clanek: x.data && x.data[0] } };
 }
 
+// ---------- přehled (půjčování + návštěvnost) ----------
+async function prehled(b) {
+  const od = datumNeboNull(b.od), az = datumNeboNull(b.az);
+  if (!od || !az || az < od) return { status: 400, data: { chyba: "Neplatné období." } };
+  const [r, n] = await Promise.all([
+    db("rezervace?select=karavan,datum_od,datum_do,cena,stav&stav=in.(poptavka,potvrzeno)&datum_od=lte." + az + "&datum_do=gt." + od + "&order=datum_od.asc&limit=5000"),
+    db("rpc/navstevy_souhrn", { method: "POST", body: { od, az } })
+  ]);
+  if (!r.ok) return { status: 500, data: { chyba: "Načtení rezervací se nepovedlo." } };
+  if (!n.ok) console.error("navstevy_souhrn", n.status, n.data);
+  return { status: 200, data: { rezervace: r.data, navstevy: n.ok ? n.data : null } };
+}
+
 // ---------- fotky (Supabase Storage, složka „fotky“) ----------
 async function fotoNahraj(b) {
   const m = String(b.data || "").match(/^data:(image\/(jpeg|png|webp));base64,(.+)$/);
@@ -175,6 +188,7 @@ module.exports = async (req, res) => {
     case "clanky.uloz": out = await clanekUloz(b); break;
     case "clanky.smaz": { const x = await db("clanky?id=eq." + id, { method: "DELETE" }); out = { status: x.ok ? 200 : 500, data: { ok: x.ok } }; break; }
     case "foto.nahraj": out = await fotoNahraj(b); break;
+    case "prehled": out = await prehled(b); break;
     default: out = { status: 400, data: { chyba: "Neznámá akce." } };
   }
   res.status(out.status).json(out.data);

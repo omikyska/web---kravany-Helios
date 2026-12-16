@@ -67,6 +67,7 @@
       <button type="button" class="active" data-tab="rezervace">Rezervace <span class="adm-count" id="pocet-novych" hidden></span></button>
       <button type="button" data-tab="akce">Akce</button>
       <button type="button" data-tab="clanky">Články</button>
+      <button type="button" data-tab="prehled">Přehled</button>
     </nav>
 
     <!-- Rezervace -->
@@ -159,9 +160,28 @@
         </div>
         <div class="adm-bar">
           <button type="button" class="btn btn-ghost btn-sm adm-danger" id="clanek-smaz" hidden>Smazat článek</button>
-          <a href="#" target="_blank" rel="noopener" id="clanek-odkaz" hidden>Otevřít na webu ↗</a>
+        <span class="adm-actions"><button type="button" class="btn btn-ghost btn-sm adm-fb" id="clanek-sdilet" hidden>Sdílet na Facebook</button>
+            <a href="#" target="_blank" rel="noopener" id="clanek-odkaz" hidden>Otevřít na webu ↗</a></span>
         </div>
       </form>
+    </div>
+    <!-- Přehled -->
+    <div class="adm-panel" id="p-prehled" hidden>
+      <div class="adm-bar adm-filtry">
+        <div class="adm-chips" id="pr-obdobi">
+          <button type="button" data-o="rok" class="active">Letos</button>
+          <button type="button" data-o="minuly">Loni</button>
+          <button type="button" data-o="12m">Posledních 12 měsíců</button>
+          <button type="button" data-o="30d">Posledních 30 dní</button>
+          <button type="button" data-o="vlastni">Vlastní</button>
+        </div>
+        <div class="adm-actions">
+          <span class="adm-vlastni" id="pr-vlastni" hidden><input type="date" id="pr-od" aria-label="Od"> – <input type="date" id="pr-az" aria-label="Do"></span>
+          <select id="pr-karavan" aria-label="Karavan"><option value="">Všechny karavany</option></select>
+          <label class="adm-check"><input type="checkbox" id="pr-nepotvrzene" checked> Počítat i nepotvrzené</label>
+        </div>
+      </div>
+      <div id="pr-obsah"></div>
     </div>
   </section>
 </main>

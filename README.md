@@ -94,3 +94,12 @@ Soubory: `admin.html`, `js/admin.js`, `css/admin.css`, `api/admin.js` (server, k
 8. Otevřít `/admin.html` a přihlásit se. Zapomenuté heslo jde obnovit přímo na přihlašovací stránce.
 
 Odebrání přístupu: smazat e-mail z `ADMIN_EMAILY` (a Redeploy), případně smazat uživatele v Supabase → Authentication → Users.
+
+### Přehled a návštěvnost
+- Záložka **Přehled** v administraci: rezervace, dny pronájmu, tržba a obsazenost za zvolené období, graf po měsících, kdy který karavan jezdil, srovnání karavanů.
+- **Návštěvnost** počítá vlastní počítadlo (`js/main.js` → `/api/navsteva` → tabulka `navstevy`). Nepoužívá cookies ani neukládá IP adresy, takže web nepotřebuje cookie lištu. Návštěvníka pozná jen podle denního anonymního otisku. Návštěvy z prohlížeče, ve kterém se někdo přihlásil do administrace, se nepočítají.
+- Počítá se i kliknutí na telefon a e-mail a odeslaná rezervace.
+- Volitelně lze ve Vercelu nastavit `NAVSTEVY_SUL` (libovolný dlouhý náhodný text) pro anonymní otisk; jinak se použije část tajného klíče.
+
+### Sdílení článků na Facebook
+U publikovaného článku je tlačítko **Sdílet na Facebook**. Otevře okno Facebooku s odkazem na článek, kde se vybere „Sdílet na stránce Karavany Helios“ (nebo do skupiny) a připíše text. Náhled (nadpis, úvod, fotka) se vezme z článku automaticky.

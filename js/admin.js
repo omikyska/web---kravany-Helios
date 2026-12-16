@@ -123,6 +123,7 @@
       if (b.dataset.tab === "akce") nactiAkce();
       if (b.dataset.tab === "clanky") { zavriEditor(); nactiClanky(); }
       if (b.dataset.tab === "rezervace") nactiRezervace();
+      if (b.dataset.tab === "prehled") nactiPrehled();
     });
   });
   $$("dialog [data-zavrit]").forEach(function (b) { b.addEventListener("click", function () { b.closest("dialog").close(); }); });
@@ -303,6 +304,7 @@
           (c.publikovano ? '<span class="adm-badge adm-badge--potvrzeno">Na webu</span>' : '<span class="adm-badge">Koncept</span>') + "</small>" +
           (c.perex ? '<p class="adm-muted">' + esc(c.perex) + "</p>" : "") + "</div>" +
           '<div class="adm-rez-btns"><button type="button" class="btn btn-light btn-sm" data-upravit="' + c.id + '">Upravit</button>' +
+          (c.publikovano ? '<button type="button" class="btn btn-ghost btn-sm adm-fb" data-sdilet="' + esc(c.slug) + '">Sdílet na Facebook</button>' : "") +
           (c.publikovano ? '<a class="btn btn-ghost btn-sm" href="clanky/' + esc(c.slug) + '" target="_blank" rel="noopener">Zobrazit ↗</a>' : "") + "</div></article>";
       }).join("") : '<p class="adm-empty">Zatím žádné články. Začněte tlačítkem „Nový článek“.</p>';
     }).catch(function (e) { if (e.message !== "401") box.innerHTML = '<p class="adm-msg adm-msg--err">' + esc(e.message) + "</p>"; });
@@ -321,14 +323,20 @@
     slugRucne = !!c; zmeneno = false;
     nastavFoto(d.foto);
     $("#clanek-smaz").hidden = !c;
-    var odk = $("#clanek-odkaz"); odk.hidden = !(c && c.publikovano); if (c) odk.href = "clanky/" + c.slug;
+    var odk = $("#clanek-odkaz"); odk.hidden = !(c && c.publikovano); if (c) odk.href = "clanky/" + c.slug; $("#clanek-sdilet").hidden = odk.hidden;
     nahled();
     $("#clanky-prehled").hidden = true; fCl.hidden = false;
     window.scrollTo(0, 0);
   }
   function zavriEditor() { fCl.hidden = true; $("#clanky-prehled").hidden = false; }
   $("#novy-clanek").addEventListener("click", function () { otevriClanek(null); });
+  function sdilej(slug) {
+    var url = location.origin + "/clanky/" + slug;
+    window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url), "fb", "width=640,height=640,noopener");
+  }
+  $("#clanek-sdilet").addEventListener("click", function () { sdilej(fCl.slug.value); });
   $("#clanky-seznam").addEventListener("click", function (e) {
+    var s = e.target.closest("[data-sdilet]"); if (s) return sdilej(s.dataset.sdilet);
     var b = e.target.closest("[data-upravit]"); if (!b) return;
     otevriClanek(clanky.filter(function (c) { return String(c.id) === b.dataset.upravit; })[0]);
   });
@@ -349,7 +357,7 @@
     api("clanky.uloz", o).then(function (j) {
       zmeneno = false;
       var c = j.clanek;
-      if (c) { fCl.id.value = c.id; $("#clanek-smaz").hidden = false; var odk = $("#clanek-odkaz"); odk.hidden = !c.publikovano; odk.href = "clanky/" + c.slug; }
+      if (c) { fCl.id.value = c.id; $("#clanek-smaz").hidden = false; var odk = $("#clanek-odkaz"); odk.hidden = !c.publikovano; odk.href = "clanky/" + c.slug; $("#clanek-sdilet").hidden = odk.hidden; }
       slugRucne = true;
       toast(o.publikovano ? "Uloženo a zveřejněno na webu." : "Uloženo jako koncept (na webu zatím není).");
     }).catch(function (err) { if (err.message !== "401") toast(err.message, true); })
@@ -404,11 +412,219 @@
 
   window.addEventListener("beforeunload", function (e) { if (zmeneno && !fCl.hidden) { e.preventDefault(); e.returnValue = ""; } });
 
+  // ---------- přehled: půjčování a návštěvnost ----------
+  var BARVY = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+  var MES = ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"];
+  var MES_CELE = ["leden", "únor", "březen", "duben", "květen", "červen", "červenec", "srpen", "září", "říjen", "listopad", "prosinec"];
+  var KARAVANY = Object.keys(C.CENIK.karavany);
+  var STRANKY = { "/": "Úvod", "/karavany.html": "Naše karavany", "/prislusenstvi.html": "Příslušenství", "/cenik.html": "Ceník",
+    "/obsazenost.html": "Rezervace a obsazenost", "/tipy.html": "Kam vyrazit", "/kontakt.html": "Kontakt" };
+  var obdobi = "rok", prData = null, prMetrika = "dni";
+  $("#pr-karavan").innerHTML += KARAVANY.map(function (k) { return '<option value="' + k + '">' + esc(nazev(k)) + "</option>"; }).join("");
+
+  function isoPlus(iso, n) { var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function rozsah() {
+    var dnes = dnesIso(), y = +dnes.slice(0, 4);
+    if (obdobi === "rok") return [y + "-01-01", y + "-12-31"];
+    if (obdobi === "minuly") return [(y - 1) + "-01-01", (y - 1) + "-12-31"];
+    if (obdobi === "12m") return [isoPlus(dnes, -364), dnes];
+    if (obdobi === "30d") return [isoPlus(dnes, -29), dnes];
+    return [$("#pr-od").value, $("#pr-az").value];
+  }
+  function pocetDni(od, az) { return Math.round((Date.parse(az) - Date.parse(od)) / 864e5) + 1; }
+  function kusy(od, az) { // sloupce grafu: dny (krátké období) nebo měsíce
+    var out = [], poDnech = pocetDni(od, az) <= 62;
+    if (poDnech) for (var d = od; d <= az; d = isoPlus(d, 1)) out.push({ k: d, nazev: czKratce(d), cely: cz(d), dni: 1 });
+    else {
+      var m = od.slice(0, 7);
+      while (m <= az.slice(0, 7)) {
+        var y = +m.slice(0, 4), mm = +m.slice(5, 7), zac = m + "-01", kon = isoPlus(mm === 12 ? (y + 1) + "-01-01" : y + "-" + String(mm + 1).padStart(2, "0") + "-01", -1);
+        var a = zac < od ? od : zac, b = kon > az ? az : kon;
+        out.push({ k: m, nazev: MES[mm - 1] + (od.slice(0, 4) !== az.slice(0, 4) ? " " + String(y).slice(2) : ""), cely: MES_CELE[mm - 1] + " " + y, dni: pocetDni(a, b) });
+        m = mm === 12 ? (y + 1) + "-01" : y + "-" + String(mm + 1).padStart(2, "0");
+      }
+    }
+    return { poDnech: poDnech, seznam: out };
+  }
+  function klic(iso, poDnech) { return poDnech ? iso : iso.slice(0, 7); }
+  function cislo(n) { return Math.round(n).toLocaleString("cs-CZ"); }
+  function dnu(n) { n = Math.round(n); return n + (n === 1 ? " den" : n > 1 && n < 5 ? " dny" : " dní"); }
+  function proc(a, b) { return b ? Math.round(a / b * 100) + " %" : "–"; }
+  function strankaNazev(s) {
+    if (STRANKY[s]) return STRANKY[s];
+    var m = s.match(/^\/karavany\/([^/]+)/); if (m) return "Karavan: " + m[1].replace(/-/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+    m = s.match(/^\/clanky\/([^/]+)/); if (m) return "Článek: " + m[1].replace(/-/g, " ");
+    return s;
+  }
+
+  // sloupcový graf (SVG); řady se skládají na sebe
+  function graf(k, rady, format) {
+    var W = 760, H = 240, L = 54, R = 8, T = 12, B = 28, n = k.length;
+    var soucty = k.map(function (_, i) { return rady.reduce(function (s, r) { return s + r.hodnoty[i]; }, 0); });
+    var max = Math.max.apply(null, soucty.concat([0]));
+    if (!max) return '<p class="adm-empty adm-empty--sm">V tomto období zatím nic.</p>';
+    var krok = Math.pow(10, Math.floor(Math.log10(max / 4))), nas = [1, 2, 2.5, 5, 10].filter(function (x) { return x * krok * 4 >= max; })[0] * krok;
+    var vrch = nas * Math.ceil(max / nas), y = function (v) { return T + (H - T - B) * (1 - v / vrch); };
+    var sirka = (W - L - R) / n, bw = Math.max(2, Math.min(36, sirka * 0.7)), s = "";
+    for (var g = 0; g <= vrch + 1e-9; g += nas) {
+      s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(g) + '" y2="' + y(g) + '" class="' + (g ? "gr-grid" : "gr-base") + '"/>' +
+        '<text x="' + (L - 8) + '" y="' + (y(g) + 4) + '" class="gr-osa" text-anchor="end">' + format(g, true) + "</text>";
+    }
+    var kazdy = Math.ceil(n / 14);
+    k.forEach(function (sl, i) {
+      var x = L + sirka * i + (sirka - bw) / 2, zaklad = H - B, tip = "<strong>" + esc(sl.cely) + "</strong>";
+      var vidit = rady.filter(function (r) { return r.hodnoty[i] > 0; });
+      vidit.forEach(function (r, j) {
+        var v = r.hodnoty[i], h = (H - T - B) * v / vrch, top = zaklad - h, mezera = j ? 2 : 0, hh = Math.max(0, h - mezera);
+        var horni = j === vidit.length - 1, rr = Math.min(4, bw / 2, hh);
+        s += horni
+          ? '<path fill="' + r.barva + '" d="M' + x + "," + zaklad + "V" + (top + rr) + "Q" + x + "," + top + " " + (x + rr) + "," + top + "H" + (x + bw - rr) + "Q" + (x + bw) + "," + top + " " + (x + bw) + "," + (top + rr) + "V" + zaklad + 'Z" transform="translate(0,-' + mezera + ')"/>'
+          : '<rect fill="' + r.barva + '" x="' + x + '" y="' + top + '" width="' + bw + '" height="' + hh + '"/>';
+        zaklad = top;
+      });
+      rady.forEach(function (r) { if (rady.length === 1 || r.hodnoty[i]) tip += "<br>" + (rady.length > 1 ? '<i style="background:' + r.barva + '"></i>' + esc(r.nazev) + ": " : "") + format(r.hodnoty[i]); });
+      if (rady.length > 1) tip += "<br><b>Celkem: " + format(soucty[i]) + "</b>";
+      s += '<rect class="gr-hit" x="' + (L + sirka * i) + '" y="' + T + '" width="' + sirka + '" height="' + (H - T - B) + '" data-tip="' + esc(tip) + '"/>';
+      if (i % kazdy === 0) s += '<text x="' + (L + sirka * i + sirka / 2) + '" y="' + (H - 9) + '" class="gr-osa" text-anchor="middle">' + esc(sl.nazev) + "</text>";
+    });
+    var leg = rady.length > 1 ? '<div class="gr-leg">' + rady.map(function (r) { return '<span><i style="background:' + r.barva + '"></i>' + esc(r.nazev) + "</span>"; }).join("") + "</div>" : "";
+    return leg + '<svg class="gr" viewBox="0 0 ' + W + " " + H + '" role="img">' + s + "</svg>";
+  }
+  // vodorovné pruhy (nejčtenější stránky, zdroje návštěv)
+  function pruhy(polozky, celkem) {
+    if (!polozky.length) return '<p class="adm-empty adm-empty--sm">Zatím žádná data.</p>';
+    var max = polozky[0].pocet;
+    return '<div class="gr-pruhy">' + polozky.map(function (p) {
+      return '<div class="gr-pruh" data-tip="' + esc("<strong>" + esc(p.nazev) + "</strong><br>" + cislo(p.pocet) + (celkem ? " (" + proc(p.pocet, celkem) + ")" : "")) + '">' +
+        '<span class="gr-pruh-n">' + esc(p.nazev) + '</span><span class="gr-pruh-b"><i style="width:' + Math.max(1, p.pocet / max * 100) + '%"></i></span><b>' + cislo(p.pocet) + "</b></div>";
+    }).join("") + "</div>";
+  }
+  function dlazdice(t, h, pozn) { return '<div class="pr-tile"><span>' + t + "</span><strong>" + h + "</strong>" + (pozn ? "<small>" + pozn + "</small>" : "") + "</div>"; }
+
+  function nactiPrehled() {
+    var r = rozsah(), box = $("#pr-obsah");
+    if (!r[0] || !r[1] || r[1] < r[0]) { box.innerHTML = '<p class="adm-empty">Vyberte začátek a konec období.</p>'; return; }
+    box.innerHTML = '<p class="adm-muted">Načítám…</p>';
+    api("prehled", { od: r[0], az: r[1] }).then(function (j) { prData = { od: r[0], az: r[1], rez: j.rezervace || [], nav: j.navstevy }; kresliPrehled(); })
+      .catch(function (e) { if (e.message !== "401") box.innerHTML = '<p class="adm-msg adm-msg--err">' + esc(e.message) + "</p>"; });
+  }
+
+  function kresliPrehled() {
+    var d = prData, od = d.od, az = d.az, K = kusy(od, az), vyber = $("#pr-karavan").value, i;
+    var auta = vyber ? [vyber] : KARAVANY, nepotv = $("#pr-nepotvrzene").checked;
+    var idx = {}; K.seznam.forEach(function (s, n) { idx[s.k] = n; });
+    var st = {}; auta.forEach(function (a) { st[a] = { rez: 0, noci: 0, trzba: 0, delka: 0, dni: K.seznam.map(function () { return 0; }), kc: K.seznam.map(function () { return 0; }) }; });
+    d.rez.forEach(function (r) {
+      if (!st[r.karavan] || (!nepotv && r.stav !== "potvrzeno")) return;
+      var vse = C.dniMezi(C.parse(r.datum_od), C.parse(r.datum_do)), naNoc = (r.cena || 0) / (vse || 1), s = st[r.karavan];
+      s.rez++; s.delka += vse;
+      for (var x = r.datum_od < od ? od : r.datum_od; x < r.datum_do && x <= az; x = isoPlus(x, 1)) {
+        var n = idx[klic(x, K.poDnech)]; if (n == null) continue;
+        s.noci++; s.trzba += naNoc; s.dni[n]++; s.kc[n] += naNoc;
+      }
+    });
+    var dniObdobi = pocetDni(od, az), sum = { rez: 0, noci: 0, trzba: 0, delka: 0 };
+    auta.forEach(function (a) { ["rez", "noci", "trzba", "delka"].forEach(function (p) { sum[p] += st[a][p]; }); });
+    var barva = function (a) { return BARVY[KARAVANY.indexOf(a)]; };
+
+    var h = '<div class="pr-tiles">' +
+      dlazdice("Rezervace", cislo(sum.rez)) +
+      dlazdice("Dní pronájmu", cislo(sum.noci), sum.rez ? "průměrně " + dnu(sum.delka / sum.rez) + " na rezervaci" : "") +
+      dlazdice("Tržba", C.kc(Math.round(sum.trzba)), "podle cen u rezervací") +
+      dlazdice("Obsazenost", proc(sum.noci, dniObdobi * auta.length), auta.length > 1 ? "všech " + auta.length + " karavanů" : esc(nazev(auta[0]))) +
+      "</div>";
+
+    var rady = auta.map(function (a) { return { nazev: nazev(a), barva: barva(a), hodnoty: prMetrika === "kc" ? st[a].kc : st[a].dni }; });
+    h += '<section class="pr-box"><div class="pr-box-head"><h3>Pronájmy ' + (K.poDnech ? "po dnech" : "po měsících") + "</h3>" +
+      '<div class="adm-chips adm-chips--sm" id="pr-metrika"><button type="button" data-m="dni"' + (prMetrika === "dni" ? ' class="active"' : "") + '>Dny pronájmu</button><button type="button" data-m="kc"' + (prMetrika === "kc" ? ' class="active"' : "") + ">Tržba</button></div></div>" +
+      graf(K.seznam, rady, prMetrika === "kc" ? function (v, osa) { return osa && v >= 1000 ? cislo(v / 1000) + " tis." : C.kc(Math.round(v)); } : function (v, osa) { return osa ? cislo(v) : dnu(v); }) + "</section>";
+
+    // kdy který karavan jezdil
+    h += '<section class="pr-box"><h3>Kdy který karavan jezdil</h3><p class="adm-muted">Čím tmavší políčko, tím víc dní byl karavan v tom ' + (K.poDnech ? "dni" : "měsíci") + ' pronajatý.</p><div class="pr-heat-wrap"><table class="pr-heat"><thead><tr><th></th>' +
+      K.seznam.map(function (s) { return "<th>" + esc(s.nazev) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      auta.map(function (a) {
+        return '<tr><th><i style="background:' + barva(a) + '"></i>' + esc(nazev(a)) + "</th>" + K.seznam.map(function (s, n) {
+          var v = st[a].dni[n], p = v / s.dni, stupen = !v ? 0 : p < .25 ? 1 : p < .5 ? 2 : p < .75 ? 3 : 4;
+          return '<td class="h' + stupen + '" data-tip="' + esc("<strong>" + esc(nazev(a)) + "</strong><br>" + esc(s.cely) + ": " + (K.poDnech ? (v ? "pronajatý" : "volný") : dnu(v) + " z " + s.dni + " (" + proc(v, s.dni) + ")")) + '"></td>';
+        }).join("") + "</tr>";
+      }).join("") + "</tbody></table></div>" +
+      '<div class="pr-heat-leg"><span>méně</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span>víc</span></div></section>';
+
+    // srovnání karavanů
+    if (auta.length > 1) {
+      h += '<section class="pr-box"><h3>Srovnání karavanů</h3><div class="pr-tab-wrap"><table class="pr-tab"><thead><tr><th>Karavan</th><th>Rezervace</th><th>Dní pronájmu</th><th>Obsazenost</th><th>Tržba</th><th>Průměrná délka</th></tr></thead><tbody>' +
+        auta.slice().sort(function (a, b) { return st[b].noci - st[a].noci; }).map(function (a) {
+          var s = st[a];
+          return '<tr><td><i style="background:' + barva(a) + '"></i>' + esc(nazev(a)) + "</td><td>" + s.rez + "</td><td>" + s.noci + "</td><td>" + proc(s.noci, dniObdobi) + "</td><td>" + C.kc(Math.round(s.trzba)) + "</td><td>" + (s.rez ? dnu(s.delka / s.rez) : "–") + "</td></tr>";
+        }).join("") + "</tbody></table></div></section>";
+    }
+
+    // návštěvnost
+    var n = d.nav;
+    h += '<h2 class="pr-h2">Návštěvnost webu</h2>';
+    if (!n) h += '<p class="adm-msg adm-msg--err">Počítadlo návštěv ještě není v databázi zapnuté. Je potřeba spustit v Supabase doplněk ze souboru supabase/schema.sql (část „Návštěvnost webu“).</p>';
+    else {
+      var nd = {}, zobr = 0, lidi = 0, u = n.udalosti || {};
+      (n.dny || []).forEach(function (x) { var k = klic(x.den, K.poDnech); nd[k] = (nd[k] || 0) + x.navstevnici; zobr += x.zobrazeni; lidi += x.navstevnici; });
+      var mobil = (n.zarizeni || []).filter(function (x) { return x.zarizeni === "mobil"; })[0], zarCelkem = (n.zarizeni || []).reduce(function (s, x) { return s + x.pocet; }, 0);
+      h += '<div class="pr-tiles">' +
+        dlazdice("Návštěvníci", cislo(lidi), "každý se počítá jednou za den") +
+        dlazdice("Zobrazené stránky", cislo(zobr), lidi ? (zobr / lidi).toLocaleString("cs-CZ", { maximumFractionDigits: 1 }) + " stránky na návštěvu" : "") +
+        dlazdice("Z mobilu", proc(mobil ? mobil.pocet : 0, zarCelkem)) +
+        dlazdice("Kliknutí na telefon", cislo(u.telefon || 0), (u.email ? cislo(u.email) + "× na e-mail" : "")) + "</div>";
+      h += '<section class="pr-box"><h3>Návštěvníci ' + (K.poDnech ? "po dnech" : "po měsících") + "</h3>" +
+        graf(K.seznam, [{ nazev: "Návštěvníci", barva: BARVY[0], hodnoty: K.seznam.map(function (s) { return nd[s.k] || 0; }) }], function (v) { return cislo(v); }) + "</section>";
+      var trychtyr = [
+        { nazev: "Přišli na web", pocet: lidi },
+        { nazev: "Otevřeli stránku Rezervace", pocet: n.rezervace_navstevnici || 0 },
+        { nazev: "Odeslali rezervaci", pocet: u.rezervace || 0 }];
+      h += '<div class="pr-cols"><section class="pr-box"><h3>Od návštěvy k rezervaci</h3>' + pruhy(trychtyr, lidi) + "</section>" +
+        '<section class="pr-box"><h3>Odkud lidé přišli</h3>' + pruhy((n.zdroje || []).map(function (x) { return { nazev: x.zdroj, pocet: x.pocet }; }), (n.zdroje || []).reduce(function (s, x) { return s + x.pocet; }, 0)) + "</section></div>" +
+        '<section class="pr-box"><h3>Nejnavštěvovanější stránky</h3>' + pruhy((n.stranky || []).map(function (x) { return { nazev: strankaNazev(x.stranka), pocet: x.pocet }; }), zobr) + "</section>" +
+        '<p class="adm-muted">Počítadlo nepoužívá cookies ani neukládá osobní údaje. Vaše vlastní návštěvy z tohoto prohlížeče se nepočítají.</p>';
+    }
+    $("#pr-obsah").innerHTML = h;
+  }
+
+  $$("#pr-obdobi button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      obdobi = b.dataset.o;
+      $$("#pr-obdobi button").forEach(function (x) { x.classList.toggle("active", x === b); });
+      $("#pr-vlastni").hidden = obdobi !== "vlastni";
+      if (obdobi === "vlastni" && !$("#pr-od").value) { var r = prData ? [prData.od, prData.az] : [dnesIso().slice(0, 4) + "-01-01", dnesIso()]; $("#pr-od").value = r[0]; $("#pr-az").value = r[1]; }
+      nactiPrehled();
+    });
+  });
+  $("#pr-od").addEventListener("change", nactiPrehled);
+  $("#pr-az").addEventListener("change", nactiPrehled);
+  $("#pr-karavan").addEventListener("change", function () { if (prData) kresliPrehled(); });
+  $("#pr-nepotvrzene").addEventListener("change", function () { if (prData) kresliPrehled(); });
+  $("#pr-obsah").addEventListener("click", function (e) {
+    var b = e.target.closest("#pr-metrika button"); if (!b) return;
+    prMetrika = b.dataset.m; kresliPrehled();
+  });
+
+  // bublina s hodnotami při najetí myší / dotyku
+  var tipEl = document.createElement("div"); tipEl.className = "gr-tip"; tipEl.hidden = true; document.body.appendChild(tipEl);
+  function tipUkaz(e) {
+    var t = e.target.closest && e.target.closest("[data-tip]");
+    if (!t || !$("#p-prehled").contains(t)) { tipEl.hidden = true; return; }
+    tipEl.innerHTML = t.getAttribute("data-tip"); tipEl.hidden = false;
+    var x = e.clientX + 14, y = e.clientY + 14, w = tipEl.offsetWidth, hh = tipEl.offsetHeight;
+    if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+    if (y + hh > innerHeight - 8) y = e.clientY - hh - 14;
+    tipEl.style.left = Math.max(8, x) + "px"; tipEl.style.top = Math.max(8, y) + "px";
+  }
+  document.addEventListener("mousemove", tipUkaz);
+  document.addEventListener("click", tipUkaz);
+  window.addEventListener("scroll", function () { tipEl.hidden = true; }, { passive: true });
+
   // ---------- start ----------
   function start() {
     return api("ja").then(function (j) {
       $("#adm-email").textContent = j.email;
       $("#adm-user").hidden = false;
+      try { localStorage.setItem("helios-nepocitat", "1"); } catch (e) {}
       ukaz("v-app");
       nactiRezervace();
     });

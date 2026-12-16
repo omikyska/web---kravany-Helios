@@ -21,6 +21,27 @@
     if (a.dataset.page === page) a.classList.add("active");
   });
 
+  // Počítadlo návštěvnosti (vlastní, bez cookies). Návštěvy správců webu se nepočítají.
+  var pocitat = !/^(localhost|127\.|\[::1\])/.test(location.hostname);
+  try { if (localStorage.getItem("helios-nepocitat")) pocitat = false; } catch (e) {}
+  function pocitej(typ) {
+    if (!pocitat) return;
+    var ref = document.referrer, vstup = true;
+    try { vstup = !ref || new URL(ref).host !== location.host; } catch (e) {}
+    var utm = (location.search.match(/[?&]utm_source=([^&#]+)/) || [])[1];
+    var data = JSON.stringify({ t: typ || "zobrazeni", s: location.pathname, r: vstup ? ref : "", v: vstup ? 1 : 0, u: utm ? decodeURIComponent(utm) : "" });
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon("/api/navsteva", new Blob([data], { type: "text/plain" }))) return;
+    } catch (e) {}
+    fetch("/api/navsteva", { method: "POST", body: data, keepalive: true }).catch(function () {});
+  }
+  window.heliosPocitej = pocitej;
+  pocitej();
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="tel:"], a[href^="mailto:"]');
+    if (a) pocitej(a.getAttribute("href").indexOf("tel:") === 0 ? "telefon" : "email");
+  });
+
   // Stín hlavičky a tlačítko nahoru
   var header = document.querySelector(".site-header");
   var toTop = document.querySelector(".to-top");

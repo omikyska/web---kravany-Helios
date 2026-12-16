@@ -98,3 +98,50 @@ on conflict (id) do nothing;
 grant usage on schema public to service_role;
 grant select, insert, update, delete on public.rezervace, public.akce, public.clanky to service_role;
 grant usage, select on all sequences in schema public to service_role;
+
+-- ---------------------------------------------------------------------------
+-- Návštěvnost webu (vlastní počítadlo bez cookies a bez osobních údajů).
+-- „navstevnik“ je jen denní anonymní otisk: z něj nejde zjistit, kdo to byl,
+-- a druhý den je pro stejného člověka jiný.
+create table if not exists public.navstevy (
+  id bigint generated always as identity primary key,
+  cas timestamptz not null default now(),
+  den date not null default (now() at time zone 'Europe/Prague')::date,
+  typ text not null default 'zobrazeni' check (typ in ('zobrazeni','telefon','email','rezervace')),
+  stranka text not null,
+  zdroj text,
+  zarizeni text,
+  navstevnik text
+);
+create index if not exists navstevy_den on public.navstevy (den);
+alter table public.navstevy enable row level security;
+
+-- Souhrn návštěvnosti za období pro administraci (počítá se v databázi, ať je to rychlé).
+create or replace function public.navstevy_souhrn(od date, az date)
+returns json language sql stable as $$
+  with n as (select * from public.navstevy where den between od and az)
+  select json_build_object(
+    'dny', coalesce((select json_agg(x order by x.den) from (
+      select den, count(*) filter (where typ = 'zobrazeni') as zobrazeni,
+             count(distinct navstevnik) filter (where typ = 'zobrazeni') as navstevnici
+      from n group by den) x), '[]'::json),
+    'stranky', coalesce((select json_agg(x) from (
+      select stranka, count(*) as pocet from n where typ = 'zobrazeni'
+      group by stranka order by 2 desc limit 15) x), '[]'::json),
+    'zdroje', coalesce((select json_agg(x) from (
+      select zdroj, count(*) as pocet from n where typ = 'zobrazeni' and zdroj is not null
+      group by zdroj order by 2 desc limit 10) x), '[]'::json),
+    'zarizeni', coalesce((select json_agg(x) from (
+      select zarizeni, count(distinct (den, navstevnik)) as pocet from n where typ = 'zobrazeni'
+      group by zarizeni order by 2 desc) x), '[]'::json),
+    'udalosti', coalesce((select json_object_agg(typ, pocet) from (
+      select typ, count(distinct (den, navstevnik)) as pocet from n group by typ) x), '{}'::json),
+    'rezervace_navstevnici', (select count(distinct (den, navstevnik)) from n
+      where typ = 'zobrazeni' and stranka = '/obsazenost.html')
+  );
+$$;
+revoke execute on function public.navstevy_souhrn(date, date) from public, anon, authenticated;
+
+grant select, insert, update, delete on public.navstevy to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant execute on function public.navstevy_souhrn(date, date) to service_role;
