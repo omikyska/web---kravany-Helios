@@ -35,7 +35,7 @@ main.adm-wrap { padding: 28px 0 80px; }
 @media (max-width: 620px) { .adm-row, .adm-extras > div { grid-template-columns: 1fr; } }
 
 /* záložky a lišty */
-.adm-tabs { display: flex; gap: 6px; border-bottom: 2px solid var(--blue-100); margin-bottom: 22px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.adm-tabs { display: flex; flex-wrap: wrap; gap: 2px 6px; border-bottom: 2px solid var(--blue-100); margin-bottom: 22px; }
 .adm-tabs button { background: none; border: 0; font: inherit; font-weight: 600; font-size: 1.02rem; color: var(--muted); padding: 12px 18px; border-bottom: 3px solid transparent; margin-bottom: -2px; cursor: pointer; white-space: nowrap; }
 .adm-tabs button.active { color: var(--blue-800); border-color: var(--brown-500); }
 .adm-count { background: var(--brown-500); color: #fff; border-radius: 999px; font-size: .75rem; padding: 1px 8px; margin-left: 4px; vertical-align: 2px; }
@@ -212,3 +212,4 @@ main.adm-wrap { padding: 28px 0 80px; }
 .adm-volne { color: var(--muted); font-weight: 400; font-size: .78rem; white-space: nowrap; }
 .adm-volne--malo { color: #8c1d18; }
 .adm-volne--ne { color: #fff; background: #b3261e; padding: 1px 7px; border-radius: 999px; font-weight: 600; }
+@media (max-width: 520px) { .adm-tabs button { padding: 10px 12px; font-size: .95rem; } }
