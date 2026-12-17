@@ -1,0 +1,58 @@
+// Google Search Console: co lidé hledali na Googlu, když se jim ukázal web.
+// Přihlašuje se „servisním účtem“ z Google Cloud (jen čtení), bez dalších knihoven.
+//   GSC_KLIC   celý obsah JSON klíče servisního účtu (tajné, jen ve Vercelu)
+//   GSC_WEB    vlastnost v Search Console, výchozí "sc-domain:karavanyhelios.cz"
+const crypto = require("crypto");
+
+const env = (k, d) => process.env[k] || d || "";
+let token = null, tokenDo = 0;
+
+function klic() {
+  try { const k = JSON.parse(env("GSC_KLIC")); return k.client_email && k.private_key ? k : null; } catch (e) { return null; }
+}
+const nastaveno = () => !!klic();
+
+const b64 = (x) => Buffer.from(typeof x === "string" ? x : JSON.stringify(x)).toString("base64url");
+
+async function pristup() {
+  if (token && Date.now() < tokenDo) return token;
+  const k = klic(), ted = Math.floor(Date.now() / 1000);
+  const hlavicka = b64({ alg: "RS256", typ: "JWT" });
+  const telo = b64({ iss: k.client_email, scope: "https://www.googleapis.com/auth/webmasters.readonly", aud: "https://oauth2.googleapis.com/token", iat: ted, exp: ted + 3600 });
+  const podpis = crypto.createSign("RSA-SHA256").update(hlavicka + "." + telo).sign(k.private_key.replace(/\\n/g, "\n")).toString("base64url");
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: "grant_type=" + encodeURIComponent("urn:ietf:params:oauth:grant-type:jwt-bearer") + "&assertion=" + hlavicka + "." + telo + "." + podpis
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error("Přihlášení ke Googlu se nepovedlo (zkontrolujte GSC_KLIC).");
+  token = j.access_token; tokenDo = Date.now() + (j.expires_in - 120) * 1000;
+  return token;
+}
+
+async function dotaz(t, od, az, dimenze, limit) {
+  const web = env("GSC_WEB", "sc-domain:karavanyhelios.cz");
+  const r = await fetch("https://searchconsole.googleapis.com/webmasters/v3/sites/" + encodeURIComponent(web) + "/searchAnalytics/query", {
+    method: "POST",
+    headers: { authorization: "Bearer " + t, "content-type": "application/json" },
+    body: JSON.stringify({ startDate: od, endDate: az, dimensions: dimenze, rowLimit: limit, dataState: "all" })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 403) throw new Error("Google nepustil k datům: přidejte e-mail servisního účtu (" + klic().client_email + ") v Search Console → Nastavení → Uživatelé a oprávnění.");
+  if (!r.ok) throw new Error("Search Console vrátil chybu: " + ((j.error && j.error.message) || r.status));
+  return (j.rows || []).map((x) => ({ k: x.keys ? x.keys[0] : null, kliky: x.clicks, zobrazeni: x.impressions, pozice: Math.round(x.position * 10) / 10 }));
+}
+
+async function hledani(od, az) {
+  const t = await pristup();
+  const [dny, dotazy, stranky, celkem] = await Promise.all([
+    dotaz(t, od, az, ["date"], 500),
+    dotaz(t, od, az, ["query"], 30),
+    dotaz(t, od, az, ["page"], 15),
+    dotaz(t, od, az, [], 1)
+  ]);
+  return { dny, dotazy, stranky, celkem: celkem[0] || { kliky: 0, zobrazeni: 0, pozice: 0 } };
+}
+
+module.exports = { nastaveno, hledani };

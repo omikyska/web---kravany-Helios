@@ -175,6 +175,18 @@ async function prehled(b) {
   return { status: 200, data: { rezervace: r.data, navstevy: n.ok ? n.data : null } };
 }
 
+// ---------- Google Search Console ----------
+async function hledaniGoogle(b) {
+  const google = require("./_google");
+  if (!google.nastaveno()) return { status: 200, data: { nastaveno: false } };
+  let od = datumNeboNull(b.od), az = datumNeboNull(b.az);
+  if (!od || !az || az < od) return { status: 400, data: { chyba: "Neplatné období." } };
+  if (az > dnes()) az = dnes();
+  if (od > az) return { status: 200, data: { nastaveno: true, dny: [], dotazy: [], stranky: [], celkem: { kliky: 0, zobrazeni: 0, pozice: 0 } } };
+  try { return { status: 200, data: Object.assign({ nastaveno: true }, await google.hledani(od, az)) }; }
+  catch (e) { return { status: 200, data: { nastaveno: true, chyba: e.message } }; }
+}
+
 // ---------- fotky (Supabase Storage, složka „fotky“) ----------
 async function fotoNahraj(b) {
   const m = String(b.data || "").match(/^data:(image\/(jpeg|png|webp));base64,(.+)$/);
@@ -228,6 +240,7 @@ module.exports = async (req, res) => {
     case "recenze.smaz": { const x = await db("recenze?id=eq." + id, { method: "DELETE" }); out = { status: x.ok ? 200 : 500, data: { ok: x.ok } }; break; }
     case "foto.nahraj": out = await fotoNahraj(b); break;
     case "prehled": out = await prehled(b); break;
+    case "hledani": out = await hledaniGoogle(b); break;
     case "vybaveni.volne": { const od = datumNeboNull(b.od), az = datumNeboNull(b.az); if (!od || !az || az <= od) { out = { status: 400, data: { chyba: "Neplatný termín." } }; break; } const v = await volneVybaveni(od, az, b.bez); out = v ? { status: 200, data: { volne: v } } : { status: 500, data: { chyba: "Nepodařilo se načíst." } }; break; }
     default: out = { status: 400, data: { chyba: "Neznámá akce." } };
   }

@@ -785,10 +785,48 @@
   }
   function dlazdice(t, h, pozn) { return '<div class="pr-tile"><span>' + t + "</span><strong>" + h + "</strong>" + (pozn ? "<small>" + pozn + "</small>" : "") + "</div>"; }
 
+  // ---------- hledání na Googlu (Search Console) ----------
+  var prHledani = null;
+  function nactiHledani(od, az) {
+    prHledani = { od: od, az: az, d: null };
+    api("hledani", { od: od, az: az }).then(function (j) {
+      if (!prHledani || prHledani.od !== od || prHledani.az !== az) return;
+      prHledani.d = j; kresliHledani();
+    }).catch(function (e) { if (e.message !== "401" && prHledani) { prHledani.d = { nastaveno: true, chyba: e.message }; kresliHledani(); } });
+  }
+  function kresliHledani() {
+    var box = $("#pr-hledani"); if (!box || !prHledani) return;
+    var j = prHledani.d, h = '<h2 class="pr-h2">Hledání na Googlu</h2>';
+    if (!j) { box.innerHTML = h + '<p class="adm-muted">Načítám data z Googlu…</p>'; return; }
+    if (!j.nastaveno) { box.innerHTML = h + '<p class="adm-muted">Propojení s Google Search Console zatím není nastavené. Postup je v README v části „Google Search Console“.</p>'; return; }
+    if (j.chyba) { box.innerHTML = h + '<p class="adm-msg adm-msg--err">' + esc(j.chyba) + "</p>"; return; }
+    var c = j.celkem || {}, K = kusy(prHledani.od, prHledani.az), kd = {}, zd = {};
+    (j.dny || []).forEach(function (x) { var k = klic(x.k, K.poDnech); kd[k] = (kd[k] || 0) + x.kliky; zd[k] = (zd[k] || 0) + x.zobrazeni; });
+    var poz = function (p) { return p ? p.toLocaleString("cs-CZ", { maximumFractionDigits: 1 }) : "–"; };
+    h += '<div class="pr-tiles">' +
+      dlazdice("Kliknutí z Googlu", cislo(c.kliky || 0), "lidé, kteří klikli na web ve výsledcích") +
+      dlazdice("Zobrazení ve výsledcích", cislo(c.zobrazeni || 0), "kolikrát se web ukázal při hledání") +
+      dlazdice("Míra prokliku", proc(c.kliky || 0, c.zobrazeni || 0), "z kolika zobrazení bylo kliknutí") +
+      dlazdice("Průměrná pozice", poz(c.pozice), "1 = první výsledek na Googlu") + "</div>";
+    h += '<section class="pr-box"><h3>Kliknutí z Googlu ' + (K.poDnech ? "po dnech" : "po měsících") + "</h3>" +
+      graf(K.seznam, [{ nazev: "Kliknutí", barva: BARVY[0], hodnoty: K.seznam.map(function (s) { return kd[s.k] || 0; }) }], function (v) { return cislo(v); }) + "</section>";
+    var tab = function (radky, nazev, fn) {
+      if (!radky.length) return '<p class="adm-empty adm-empty--sm">Zatím žádná data.</p>';
+      return '<div class="pr-tab-wrap"><table class="pr-tab"><thead><tr><th>' + nazev + "</th><th>Kliknutí</th><th>Zobrazení</th><th>Pozice</th></tr></thead><tbody>" +
+        radky.map(function (r) { return "<tr><td>" + esc(fn(r.k)) + "</td><td>" + cislo(r.kliky) + "</td><td>" + cislo(r.zobrazeni) + "</td><td>" + poz(r.pozice) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    };
+    var cesta = function (u) { try { return strankaNazev(new URL(u).pathname); } catch (e) { return u; } };
+    h += '<section class="pr-box"><h3>Co lidé hledali</h3><p class="adm-muted">Výrazy, při kterých se váš web ukázal ve výsledcích Googlu. Seřazeno podle kliknutí.</p>' + tab(j.dotazy || [], "Hledaný výraz", String) + "</section>" +
+      '<section class="pr-box"><h3>Na které stránky lidé z Googlu přišli</h3>' + tab(j.stranky || [], "Stránka", cesta) + "</section>" +
+      '<p class="adm-muted">Data dodává Google Search Console se zpožděním 2–3 dny. Vyhledávání na Seznamu tu není.</p>';
+    box.innerHTML = h;
+  }
+
   function nactiPrehled() {
     var r = rozsah(), box = $("#pr-obsah");
     if (!r[0] || !r[1] || r[1] < r[0]) { box.innerHTML = '<p class="adm-empty">Vyberte začátek a konec období.</p>'; return; }
     box.innerHTML = '<p class="adm-muted">Načítám…</p>';
+    nactiHledani(r[0], r[1]);
     api("prehled", { od: r[0], az: r[1] }).then(function (j) { prData = { od: r[0], az: r[1], rez: j.rezervace || [], nav: j.navstevy }; kresliPrehled(); })
       .catch(function (e) { if (e.message !== "401") box.innerHTML = '<p class="adm-msg adm-msg--err">' + esc(e.message) + "</p>"; });
   }
@@ -867,7 +905,9 @@
         '<section class="pr-box"><h3>Nejnavštěvovanější stránky</h3>' + pruhy((n.stranky || []).map(function (x) { return { nazev: strankaNazev(x.stranka), pocet: x.pocet }; }), zobr) + "</section>" +
         '<p class="adm-muted">Počítadlo nepoužívá cookies ani neukládá osobní údaje. Vaše vlastní návštěvy z tohoto prohlížeče se nepočítají.</p>';
     }
+    h += '<div id="pr-hledani"></div>';
     $("#pr-obsah").innerHTML = h;
+    kresliHledani();
   }
 
   $$("#pr-obdobi button").forEach(function (b) {
