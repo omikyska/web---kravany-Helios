@@ -104,3 +104,9 @@ Odebrání přístupu: smazat e-mail z `ADMIN_EMAILY` (a Redeploy), případně 
 
 ### Sdílení článků na Facebook
 U publikovaného článku je tlačítko **Sdílet na Facebook**. Otevře okno Facebooku s odkazem na článek, kde se vybere „Sdílet na stránce Karavany Helios“ (nebo do skupiny) a připíše text. Náhled (nadpis, úvod, fotka) se vezme z článku automaticky.
+
+### Recenze
+- Záložka **Recenze** v administraci: recenze se vkládají ručně (jméno, hvězdičky, text, odkud je), dají se skrýt, seřadit a smazat. Na úvodní stránce se ukážou v sekci „Spokojení zákazníci“ (`js/recenze.js`).
+- Jednorázově je potřeba v Supabase (SQL Editor) spustit část „Recenze na úvodní stránce“ ze `supabase/schema.sql`. Vloží i tři původní recenze ze starého webu.
+- Dokud v databázi žádná recenze není, ukazují se recenze napsané přímo v `index.html`.
+- Když je ve Vercelu nastavené `GOOGLE_RECENZE_URL`, objeví se pod recenzemi tlačítko na Google a v e-mailu po pobytu tlačítko „Napsat recenzi na Googlu“.

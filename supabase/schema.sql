@@ -145,3 +145,31 @@ revoke execute on function public.navstevy_souhrn(date, date) from public, anon,
 grant select, insert, update, delete on public.navstevy to service_role;
 grant usage, select on all sequences in schema public to service_role;
 grant execute on function public.navstevy_souhrn(date, date) to service_role;
+
+-- ============================================================
+-- Recenze na úvodní stránce („Spokojení zákazníci“).
+-- Vkládají se ručně v administraci (např. zkopírované z Googlu).
+-- ============================================================
+create table if not exists public.recenze (
+  id bigint generated always as identity primary key,
+  jmeno text not null,
+  hvezdy smallint not null default 5 check (hvezdy between 1 and 5),
+  text text not null,
+  zdroj text default 'Google',        -- odkud recenze je (Google, Facebook, e-mail…)
+  datum date,                         -- kdy ji zákazník napsal (nepovinné)
+  aktivni boolean not null default true,
+  poradi integer not null default 0,
+  vytvoreno timestamptz not null default now()
+);
+alter table public.recenze enable row level security;
+grant select, insert, update, delete on public.recenze to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+-- výchozí recenze ze starého webu (vloží se jen do prázdné tabulky)
+insert into public.recenze (jmeno, text, zdroj, poradi)
+select * from (values
+  ('Kateřina Pražáková', 'Krásný a čisťoučký karavan, výborně vybavený a super vstřícné a profesionální jednání majitelů. Můžeme maximálně doporučit a určitě v budoucnu ještě využijeme.', 'Google', 1),
+  ('David Martin', 'Zapůjčený karavan byl funkční, čistý a vybavený. Výborné jednání. Skvělá dovolená!', 'Google', 2),
+  ('Dáša Rychtaříková', 'Karavan Cristal Samoa, úplná paráda! Rozumná cena a skvělý přístup majitelů.', 'Google', 3)
+) v(jmeno, text, zdroj, poradi)
+where not exists (select 1 from public.recenze);

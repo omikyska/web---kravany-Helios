@@ -789,3 +789,6 @@ details.add-trip form { padding-bottom: 22px; display: grid; gap: 14px; }
 .b-extra--off, .b-extra--off:hover { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; background: #f6f8fa; border-color: var(--blue-100); }
 .b-extra--off .b-extra-state .add { color: #8c1d18; }
 .b-extra--off .b-extra-state .add::before { content: none; }
+.stars-off { color: #d9dee3; }
+.review cite small { font-weight: 400; color: var(--muted); margin-left: 4px; }
+.reviews-more { text-align: center; margin-top: 32px; }

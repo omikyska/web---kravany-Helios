@@ -121,6 +121,7 @@
       $$(".adm-tabs button").forEach(function (x) { x.classList.toggle("active", x === b); });
       $$(".adm-panel").forEach(function (p) { p.hidden = p.id !== "p-" + b.dataset.tab; });
       if (b.dataset.tab === "akce") nactiAkce();
+      if (b.dataset.tab === "recenze") nactiRecenze();
       if (b.dataset.tab === "clanky") { zavriEditor(); nactiClanky(); }
       if (b.dataset.tab === "rezervace") nactiRezervace();
       if (b.dataset.tab === "prehled") nactiPrehled();
@@ -527,6 +528,50 @@
     e.preventDefault();
     var o = hodnoty(fAkce); o.aktivni = fAkce.aktivni.checked;
     ulozAkci(o).then(function () { $("#d-akce").close(); }).catch(function (err) { if (err.message !== "401") zprava($("#akce-msg"), err.message, true); });
+  });
+
+  // ---------- recenze ----------
+  var recenze = [], fRec = $("#f-recenze");
+  var hvezdicky = function (n) { n = +n || 5; return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); };
+  function nactiRecenze() {
+    var box = $("#recenze-seznam");
+    box.innerHTML = '<p class="adm-muted">Načítám…</p>';
+    api("recenze.seznam").then(function (j) {
+      recenze = j.recenze || [];
+      box.innerHTML = recenze.length ? recenze.map(function (r) {
+        return '<article class="review adm-review' + (!r.aktivni ? " adm-off" : "") + '">' +
+          '<span class="adm-badge">' + (r.aktivni ? "Na webu" : "Skrytá") + "</span>" +
+          '<div class="stars">' + hvezdicky(r.hvezdy) + "</div>" +
+          "<p>„" + esc(r.text) + "“</p>" +
+          "<cite>" + esc(r.jmeno) + (r.zdroj || r.datum ? ' <small>' + esc([r.zdroj, r.datum ? cz(r.datum) : ""].filter(Boolean).join(", ")) + "</small>" : "") + "</cite>" +
+          '<div class="adm-rez-btns"><button type="button" class="btn btn-light btn-sm" data-upravit="' + r.id + '">Upravit</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-prepnout="' + r.id + '">' + (r.aktivni ? "Skrýt" : "Zobrazit") + "</button>" +
+          '<button type="button" class="btn-link adm-danger" data-smazat="' + r.id + '">Smazat</button></div></article>';
+      }).join("") : '<p class="adm-empty">Zatím žádné recenze. Na webu zůstanou původní tři recenze ze starého webu.</p>';
+    }).catch(function (e) { if (e.message !== "401") box.innerHTML = '<p class="adm-msg adm-msg--err">' + esc(e.message) + "</p>"; });
+  }
+  function ulozRecenzi(r, hlaska) {
+    return api("recenze.uloz", r).then(function () { toast(hlaska || "Recenze uložena."); nactiRecenze(); });
+  }
+  $("#recenze-seznam").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var id = b.dataset.upravit || b.dataset.prepnout || b.dataset.smazat;
+    var r = recenze.filter(function (x) { return String(x.id) === String(id); })[0]; if (!r) return;
+    if (b.dataset.upravit) otevriRecenzi(r);
+    else if (b.dataset.prepnout) ulozRecenzi(Object.assign({}, r, { aktivni: !r.aktivni }), r.aktivni ? "Recenze je skrytá." : "Recenze je na webu.").catch(function (e) { if (e.message !== "401") toast(e.message, true); });
+    else if (b.dataset.smazat && confirm("Smazat recenzi od " + r.jmeno + "?")) api("recenze.smaz", { id: id }).then(function () { toast("Smazáno."); nactiRecenze(); }).catch(function (e) { if (e.message !== "401") toast(e.message, true); });
+  });
+  function otevriRecenzi(r) {
+    fRec.reset(); zprava($("#recenze-msg"), "");
+    vypln(fRec, r || { id: "", aktivni: true, hvezdy: 5, zdroj: "Google", poradi: recenze.length + 1 });
+    if (r && !r.zdroj) fRec.zdroj.value = "";
+    $("#d-recenze").showModal();
+  }
+  $("#nova-recenze").addEventListener("click", function () { otevriRecenzi(null); });
+  fRec.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var o = hodnoty(fRec); o.aktivni = fRec.aktivni.checked;
+    ulozRecenzi(o).then(function () { $("#d-recenze").close(); }).catch(function (err) { if (err.message !== "401") zprava($("#recenze-msg"), err.message, true); });
   });
 
   // ---------- články ----------

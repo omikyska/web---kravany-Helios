@@ -117,6 +117,26 @@ async function akceUloz(b) {
   return x.ok ? { status: 200, data: { ok: true, akce: x.data && x.data[0] } } : { status: 500, data: { chyba: "Uložení akce se nepovedlo." } };
 }
 
+// ---------- recenze ----------
+async function recenzeUloz(b) {
+  const r = {
+    jmeno: txt(b.jmeno, 80),
+    hvezdy: Math.min(5, Math.max(1, Math.round(+b.hvezdy || 5))),
+    text: txt(b.text, 1500),
+    zdroj: txt(b.zdroj, 40) || null,
+    datum: datumNeboNull(b.datum),
+    aktivni: b.aktivni !== false,
+    poradi: Math.round(+b.poradi || 0)
+  };
+  if (!r.jmeno || !r.text) return { status: 400, data: { chyba: "Vyplňte jméno a text recenze." } };
+  const id = parseInt(b.id, 10);
+  const x = id
+    ? await db("recenze?id=eq." + id, { method: "PATCH", body: r, prefer: "return=representation" })
+    : await db("recenze", { method: "POST", body: r, prefer: "return=representation" });
+  if (!x.ok && x.status === 404) return { status: 500, data: { chyba: "V databázi chybí tabulka recenze. Spusťte v Supabase SQL z README (část Recenze)." } };
+  return x.ok ? { status: 200, data: { ok: true, recenze: x.data && x.data[0] } } : { status: 500, data: { chyba: "Uložení recenze se nepovedlo." } };
+}
+
 // ---------- články ----------
 async function clanekUloz(b) {
   const c = {
@@ -203,6 +223,9 @@ module.exports = async (req, res) => {
     case "clanky.seznam": { const x = await db("clanky?select=*&order=datum.desc,id.desc"); out = { status: x.ok ? 200 : 500, data: { clanky: x.data } }; break; }
     case "clanky.uloz": out = await clanekUloz(b); break;
     case "clanky.smaz": { const x = await db("clanky?id=eq." + id, { method: "DELETE" }); out = { status: x.ok ? 200 : 500, data: { ok: x.ok } }; break; }
+    case "recenze.seznam": { const x = await db("recenze?select=*&order=poradi.asc,id.asc"); out = x.ok ? { status: 200, data: { recenze: x.data } } : { status: 500, data: { chyba: x.status === 404 ? "V databázi chybí tabulka recenze. Spusťte v Supabase SQL z README (část Recenze)." : "Načtení recenzí se nepovedlo." } }; break; }
+    case "recenze.uloz": out = await recenzeUloz(b); break;
+    case "recenze.smaz": { const x = await db("recenze?id=eq." + id, { method: "DELETE" }); out = { status: x.ok ? 200 : 500, data: { ok: x.ok } }; break; }
     case "foto.nahraj": out = await fotoNahraj(b); break;
     case "prehled": out = await prehled(b); break;
     case "vybaveni.volne": { const od = datumNeboNull(b.od), az = datumNeboNull(b.az); if (!od || !az || az <= od) { out = { status: 400, data: { chyba: "Neplatný termín." } }; break; } const v = await volneVybaveni(od, az, b.bez); out = v ? { status: 200, data: { volne: v } } : { status: 500, data: { chyba: "Nepodařilo se načíst." } }; break; }

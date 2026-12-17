@@ -67,6 +67,7 @@
       <button type="button" class="active" data-tab="rezervace">Rezervace <span class="adm-count" id="pocet-novych" hidden></span></button>
       <button type="button" data-tab="akce">Akce</button>
       <button type="button" data-tab="clanky">Články</button>
+      <button type="button" data-tab="recenze">Recenze</button>
       <button type="button" data-tab="prehled">Přehled</button>
     </nav>
 
@@ -112,6 +113,15 @@
         <button type="button" class="btn btn-primary btn-sm" id="nova-akce">+ Nová akce</button>
       </div>
       <div id="akce-seznam" class="adm-grid"></div>
+    </div>
+
+    <!-- Recenze -->
+    <div class="adm-panel" id="p-recenze" hidden>
+      <div class="adm-bar">
+        <p class="adm-muted">Recenze se ukazují na úvodní stránce v sekci „Spokojení zákazníci“. Hezkou recenzi z Googlu stačí zkopírovat: jméno, hvězdičky a text.</p>
+        <button type="button" class="btn btn-primary btn-sm" id="nova-recenze">+ Přidat recenzi</button>
+      </div>
+      <div id="recenze-seznam" class="adm-grid"></div>
     </div>
 
     <!-- Články -->
@@ -270,6 +280,43 @@
       <label class="adm-check adm-check--pad"><input type="checkbox" name="aktivni" checked> Zobrazovat na webu</label>
     </div>
     <p class="adm-msg adm-msg--err" id="akce-msg" hidden></p>
+    <div class="adm-dialog-btns">
+      <button type="button" class="btn btn-ghost btn-sm" data-zavrit>Zavřít</button>
+      <button type="submit" class="btn btn-primary btn-sm" value="ulozit">Uložit</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Formulář recenze -->
+<dialog id="d-recenze" class="adm-dialog">
+  <form id="f-recenze" class="adm-form" method="dialog">
+    <h2>Recenze</h2>
+    <input type="hidden" name="id">
+    <div class="adm-row">
+      <label>Jméno zákazníka<input name="jmeno" required maxlength="80" placeholder="Jana Nováková"></label>
+      <label>Hvězdičky<select name="hvezdy">
+        <option value="5">★★★★★ (5)</option>
+        <option value="4">★★★★☆ (4)</option>
+        <option value="3">★★★☆☆ (3)</option>
+        <option value="2">★★☆☆☆ (2)</option>
+        <option value="1">★☆☆☆☆ (1)</option>
+      </select></label>
+    </div>
+    <label>Text recenze<textarea name="text" rows="5" required maxlength="1500" placeholder="Zkopírujte sem text recenze…"></textarea></label>
+    <div class="adm-row">
+      <label>Odkud je<select name="zdroj">
+        <option value="Google">Google</option>
+        <option value="Facebook">Facebook</option>
+        <option value="E-mail">E-mail / osobně</option>
+        <option value="">Neuvádět</option>
+      </select></label>
+      <label>Kdy ji napsal (nepovinné)<input type="date" name="datum"></label>
+    </div>
+    <div class="adm-row">
+      <label>Pořadí (menší číslo = dřív)<input type="number" name="poradi" value="0"></label>
+      <label class="adm-check adm-check--pad"><input type="checkbox" name="aktivni" checked> Zobrazovat na webu</label>
+    </div>
+    <p class="adm-msg adm-msg--err" id="recenze-msg" hidden></p>
     <div class="adm-dialog-btns">
       <button type="button" class="btn btn-ghost btn-sm" data-zavrit>Zavřít</button>
       <button type="submit" class="btn btn-primary btn-sm" value="ulozit">Uložit</button>

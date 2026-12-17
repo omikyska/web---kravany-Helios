@@ -249,3 +249,10 @@ main.adm-wrap { padding: 28px 0 80px; }
 .kal-radek .adm-rez-btns { margin: 0; }
 @media (max-width: 760px) { .kal-radek { grid-template-columns: 1fr; gap: 6px; } .kal-radek .adm-rez-btns { justify-content: flex-start; } }
 .adm-btn-danger { background: #b3261e !important; border-color: #b3261e !important; color: #fff !important; }
+
+/* recenze v administraci */
+.adm-review { position: relative; display: flex; flex-direction: column; padding-top: 34px; margin: 0; }
+.adm-review:hover { transform: none; }
+.adm-review > .adm-badge { position: absolute; top: 12px; right: 12px; }
+.adm-review cite small { font-weight: 400; color: var(--muted); }
+.adm-review .adm-rez-btns { justify-content: flex-start; margin-top: auto; padding-top: 12px; }
