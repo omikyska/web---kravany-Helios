@@ -275,3 +275,7 @@ main.adm-wrap { padding: 28px 0 80px; }
 .g-tab td:first-child { max-width: 380px; overflow-wrap: anywhere; }
 .g-tab td a { color: var(--blue-700, #1d4a6d); }
 @media (max-width: 600px) { #g-hledat { min-width: 0; width: 100%; } .g-serp-t { font-size: 18px; } }
+.g-skoky { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+.g-skoky a { padding: 7px 14px; border-radius: 999px; background: #fff; box-shadow: 0 1px 4px rgba(29, 74, 109, .08); color: var(--blue-800); font-weight: 600; font-size: .9rem; text-decoration: none; }
+.g-skoky a:hover { background: var(--blue-50, #eef5fb); }
+#p-google .pr-h2 { scroll-margin-top: 90px; }

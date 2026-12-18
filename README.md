@@ -97,7 +97,7 @@ Soubory: `admin.html`, `js/admin.js`, `css/admin.css`, `api/admin.js` (server, k
 Odebrání přístupu: smazat e-mail z `ADMIN_EMAILY` (a Redeploy), případně smazat uživatele v Supabase → Authentication → Users.
 
 ### Přehled a návštěvnost
-- Záložka **Přehled** v administraci: rezervace, dny pronájmu, tržba a obsazenost za zvolené období, graf po měsících, kdy který karavan jezdil, srovnání karavanů.
+- Záložka **Přehled**: rezervace, dny pronájmu, tržba a obsazenost, kdy který karavan jezdil, srovnání karavanů. Záložka **Návštěvnost**: jak se web zobrazuje na Googlu, co lidé hledají a návštěvnost webu z vlastního počítadla.
 - **Návštěvnost** počítá vlastní počítadlo (`js/main.js` → `/api/navsteva` → tabulka `navstevy`). Nepoužívá cookies ani neukládá IP adresy, takže web nepotřebuje cookie lištu. Návštěvníka pozná jen podle denního anonymního otisku. Návštěvy z prohlížeče, ve kterém se někdo přihlásil do administrace, se nepočítají.
 - Počítá se i kliknutí na telefon a e-mail a odeslaná rezervace.
 - Volitelně lze ve Vercelu nastavit `NAVSTEVY_SUL` (libovolný dlouhý náhodný text) pro anonymní otisk; jinak se použije část tajného klíče.
@@ -111,8 +111,8 @@ U publikovaného článku je tlačítko **Sdílet na Facebook**. Otevře okno Fa
 - Dokud v databázi žádná recenze není, ukazují se recenze napsané přímo v `index.html`.
 - Když je ve Vercelu nastavené `GOOGLE_RECENZE_URL`, objeví se pod recenzemi tlačítko na Google a v e-mailu po pobytu tlačítko „Napsat recenzi na Googlu“.
 
-### Google Search Console (záložka Google v administraci)
-V záložce **Google** v administraci: co lidé hledali, kolikrát se web ukázal, kolikrát na něj klikli a na kolikáté pozici je. Data jdou z Google Search Console přes servisní účet (jen čtení):
+### Google Search Console (záložka Návštěvnost v administraci)
+V záložce **Návštěvnost** v administraci (spolu s vlastním počítadlem návštěv): co lidé hledali, kolikrát se web ukázal, kolikrát na něj klikli a na kolikáté pozici je. Data jdou z Google Search Console přes servisní účet (jen čtení):
 1. **search.google.com/search-console** → Přidat službu → **Doména** `karavanyhelios.cz` → TXT záznam vložit v DNS (Webnode → Správa domén → DNS) → Ověřit.
 2. **console.cloud.google.com** → nový projekt → APIs & Services → Library → zapnout **Google Search Console API**.
 3. IAM & Admin → **Service Accounts** → Create (role není potřeba) → u účtu Keys → Add key → **JSON** (stáhne se soubor).
