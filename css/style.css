@@ -799,3 +799,12 @@ details.add-trip form { padding-bottom: 22px; display: grid; gap: 14px; }
 .cesty img { display: block; width: 100%; aspect-ratio: 4 / 3; height: auto; object-fit: cover; }
 .cesty figcaption { padding: 10px 14px; font-size: .92rem; color: var(--muted); }
 @media (max-width: 760px) { .cesty { grid-template-columns: 1fr; } }
+
+/* Videoprohlídka: vlastní náhled, přehrávač se načte až po kliknutí */
+.video-start { display: block; width: 100%; padding: 0; border: 0; cursor: pointer; background: #1d4a6d center/cover no-repeat; font: inherit; color: #fff; }
+.video-start::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 30, 45, .05) 30%, rgba(10, 30, 45, .55)); transition: background .3s ease; }
+.video-start:hover::before, .video-start:focus-visible::before { background: linear-gradient(180deg, rgba(10, 30, 45, .15) 30%, rgba(10, 30, 45, .65)); }
+.video-play { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; background: var(--brown, #8b5e34); box-shadow: 0 8px 24px rgba(0, 0, 0, .3); transition: transform .25s ease; }
+.video-play::after { content: ""; position: absolute; left: 31px; top: 24px; border-style: solid; border-width: 14px 0 14px 22px; border-color: transparent transparent transparent #fff; }
+.video-start:hover .video-play, .video-start:focus-visible .video-play { transform: scale(1.08); }
+.video-label { position: absolute; left: 18px; bottom: 14px; font-weight: 700; font-size: 1rem; text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }

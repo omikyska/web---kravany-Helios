@@ -191,7 +191,22 @@
     });
   });
 
-  // Fotka majitele (Kam vyrazit): zobrazí se, jakmile existuje soubor images/majitel.jpg
+  // Videoprohlídka u karavanu: vlastní náhled s tlačítkem, přehrávač se načte až po kliknutí
+  document.querySelectorAll(".video-start[data-video]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var box = document.createElement("div");
+      box.className = "video-box";
+      var f = document.createElement("iframe");
+      f.src = "https://www.youtube-nocookie.com/embed/" + btn.dataset.video + "?autoplay=1&rel=0&modestbranding=1&playsinline=1";
+      f.title = btn.dataset.title || "Videoprohlídka";
+      f.allow = "autoplay; accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+      f.allowFullscreen = true;
+      box.appendChild(f);
+      btn.replaceWith(box);
+    });
+  });
+
+  // Obrázek s fotkou na pozadí (Kam vyrazit): zobrazí se, až se načte
   document.querySelectorAll(".owner-photo[data-foto]").forEach(function (el) {
     var img = new Image();
     img.onload = function () { el.style.backgroundImage = "url('" + el.dataset.foto + "')"; el.classList.add("has-photo"); };
