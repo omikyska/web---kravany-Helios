@@ -1,4 +1,11 @@
 {
+    "headers":  [
+                    {
+                        "source":  "/(.*)",
+                        "has":  [ { "type":  "host", "value":  "webkravanyhelios.vercel.app" } ],
+                        "headers":  [ { "key":  "X-Robots-Tag", "value":  "noindex" } ]
+                    }
+                ],
     "crons":  [
                   {
                       "path":  "/api/cron-emaily",

@@ -60,6 +60,7 @@ Dokud není nastaveno, kalkulačka funguje a rezervace se odešle e-mailem (otev
 - `index.html` a `kontakt.html` obsahují strukturovaná data o firmě (schema.org `LocalBusiness`).
 - `/sitemap.xml` – mapa webu pro vyhledávače; tvoří ji `api/sitemap.js` (pevné stránky + publikované články). Při přidání nové stránky ji dopsat do seznamu `STRANKY` v tomto souboru.
 - `robots.txt` – vyhledávače nechodí do `/api/` a do administrace.
+- Zkušební adresa `webkravanyhelios.vercel.app` posílá hlavičku `X-Robots-Tag: noindex` (vercel.json), aby ji Google neindexoval jako kopii webu. Na `www.karavanyhelios.cz` se to netýká.
 - Ve Vercelu nastavit `www.karavanyhelios.cz` jako hlavní doménu (Settings → Domains), `karavanyhelios.cz` na ni přesměrovat.
 - Po přepnutí domény: Google Search Console a Seznam Webmaster → přidat web a odeslat `https://www.karavanyhelios.cz/sitemap.xml`.
 
