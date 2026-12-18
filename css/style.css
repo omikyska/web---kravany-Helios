@@ -792,3 +792,10 @@ details.add-trip form { padding-bottom: 22px; display: grid; gap: 14px; }
 .stars-off { color: #d9dee3; }
 .review cite small { font-weight: 400; color: var(--muted); margin-left: 4px; }
 .reviews-more { text-align: center; margin-top: 32px; }
+
+/* Kam vyrazit: fotky z cest */
+.cesty { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 28px; }
+.cesty figure { margin: 0; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); background: #fff; }
+.cesty img { display: block; width: 100%; aspect-ratio: 4 / 3; height: auto; object-fit: cover; }
+.cesty figcaption { padding: 10px 14px; font-size: .92rem; color: var(--muted); }
+@media (max-width: 760px) { .cesty { grid-template-columns: 1fr; } }

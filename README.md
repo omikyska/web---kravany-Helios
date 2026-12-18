@@ -10,7 +10,7 @@ Nasazuje se automaticky na Vercel při každém pushi na větev `main`.
 - `cenik.html` – ceník, co je v ceně, podmínky
 - `obsazenost.html` – **rezervace**: termín → volné karavany → výběr → cena → odeslání, a přehled obsazenosti všech karavanů. Umí parametry `?od=RRRR-MM-DD&do=RRRR-MM-DD&karavan=knaus`
 - `kontakt.html` – kontakt, mapa, GDPR
-- `tipy.html` – Kam vyrazit (fotka a motto majitele nahoře, fotku uložit jako `images/majitel.jpg`): vyzkoušené kempy, zimní karavaning, odkazy na stellplatzy
+- `tipy.html` – Kam vyrazit (motto majitele s fotkou z cest nahoře, galerie „Takhle jezdíme my“ s fotkami majitele ze starého webu v `images/tipy/z-cest-*.jpg`): vyzkoušené kempy, zimní karavaning, odkazy na stellplatzy
 - `css/style.css`, `js/main.js` – společný vzhled a interaktivita
 
 - `js/karavany.js` – fotky, videoprohlídky, půdorysy a ceny karavanů (pro galerii a kalendář)
