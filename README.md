@@ -111,8 +111,8 @@ U publikovaného článku je tlačítko **Sdílet na Facebook**. Otevře okno Fa
 - Dokud v databázi žádná recenze není, ukazují se recenze napsané přímo v `index.html`.
 - Když je ve Vercelu nastavené `GOOGLE_RECENZE_URL`, objeví se pod recenzemi tlačítko na Google a v e-mailu po pobytu tlačítko „Napsat recenzi na Googlu“.
 
-### Google Search Console (hledání na Googlu v Přehledu)
-V záložce **Přehled** je část „Hledání na Googlu“: co lidé hledali, kolikrát se web ukázal, kolikrát na něj klikli a na kolikáté pozici je. Data jdou z Google Search Console přes servisní účet (jen čtení):
+### Google Search Console (záložka Google v administraci)
+V záložce **Google** v administraci: co lidé hledali, kolikrát se web ukázal, kolikrát na něj klikli a na kolikáté pozici je. Data jdou z Google Search Console přes servisní účet (jen čtení):
 1. **search.google.com/search-console** → Přidat službu → **Doména** `karavanyhelios.cz` → TXT záznam vložit v DNS (Webnode → Správa domén → DNS) → Ověřit.
 2. **console.cloud.google.com** → nový projekt → APIs & Services → Library → zapnout **Google Search Console API**.
 3. IAM & Admin → **Service Accounts** → Create (role není potřeba) → u účtu Keys → Add key → **JSON** (stáhne se soubor).

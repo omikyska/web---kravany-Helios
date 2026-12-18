@@ -183,7 +183,10 @@ async function hledaniGoogle(b) {
   if (!od || !az || az < od) return { status: 400, data: { chyba: "Neplatné období." } };
   if (az > dnes()) az = dnes();
   if (od > az) return { status: 200, data: { nastaveno: true, dny: [], dotazy: [], stranky: [], celkem: { kliky: 0, zobrazeni: 0, pozice: 0 } } };
-  try { return { status: 200, data: Object.assign({ nastaveno: true }, await google.hledani(od, az)) }; }
+  try {
+    const [h, v] = await Promise.all([google.hledani(od, az), b.vzhled ? google.vzhled().catch(() => null) : null]);
+    return { status: 200, data: Object.assign({ nastaveno: true, vzhled: v }, h) };
+  }
   catch (e) { return { status: 200, data: { nastaveno: true, chyba: e.message } }; }
 }
 

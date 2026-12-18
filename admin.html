@@ -69,6 +69,7 @@
       <button type="button" data-tab="clanky">Články</button>
       <button type="button" data-tab="recenze">Recenze</button>
       <button type="button" data-tab="prehled">Přehled</button>
+      <button type="button" data-tab="google">Google</button>
     </nav>
 
     <!-- Rezervace -->
@@ -192,6 +193,22 @@
         </div>
       </form>
     </div>
+    <!-- Google -->
+    <div class="adm-panel" id="p-google" hidden>
+      <div class="adm-bar adm-filtry">
+        <div class="adm-chips" id="g-obdobi">
+          <button type="button" data-d="7">7 dní</button>
+          <button type="button" data-d="28" class="active">28 dní</button>
+          <button type="button" data-d="90">3 měsíce</button>
+          <button type="button" data-d="365">12 měsíců</button>
+          <button type="button" data-d="486">16 měsíců</button>
+        </div>
+        <div class="adm-actions"><button type="button" class="btn btn-light btn-sm" id="g-obnovit">Načíst znovu</button></div>
+      </div>
+      <p class="adm-muted">Data z Google Search Console za doménu karavanyhelios.cz. Dokud doména vede na starý web (Webnode), jde o starý web. Google je dodává se zpožděním 2–3 dny, vyhledávání na Seznamu tu není.</p>
+      <div id="g-obsah"></div>
+    </div>
+
     <!-- Přehled -->
     <div class="adm-panel" id="p-prehled" hidden>
       <div class="adm-bar adm-filtry">
