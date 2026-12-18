@@ -1,6 +1,8 @@
 // Google Search Console: co lidé hledali na Googlu, když se jim ukázal web.
-// Přihlašuje se „servisním účtem“ z Google Cloud (jen čtení), bez dalších knihoven.
-//   GSC_KLIC   celý obsah JSON klíče servisního účtu (tajné, jen ve Vercelu)
+// Přihlášení (jen čtení), bez dalších knihoven, jedním ze dvou způsobů:
+//  a) vlastním Google účtem (vlastník v Search Console):
+//     GSC_CLIENT_ID, GSC_CLIENT_SECRET, GSC_REFRESH_TOKEN   (tajné, jen ve Vercelu)
+//  b) servisním účtem: GSC_KLIC = celý obsah JSON klíče
 //   GSC_WEB    vlastnost v Search Console, výchozí "sc-domain:karavanyhelios.cz"
 const crypto = require("crypto");
 
@@ -10,12 +12,24 @@ let token = null, tokenDo = 0;
 function klic() {
   try { const k = JSON.parse(env("GSC_KLIC")); return k.client_email && k.private_key ? k : null; } catch (e) { return null; }
 }
-const nastaveno = () => !!klic();
+const ucet = () => (env("GSC_CLIENT_ID") && env("GSC_CLIENT_SECRET") && env("GSC_REFRESH_TOKEN")) ? true : false;
+const nastaveno = () => ucet() || !!klic();
 
 const b64 = (x) => Buffer.from(typeof x === "string" ? x : JSON.stringify(x)).toString("base64url");
 
 async function pristup() {
   if (token && Date.now() < tokenDo) return token;
+  if (ucet()) {
+    const r = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "refresh_token", client_id: env("GSC_CLIENT_ID"), client_secret: env("GSC_CLIENT_SECRET"), refresh_token: env("GSC_REFRESH_TOKEN") }).toString()
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.access_token) throw new Error("Přihlášení ke Googlu se nepovedlo (" + (j.error || r.status) + "). Zkontrolujte GSC_CLIENT_ID, GSC_CLIENT_SECRET a GSC_REFRESH_TOKEN, případně vygenerujte nový refresh token.");
+    token = j.access_token; tokenDo = Date.now() + (j.expires_in - 120) * 1000;
+    return token;
+  }
   const k = klic(), ted = Math.floor(Date.now() / 1000);
   const hlavicka = b64({ alg: "RS256", typ: "JWT" });
   const telo = b64({ iss: k.client_email, scope: "https://www.googleapis.com/auth/webmasters.readonly", aud: "https://oauth2.googleapis.com/token", iat: ted, exp: ted + 3600 });
@@ -39,7 +53,9 @@ async function dotaz(t, od, az, dimenze, limit) {
     body: JSON.stringify({ startDate: od, endDate: az, dimensions: dimenze, rowLimit: limit, dataState: "all" })
   });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 403) throw new Error("Google nepustil k datům: přidejte e-mail servisního účtu (" + klic().client_email + ") v Search Console → Nastavení → Uživatelé a oprávnění.");
+  if (r.status === 403) throw new Error(ucet()
+    ? "Google nepustil k datům: refresh token musí patřit účtu, který je v Search Console vlastníkem nebo uživatelem služby " + web + "."
+    : "Google nepustil k datům: přidejte e-mail servisního účtu (" + klic().client_email + ") v Search Console → Nastavení → Uživatelé a oprávnění.");
   if (!r.ok) throw new Error("Search Console vrátil chybu: " + ((j.error && j.error.message) || r.status));
   return (j.rows || []).map((x) => ({ k: x.keys ? x.keys[0] : null, kliky: x.clicks, zobrazeni: x.impressions, pozice: Math.round(x.position * 10) / 10 }));
 }

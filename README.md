@@ -118,3 +118,9 @@ V záložce **Přehled** je část „Hledání na Googlu“: co lidé hledali, 
 3. IAM & Admin → **Service Accounts** → Create (role není potřeba) → u účtu Keys → Add key → **JSON** (stáhne se soubor).
 4. Ve Vercelu proměnná `GSC_KLIC` = celý obsah staženého JSON souboru. Volitelně `GSC_WEB` (výchozí `sc-domain:karavanyhelios.cz`). Redeploy.
 5. V Search Console → Nastavení → **Uživatelé a oprávnění** → přidat e-mail servisního účtu (`…@….iam.gserviceaccount.com`) s oprávněním **Omezené**.
+
+**Náhradní způsob: vlastním Google účtem.** Když Search Console servisní účet odmítne („e-mailová adresa nebyla nalezena“):
+1. Google Cloud → **Google Auth Platform** (OAuth consent screen) → Get started: název aplikace, e-mail, Audience **External** → Create. Pak Audience → **Publish app** (In production), jinak token po 7 dnech vyprší.
+2. Clients → Create client → typ **Web application** → Authorized redirect URI `https://developers.google.com/oauthplayground` → Create. Zkopírovat Client ID a Client secret.
+3. **developers.google.com/oauthplayground** → ozubené kolečko → *Use your own OAuth credentials* → vložit Client ID a secret. Vlevo do pole napsat scope `https://www.googleapis.com/auth/webmasters.readonly` → Authorize APIs → přihlásit se účtem, který je v Search Console vlastníkem → (Upřesnit → Přejít na… ) → Povolit → *Exchange authorization code for tokens* → zkopírovat **Refresh token**.
+4. Ve Vercelu `GSC_CLIENT_ID`, `GSC_CLIENT_SECRET`, `GSC_REFRESH_TOKEN` (Secret) → Redeploy. Tento způsob má přednost před `GSC_KLIC`.
