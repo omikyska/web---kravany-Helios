@@ -859,10 +859,12 @@
         graf(K.seznam, [{ nazev: "Kliknutí", barva: BARVY[0], hodnoty: K.seznam.map(function (s) { return kd[s.k] || 0; }) }], function (v) { return cislo(v); }) + "</section>" +
         '<section class="pr-box"><h3>Zobrazení ve výsledcích ' + nazevK + "</h3>" +
         graf(K.seznam, [{ nazev: "Zobrazení", barva: BARVY[1], hodnoty: K.seznam.map(function (s) { return zd[s.k] || 0; }) }], function (v) { return cislo(v); }) + "</section></div>";
-      h += '<section class="pr-box"><div class="pr-box-head"><h3>Hledané výrazy</h3><input type="search" id="g-hledat" placeholder="Hledat výraz…" value="' + esc(gHledat) + '"></div>' +
-        '<p class="adm-muted">Výrazy, při kterých se váš web ukázal ve výsledcích Googlu (nejvýš 100), seřazené podle kliknutí.</p><div id="g-dotazy"></div></section>';
       var cesta = function (u) { try { return strankaNazev(new URL(u).pathname); } catch (e) { return u; } };
-      h += '<section class="pr-box"><h3>Na které stránky lidé z Googlu přišli</h3>' + tabG(j.stranky || [], "Stránka", cesta, true) + "</section>";
+      var dot = j.dotazy || [], str = j.stranky || [];
+      var nahled = function (r, fn) { return r.length ? "nejčastěji: " + esc(fn(r[0].k)) + (r.length > 1 ? ", " + esc(fn(r[1].k)) : "") : "zatím žádná data"; };
+      h += rozbal("dotazy", "Hledané výrazy", dot.length, nahled(dot, String),
+        '<div class="g-rozbal-bar"><input type="search" id="g-hledat" placeholder="Hledat výraz…" value="' + esc(gHledat) + '"><span class="adm-muted">Výrazy, při kterých se váš web ukázal ve výsledcích Googlu, seřazené podle kliknutí.</span></div><div id="g-dotazy"></div>');
+      h += rozbal("stranky", "Na které stránky lidé z Googlu přišli", str.length, nahled(str, cesta), tabG(str, "Stránka", cesta, true));
       var zSum = (j.zarizeni || []).reduce(function (s, x) { return s + x.kliky; }, 0), cSum = (j.zeme || []).reduce(function (s, x) { return s + x.kliky; }, 0);
       h += '<div class="pr-cols"><section class="pr-box"><h3>Z jakého zařízení hledali</h3>' + pruhy((j.zarizeni || []).filter(function (x) { return x.kliky; }).map(function (x) { return { nazev: ZARIZENI[x.k] || x.k, pocet: x.kliky }; }), zSum) + "</section>" +
         '<section class="pr-box"><h3>Z jaké země hledali</h3>' + pruhy((j.zeme || []).filter(function (x) { return x.kliky; }).map(function (x) { return { nazev: ZEME[x.k] || String(x.k).toUpperCase(), pocet: x.kliky }; }), cSum) + "</section></div>";
@@ -890,6 +892,19 @@
         return "<tr><td>" + (odkaz ? '<a href="' + esc(r.k) + '" target="_blank" rel="noopener">' + t + "</a>" : t) + "</td><td>" + cislo(r.kliky) + "</td><td>" + cislo(r.zobrazeni) + "</td><td>" + (r.zobrazeni ? Math.round(r.kliky / r.zobrazeni * 100) + " %" : "–") + "</td><td>" + pz(r.pozice) + "</td></tr>";
       }).join("") + "</tbody></table></div>";
   }
+  // sbalovací box (stav si pamatuje prohlížeč)
+  var gOtevreno = {};
+  try { gOtevreno = JSON.parse(localStorage.getItem("helios-g-otevreno") || "{}") || {}; } catch (e) {}
+  function rozbal(klic, nadpis, pocet, nahled, obsah) {
+    return '<details class="pr-box g-rozbal" data-rozbal="' + klic + '"' + (gOtevreno[klic] ? " open" : "") + ">" +
+      '<summary><span class="g-rozbal-t"><b>' + nadpis + '</b> <span class="adm-count adm-count--sede">' + pocet + '</span></span><small>' + nahled + '</small><span class="g-rozbal-btn"></span></summary>' +
+      '<div class="g-rozbal-in">' + obsah + "</div></details>";
+  }
+  $("#g-obsah").addEventListener("toggle", function (e) {
+    var d = e.target; if (!d.dataset || !d.dataset.rozbal) return;
+    gOtevreno[d.dataset.rozbal] = d.open;
+    try { localStorage.setItem("helios-g-otevreno", JSON.stringify(gOtevreno)); } catch (er) {}
+  }, true);
   function kresliDotazy() {
     var box = $("#g-dotazy"); if (!box || !gData) return;
     var q = gHledat.trim().toLowerCase();
