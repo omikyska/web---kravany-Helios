@@ -250,3 +250,12 @@ test("omylem označenou zálohu jde v úpravě vrátit na čekání", async () =
   const f = { id: r.id, karavan: r.karavan, datum_od: r.datum_od, datum_do: r.datum_do, jmeno: r.jmeno, telefon: r.telefon, email: r.email, stav: "ceka_zaloha" };
   assert.equal((await admin("rezervace.uloz", f)).status, 200); assert.equal(rez(r.id).zaplaceno_v, null);
 });
+
+test("zrušení s vlastním e-mailem: odejde přesně upravený text, prázdný nic nezruší", async () => {
+  const r = await potvrzena(); await admin("rezervace.stav", { id: r.id, stav: "potvrzeno" });
+  assert.equal((await admin("rezervace.stav", { id: r.id, stav: "zruseno", poslatMail: true, predmet: "X", text: "  " })).status, 400); assert.equal(rez(r.id).stav, "potvrzeno");
+  const v = await admin("rezervace.stav", { id: r.id, stav: "zruseno", poslatMail: true, predmet: "Zrušení\nrezervace", text: "Dobrý den,\n\nmrzí nás to.\nZálohu <b>vrátíme</b>." });
+  assert.equal(v.data.mail, true); assert.equal(rez(r.id).stav, "zruseno"); assert.equal(stav.maily.length, 1);
+  const m = stav.maily[0]; assert.equal(m.to[0], "jan@test.cz"); assert.equal(m.subject, "Zrušení rezervace"); assert.match(m.html, /<p>mrzí nás to\.<br>Zálohu &lt;b&gt;vrátíme&lt;\/b&gt;\.<\/p>/); assert.match(m.html, /Jaroslav Mikyška/);
+  const b = await potvrzena({ karavan: "eriba" }); await admin("rezervace.stav", { id: b.id, stav: "zruseno", poslatMail: false }); assert.equal(stav.maily.length, 0);
+});

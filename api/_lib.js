@@ -139,17 +139,12 @@ const sablony = {
         <p style="font-size:13px;color:#6b7c8a">Na webu je termín zatím volný. Když rezervaci potvrdíte v <a href="${WEB()}/admin.html">administraci</a>, zákazníkovi odejdou údaje k záloze a termín se zablokuje.</p>`, true)
     };
   },
-  // po zrušení rezervace v administraci (když správce zaškrtne poslání e-mailu)
-  zruseno(r, zprava) {
-    const k = cenik.CENIK.karavany[r.karavan];
+  // po zrušení rezervace v administraci: předmět i text píše majitel (administrace mu ho předvyplní)
+  zruseno(predmet, text) {
+    const odstavce = String(text).replace(/\r\n?/g, "\n").split(/\n\s*\n/).map((o) => o.trim()).filter(Boolean);
     return {
-      subject: `Rezervace zrušena: ${k ? k.nazev : r.karavan}, ${datum(r.datum_od)}`,
-      html: obal("Rezervace je zrušená", `
-        <p>Dobrý den, ${esc(r.jmeno)},</p>
-        <p>vaše rezervace karavanu <strong>${esc(k ? k.nazev : r.karavan)}</strong> na termín <strong>${datum(r.datum_od)} až ${datum(r.datum_do)}</strong> byla zrušena.</p>
-        ${zprava ? `<p style="background:#f3f9fd;border-left:4px solid #1d4a6d;padding:10px 14px;border-radius:6px">${esc(zprava).replace(/\n/g, "<br>")}</p>` : ""}
-        <p>Pokud jde o omyl, máte dotaz, nebo jste už platili zálohu, stačí odpovědět na tento e-mail nebo zavolat a domluvíme se.</p>
-        <p>Budeme rádi, když si u nás vyberete jiný termín: <a href="${WEB()}/obsazenost.html" style="color:#8b5e34">volné termíny a cena</a>.</p>`)
+      subject: String(predmet).replace(/\s+/g, " "),
+      html: obal("Rezervace je zrušená", odstavce.map((o) => `<p>${esc(o).replace(/\n/g, "<br>")}</p>`).join("\n        "))
     };
   },
   // po potvrzení v administraci: údaje k zaplacení zálohy (p = platební údaje z _platby.js, obrazek = je přiložený QR kód)

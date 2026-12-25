@@ -14,7 +14,7 @@
   var toastT;
   function toast(t, chyba) {
     var el = $("#toast"); el.textContent = t; el.hidden = false; el.classList.toggle("err", !!chyba);
-    clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 3500);
+    clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, Math.max(3500, t.length * 60));
   }
   function cz(iso) { if (!iso) return ""; var p = iso.split("-").map(Number); return p[2] + ". " + p[1] + ". " + p[0]; }
   function czKratce(iso) { var p = iso.split("-").map(Number); return p[2] + ". " + p[1] + "."; }
@@ -376,18 +376,38 @@
   function hlaskaZaloha(j) {
     return j.mail ? "Potvrzeno, zákazníkovi odešly údaje k záloze." : j.rezervace && j.rezervace.email ? "Potvrzeno, ale e-mail se nepodařilo odeslat. Pošlete zákazníkovi odkaz z tlačítka „Platební údaje“." : "Potvrzeno. Údaje pro zákazníka jsou pod tlačítkem „Platební údaje“.";
   }
-  function zmenStav(id, stav, poslatMail, zprava) {
-    api("rezervace.stav", { id: id, stav: stav, poslatMail: poslatMail, zprava: zprava || "" }).then(function (j) {
-      toast(stav === "ceka_zaloha" ? hlaskaZaloha(j) : stav === "potvrzeno" ? (j.mail ? "Záloha zaplacená, zákazníkovi odešlo potvrzení." : "Záloha zaplacená.") : stav === "zruseno" ? (j.mail ? "Zrušeno, zákazníkovi odešel e-mail. Termín je volný." : "Zrušeno, termín je volný.") + (j.k_vraceni ? " Nezapomeňte vrátit zálohu " + C.kc(j.k_vraceni) + " (Seznam → Zrušené)." : "") : "Uloženo.");
+  function zmenStav(id, stav, poslatMail) {
+    api("rezervace.stav", { id: id, stav: stav, poslatMail: poslatMail }).then(function (j) {
+      toast(stav === "ceka_zaloha" ? hlaskaZaloha(j) : stav === "potvrzeno" ? (j.mail ? "Záloha zaplacená, zákazníkovi odešlo potvrzení." : "Záloha zaplacená.") : "Uloženo.");
       nactiRezervace();
     }).catch(function (e) { if (e.message !== "401") toast(e.message, true); });
   }
 
-  // zrušení rezervace: dotaz s volbou, jestli poslat zákazníkovi e-mail (a případně vzkaz)
-  var zrusR = null, fZrus = $("#f-zrus");
+  // zrušení rezervace: předvyplněný e-mail zákazníkovi, majitel ho může upravit nebo neposlat
+  var zrusR = null, fZrus = $("#f-zrus"), zrusVzor = "";
+  function zrusText(r, duvod) {
+    var co = "karavanu " + nazev(r.karavan) + " na termín " + cz(r.datum_od) + " až " + cz(r.datum_do);
+    var uvod = duvod === "zakaznik" ? "na vaši žádost jsme zrušili rezervaci " + co + "."
+      : duvod === "servis" ? "moc nás to mrzí, ale musíme zrušit vaši rezervaci " + co + ". Karavan není v pořádku a do vašeho termínu ho nestihneme opravit."
+      : "moc nás to mrzí, ale z osobních důvodů musíme zrušit vaši rezervaci " + co + ".";
+    var zaloha = "";
+    if (r.stav === "potvrzeno") {
+      var kolik = "Zaplacenou zálohu" + (r.zaloha ? " " + C.kc(r.zaloha) : "");
+      zaloha = duvod === "zakaznik" ? "Ohledně zaplacené zálohy se vám ozveme." : kolik + " vám vrátíme v plné výši" + (r.zaplaceno_jak === "banka" ? " na účet, ze kterého přišla." : ".");
+    } else if (r.stav === "ceka_zaloha") zaloha = "Zálohu už prosím neplaťte. Pokud jste ji mezitím poslali, dejte nám vědět a vrátíme vám ji.";
+    var zaver = duvod === "zakaznik" ? "Budeme rádi, když s námi vyrazíte někdy jindy. Volné termíny najdete na našem webu."
+      : "Omlouváme se za komplikace. Jestli budete chtít, rádi vám najdeme jiný termín nebo jiný karavan. Stačí odpovědět na tento e-mail nebo zavolat.";
+    return ["Dobrý den,", uvod, zaloha, zaver].filter(Boolean).join("\n\n");
+  }
+  function zrusPredvypln() { zrusVzor = fZrus.text.value = zrusText(zrusR, fZrus.duvod.value); }
+  function zrusTlacitko() {
+    var posle = !$("#zrus-mail-box").hidden && fZrus.poslat.checked;
+    $("#zrus-mail").hidden = !posle; fZrus.predmet.required = fZrus.text.required = posle;
+    $("#zrus-ok").textContent = zrusR.stav === "blokace" ? "Uvolnit termín" : posle ? "Zrušit a odeslat e-mail" : "Zrušit rezervaci";
+  }
   function zrus(r) {
     if (!r) return;
-    zrusR = r; fZrus.reset();
+    zrusR = r; fZrus.reset(); zprava($("#zrus-msg"), "");
     var blok = r.stav === "blokace";
     $("#zrus-co").textContent = blok
       ? "Blokace " + nazev(r.karavan) + ", " + czKratce(r.datum_od) + " – " + cz(r.datum_do) + "."
@@ -398,16 +418,31 @@
     $("#zrus-mail-box").hidden = !sMailem;
     $("#zrus-bez-mailu").hidden = sMailem || blok;
     fZrus.poslat.checked = sMailem;
-    $("#zrus-zprava-box").hidden = !sMailem;
+    fZrus.predmet.value = "Zrušení rezervace: " + nazev(r.karavan) + ", " + cz(r.datum_od);
+    $("#zrus-komu").textContent = "na " + (r.email || "");
+    zrusPredvypln(); zrusTlacitko();
     $("#d-zrus").showModal();
   }
-  fZrus.poslat.addEventListener("change", function () { $("#zrus-zprava-box").hidden = !fZrus.poslat.checked; });
+  fZrus.poslat.addEventListener("change", zrusTlacitko);
+  var zrusDuvod = "osobni";
+  fZrus.duvod.addEventListener("focus", function () { zrusDuvod = fZrus.duvod.value; });
+  fZrus.duvod.addEventListener("change", function () {
+    // vlastní úpravy textu se nepřepíšou bez zeptání
+    if (fZrus.text.value !== zrusVzor && !confirm("Text e-mailu jste upravili. Nahradit ho novým?")) { fZrus.duvod.value = zrusDuvod; return; }
+    zrusDuvod = fZrus.duvod.value; zrusPredvypln();
+  });
   fZrus.addEventListener("submit", function (e) {
     e.preventDefault();
-    if (!zrusR) return;
-    var poslat = !$("#zrus-mail-box").hidden && fZrus.poslat.checked;
-    zmenStav(zrusR.id, "zruseno", poslat, poslat ? fZrus.zprava.value.trim() : "");
-    $("#d-zrus").close(); zrusR = null;
+    if (!zrusR || $("#zrus-ok").disabled) return;
+    var r = zrusR, poslat = !$("#zrus-mail-box").hidden && fZrus.poslat.checked, ok = $("#zrus-ok");
+    ok.disabled = true; zprava($("#zrus-msg"), ""); // druhé kliknutí by poslalo e-mail dvakrát
+    api("rezervace.stav", { id: r.id, stav: "zruseno", poslatMail: poslat, predmet: fZrus.predmet.value.trim(), text: fZrus.text.value.trim() }).then(function (j) {
+      nactiRezervace();
+      if (poslat && !j.mail) return zprava($("#zrus-msg"), "Rezervace je zrušená, ale e-mail se nepodařilo odeslat. Zkuste to tlačítkem znovu, nebo zákazníkovi zavolejte: " + r.telefon + ".", true);
+      $("#d-zrus").close(); zrusR = null;
+      toast((poslat ? "Zrušeno, e-mail zákazníkovi odešel." : "Zrušeno.") + " Termín je volný." + (j.k_vraceni ? " Nezapomeňte vrátit zálohu " + C.kc(j.k_vraceni) + " (Seznam → Zrušené)." : ""));
+    }).catch(function (err) { if (err.message !== "401") zprava($("#zrus-msg"), err.message, true); })
+      .then(function () { ok.disabled = false; });
   });
 
   // ---------- kalendář rezervací (měsíc × karavany) ----------

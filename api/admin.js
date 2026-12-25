@@ -120,6 +120,8 @@ async function rezervaceUloz(b, web) {
 async function rezervaceStav(b, web) {
   const id = parseInt(b.id, 10);
   if (!id || !STAVY.includes(b.stav)) return { status: 400, data: { chyba: "Chybí rezervace nebo stav." } };
+  const mailem = b.stav === "zruseno" && b.poslatMail, predmet = txt(b.predmet, 200), text = txt(b.text, 5000);
+  if (mailem && (!predmet || !text)) return { status: 400, data: { chyba: "Vyplňte předmět i text e-mailu, nebo jeho poslání vypněte." } };
   let zmena = { stav: b.stav };
   if (b.stav === "poptavka") zmena.zruseno_proc = null;
   if (b.stav === "potvrzeno" || b.stav === "ceka_zaloha") {
@@ -152,8 +154,8 @@ async function rezervaceStav(b, web) {
   let mail = false;
   if (r && b.stav === "ceka_zaloha") mail = await P.posliZalohu(r, web);
   if (r && b.stav === "zruseno") await P.zrusKarty(id).catch((e) => console.error(e.message));
-  if (r && b.stav === "zruseno" && b.poslatMail && r.email) {
-    const m = sablony.zruseno(r, txt(b.zprava, 1000));
+  if (r && mailem && r.email) {
+    const m = sablony.zruseno(predmet, text);
     mail = await posliMail({ to: r.email, subject: m.subject, html: m.html });
   }
   const vratit = r && b.stav === "zruseno" ? (await P.kVraceni([r]).catch(() => ({})))[r.id] : 0;

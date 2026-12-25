@@ -367,13 +367,23 @@
     <div id="zrus-mail-box">
       <label class="adm-check"><input type="checkbox" name="poslat" checked> Poslat zákazníkovi e-mail, že je rezervace zrušená</label>
     </div>
-    <label id="zrus-zprava-box">Vzkaz pro zákazníka (nepovinné, objeví se v e-mailu)
-      <textarea name="zprava" rows="3" maxlength="1000" placeholder="Např. Omlouváme se, karavan je v tomto termínu v servisu."></textarea>
-    </label>
+    <div id="zrus-mail" class="adm-form">
+      <label>Proč se rezervace ruší (podle toho se připraví text)
+        <select name="duvod">
+          <option value="osobni">Osobní důvody na naší straně</option>
+          <option value="servis">Karavan není v pořádku, je v servisu</option>
+          <option value="zakaznik">Zrušení si přeje zákazník</option>
+        </select>
+      </label>
+      <label>Předmět e-mailu<input name="predmet" maxlength="200"></label>
+      <label>Text e-mailu (můžete ho upravit)<textarea name="text" rows="13" maxlength="5000"></textarea></label>
+      <p class="adm-muted">Podpis a telefon se doplní samy. E-mail odejde hned po kliknutí na tlačítko <span id="zrus-komu"></span>.</p>
+    </div>
     <p class="adm-muted" id="zrus-bez-mailu" hidden>Zákazník nemá vyplněný e-mail, nic se mu neodešle. Dejte mu vědět telefonem.</p>
+    <p class="adm-msg" id="zrus-msg" hidden></p>
     <div class="adm-dialog-btns">
       <button type="button" class="btn btn-ghost btn-sm" data-zavrit>Zpět, nerušit</button>
-      <button type="submit" class="btn btn-primary btn-sm adm-btn-danger">Zrušit rezervaci</button>
+      <button type="submit" class="btn btn-primary btn-sm adm-btn-danger" id="zrus-ok">Zrušit rezervaci</button>
     </div>
   </form>
 </dialog>
