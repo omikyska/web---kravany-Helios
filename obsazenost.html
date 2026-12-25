@@ -114,12 +114,12 @@
             <p class="b-sub">Kliknutím přidáte nebo odeberete. Cena se počítá za každý den pronájmu.</p>
             <div class="b-extras" id="b-extras"></div>
             <div class="b-km">
-              <div class="b-len-head">
-                <span class="b-len-label">Přistavení karavanu<small>Nemáte tažné zařízení? Karavan přivezeme na místo za 18 Kč za km.</small></span>
-                <div class="b-km-val"><input id="b-km-num" type="number" min="0" max="1000" step="5" value="0" inputmode="numeric" aria-label="Kilometry"><span>km</span></div>
+              <span class="b-len-label">Přistavení karavanu<small>Nemáte tažné zařízení? Karavan vám přivezeme na místo a po pobytu zase odvezeme.</small></span>
+              <div class="b-volba" role="group" aria-label="Přistavení karavanu">
+                <button type="button" data-prist="0" class="active" aria-pressed="true">Vyzvednu si sám</button>
+                <button type="button" data-prist="1" aria-pressed="false">Přivezte mi ho</button>
               </div>
-              <input type="range" id="b-km" min="0" max="300" step="5" value="0" aria-label="Vzdálenost pro přistavení v km">
-              <div class="b-len-scale"><span>vyzvednu si sám</span><span>100 km</span><span>200 km</span><span>300 km</span></div>
+              <div id="b-pristaveni" hidden></div>
             </div>
           </fieldset>
 
@@ -140,10 +140,8 @@
             <p class="b-sum-car" id="s-car"></p>
             <p class="b-sum-when" id="s-when"></p>
             <div class="b-big"><span id="s-total">0 Kč</span><small id="s-perday"></small></div>
-            <div class="b-bar" id="s-bar" aria-hidden="true"></div>
-            <ul class="b-legend" id="s-legend"></ul>
-            <p class="b-save" id="s-save" hidden></p>
-            <details class="b-detail"><summary>Podrobný rozpis</summary><dl class="b-lines" id="s-lines"></dl></details>
+            <dl class="b-lines" id="s-legend"></dl>
+            <details class="b-detail" id="s-extra" hidden><summary><span>Topení, příplatky a slevy</span><strong id="s-extra-sum"></strong></summary><dl class="b-lines" id="s-lines"></dl></details>
             <dl class="b-lines b-lines--small"><div><dt>Záloha na rezervaci</dt><dd id="s-zaloha">–</dd></div><div><dt>Vratná kauce při předání</dt><dd id="s-kauce"></dd></div></dl>
             <div class="b-incl">
               <strong>V ceně je</strong>
@@ -215,6 +213,7 @@
 <script src="js/cenik.js"></script>
 <script src="js/obsazenost.js"></script>
 <script src="js/main.js"></script>
+<script src="js/pristaveni.js"></script>
 <script src="js/rezervace.js"></script>
 </body>
 </html>

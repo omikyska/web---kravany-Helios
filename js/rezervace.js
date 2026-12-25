@@ -17,7 +17,7 @@
   var today = new Date(); today.setHours(0, 0, 0, 0);
   var $ = function (s) { return document.querySelector(s); };
 
-  var st = { karavan: null, od: null, len: 7, vecer: false, extras: [], km: 0 };
+  var st = { karavan: null, od: null, len: 7, vecer: false, extras: [], km: 0, misto: "" };
   var cekamNaVraceni = false;
   var view = new Date(today.getFullYear(), today.getMonth(), 1);
   var tlView = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -196,9 +196,18 @@
     b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
     vsechno();
   });
-  var kmR = $("#b-km"), kmN = $("#b-km-num");
-  kmR.addEventListener("input", function () { st.km = +kmR.value; kmN.value = st.km; vsechno(); });
-  kmN.addEventListener("input", function () { st.km = Math.max(0, Math.min(1000, +kmN.value || 0)); kmR.value = Math.min(300, st.km); vsechno(); });
+  // přistavení: zákazník napíše místo, km a cena se spočítají (js/pristaveni.js)
+  var pristBox = $("#b-pristaveni"), prist = null;
+  function volbaPrist(ano) {
+    form.querySelectorAll("[data-prist]").forEach(function (b) { var on = (b.dataset.prist === "1") === ano; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); });
+    pristBox.hidden = !ano;
+    if (ano && !prist && window.HeliosPristaveni) {
+      prist = window.HeliosPristaveni.vytvor(pristBox, { onZmena: function (v) { st.km = v ? v.km : 0; st.misto = v ? v.misto : ""; vsechno(); } });
+    }
+    if (ano && prist) setTimeout(prist.prekresli, 50);
+    if (!ano) { st.km = 0; st.misto = ""; if (prist) prist.zrus(); vsechno(); }
+  }
+  form.querySelectorAll("[data-prist]").forEach(function (b) { b.addEventListener("click", function () { volbaPrist(b.dataset.prist === "1"); }); });
   var vecer = $("#b-vecer");
   if (!CENIK.vecerniPrevzeti) $("#b-vecer-wrap").hidden = true;
   vecer.addEventListener("change", function () { st.vecer = vecer.checked; vsechno(); });
@@ -244,8 +253,7 @@
   var KAT = [
     { typ: "najem", nazev: "Pronájem" },
     { typ: "nacini", nazev: "Příslušenství" },
-    { typ: "doprava", nazev: "Přistavení" },
-    { typ: "priplatek", nazev: "Topení a příplatky" }
+    { typ: "doprava", nazev: "Přistavení" }
   ];
   var shown = 0, anim;
   function animuj(cil) {
@@ -275,7 +283,6 @@
     }
     range.value = st.len;
     range.style.setProperty("--p", ((st.len - 1) / (MAX - 1) * 100) + "%");
-    kmR.style.setProperty("--p", (Math.min(300, st.km) / 300 * 100) + "%");
     $("#b-len-out").innerHTML = "<strong>" + st.len + "</strong> " + (st.len === 1 ? "den" : st.len < 5 ? "dny" : "dní");
     $("#b-od").textContent = st.od ? cz(st.od) : "vyberte níže";
     $("#b-do").textContent = end ? cz(end) : "–";
@@ -303,8 +310,8 @@
       $("#s-car").textContent = st.od ? "Vyberte karavan" : "Vyberte termín";
       $("#s-when").textContent = st.od ? C.dny(st.len) + " · " + kratce(st.od) + " až " + cz(end).slice(3) + " · volné: " + ceny.length + " z " + KEYS.length : "";
       $("#s-perday").textContent = ceny.length ? "nejlevnější volný karavan, vyberte v kroku 2" : (st.od ? "v tomto termínu je vše obsazeno" : "");
-      $("#s-bar").innerHTML = ""; $("#s-legend").innerHTML = ""; $("#s-lines").innerHTML = "";
-      $("#s-zaloha").textContent = "–"; $("#s-save").hidden = true;
+      $("#s-legend").innerHTML = ""; $("#s-lines").innerHTML = ""; $("#s-extra").hidden = true;
+      $("#s-zaloha").textContent = "–";
       $("#s-submit").disabled = true; $("#s-submit").textContent = "Nejdřív vyberte karavan";
       var min = ceny.length ? Math.min.apply(null, ceny) : 0;
       if (min !== shown) animuj(min);
@@ -316,17 +323,19 @@
     $("#s-perday").textContent = "průměrně " + kc(v.celkem / v.dni) + " za den";
     $("#s-zaloha").textContent = kc(v.zaloha);
 
-    var sumy = {}, sleva = 0;
-    v.radky.forEach(function (r) { if (r.typ === "sleva") sleva -= r.castka; else sumy[r.typ] = (sumy[r.typ] || 0) + r.castka; });
-    var kladne = KAT.reduce(function (s, c) { return s + (sumy[c.typ] || 0); }, 0) || 1;
-    var kat = KAT.filter(function (c) { return sumy[c.typ]; });
-    $("#s-bar").innerHTML = kat.map(function (c) { return '<span class="seg seg--' + c.typ + '" style="width:' + (sumy[c.typ] / kladne * 100) + '%" title="' + c.nazev + ": " + kc(sumy[c.typ]) + '"></span>'; }).join("");
-    $("#s-legend").innerHTML = kat.map(function (c) { return '<li class="lg--' + c.typ + '"><span>' + c.nazev + "</span><strong>" + kc(sumy[c.typ]) + "</strong></li>"; }).join("");
-    var save = [];
-    if (sleva > 0) save.push("Sleva 10 % mimo prázdniny: ušetříte " + kc(sleva));
-    if (v.radky.some(function (r) { return r.typ === "sleva" && r.castka === 0; })) save.push("Převzetí po 18:00, první den zdarma");
-    $("#s-save").innerHTML = save.map(esc).join("<br>"); $("#s-save").hidden = !save.length;
-    $("#s-lines").innerHTML = v.radky.map(function (r) { return "<div><dt>" + esc(r.text) + "</dt><dd>" + (r.castka < 0 ? "−" + kc(-r.castka) : kc(r.castka)) + "</dd></div>"; }).join("");
+    // hlavní položky (pronájem, příslušenství, přistavení) jsou vidět hned,
+    // topení, příplatky a slevy jsou schované v rozbalovací liště
+    var sumy = {};
+    v.radky.forEach(function (r) { if (r.typ === "najem" || r.typ === "nacini" || r.typ === "doprava") sumy[r.typ] = (sumy[r.typ] || 0) + r.castka; });
+    $("#s-legend").innerHTML = KAT.filter(function (c) { return sumy[c.typ]; }).map(function (c) {
+      var t = c.nazev + (c.typ === "doprava" && st.km ? " (" + st.km + " km)" : "");
+      return "<div><dt>" + esc(t) + "</dt><dd>" + kc(sumy[c.typ]) + "</dd></div>";
+    }).join("");
+    var dalsi = v.radky.filter(function (r) { return r.typ === "priplatek" || r.typ === "sleva"; });
+    var dalsiSum = dalsi.reduce(function (s, r) { return s + r.castka; }, 0);
+    $("#s-extra").hidden = !dalsi.length;
+    $("#s-extra-sum").textContent = dalsiSum < 0 ? "−" + kc(-dalsiSum) : (dalsiSum ? "+" + kc(dalsiSum) : "");
+    $("#s-lines").innerHTML = dalsi.map(function (r) { return "<div><dt>" + esc(r.text) + "</dt><dd>" + (r.castka < 0 ? "−" + kc(-r.castka) : r.castka ? "+" + kc(r.castka) : "zdarma") + "</dd></div>"; }).join("");
     if (v.celkem !== shown) animuj(v.celkem);
   }
 
@@ -353,6 +362,7 @@
     var data = vstup();
     ["jmeno", "telefon", "email", "poznamka"].forEach(function (id) { data[id] = $("#" + id).value.trim(); });
     data.web = $("#b-web").value;
+    if (st.km && st.misto) data.poznamka = ("Přistavení: " + st.misto + " (" + st.km + " km)\n" + data.poznamka).trim();
     if (!data.jmeno || !data.telefon || !/^\S+@\S+\.\S+$/.test(data.email)) {
       $(!data.jmeno ? "#jmeno" : !data.telefon ? "#telefon" : "#email").focus();
       return chyba("Vyplňte prosím v kroku 4 jméno, telefon a platný e-mail.");
@@ -407,6 +417,8 @@
       if (!volnych(st.od)) poznamka("V zadaném termínu je " + (st.karavan ? "tento karavan" : "všechno") + " obsazeno. Vyberte prosím jiný den převzetí.");
       else { var max = maxDelka(st.od); if (st.len > max) { st.len = max; poznamka("Od " + kratce(st.od) + " je volno nejvýš " + C.dny(max) + "."); } }
     } else st.od = vychozi();
+    var misto = q.get("misto"), lat = parseFloat(q.get("lat")), lon = parseFloat(q.get("lon"));
+    if (misto && isFinite(lat) && isFinite(lon)) { volbaPrist(true); if (prist) prist.nastav(misto.slice(0, 120), lat, lon); }
   }
   zAdresy();
   if (st.od) tlView = new Date(st.od.getFullYear(), st.od.getMonth(), 1);

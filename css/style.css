@@ -808,3 +808,35 @@ details.add-trip form { padding-bottom: 22px; display: grid; gap: 14px; }
 .video-play::after { content: ""; position: absolute; left: 31px; top: 24px; border-style: solid; border-width: 14px 0 14px 22px; border-color: transparent transparent transparent #fff; }
 .video-start:hover .video-play, .video-start:focus-visible .video-play { transform: scale(1.08); }
 .video-label { position: absolute; left: 18px; bottom: 14px; font-weight: 700; font-size: 1rem; text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+
+/* Přistavení karavanu: hledání místa, mapa a cena (js/pristaveni.js) */
+.b-volba { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.b-volba button { padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--blue-200); background: #fff; font: inherit; font-weight: 600; color: var(--blue-800); cursor: pointer; }
+.b-volba button.active { border-color: var(--blue-600); background: var(--blue-600); color: #fff; }
+.pr { display: grid; gap: 12px; }
+.pr-hledat { display: flex; gap: 8px; }
+.pr-hledat input { flex: 1; min-width: 0; }
+.pr-hledat .btn { flex: none; }
+.pr-nabidka[hidden], .pr-vysledek[hidden] { display: none; }
+.pr-nabidka { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pr-nabidka button { width: 100%; text-align: left; padding: 10px 14px; border: 1px solid var(--blue-200); border-radius: 10px; background: #fff; font: inherit; cursor: pointer; }
+.pr-nabidka button:hover { border-color: var(--blue-600); }
+.pr-nabidka strong { display: block; color: var(--blue-800); }
+.pr-nabidka small { display: block; color: var(--muted); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr-stav { margin: 0; font-size: .9rem; color: var(--muted); }
+.pr-stav:empty { display: none; }
+.pr-stav--chyba { color: #b0413e; }
+.pr-mapa { height: 260px; border-radius: 14px; overflow: hidden; background: var(--blue-100); z-index: 0; }
+.pr-cisla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pr-cisla div { background: #fff; border-radius: 12px; padding: 12px 14px; }
+.pr-cisla small { display: block; color: var(--muted); font-size: .8rem; }
+.pr-cisla strong { font-size: 1.35rem; color: var(--blue-800); }
+.pr-pozn { margin: 10px 0 0; font-size: .88rem; color: var(--muted); }
+.pr-vysledek .btn { margin-top: 12px; }
+.b-detail summary { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-weight: 500; }
+.b-detail summary strong { color: var(--ink); font-weight: 600; }
+@media (max-width: 520px) { .pr-hledat { flex-direction: column; } .pr-mapa { height: 220px; } }
+.b-detail summary { list-style: none; }
+.b-detail summary::-webkit-details-marker { display: none; }
+.b-detail summary span::after { content: " ▾"; font-size: .8em; }
+.b-detail[open] summary span::after { content: " ▴"; }
