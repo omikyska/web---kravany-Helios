@@ -63,7 +63,7 @@ Dokud není nastaveno, kalkulačka funguje a rezervace se odešle e-mailem (otev
 Záloha je 3 000 Kč, u pronájmu nad 10 000 Kč 4 000 Kč (nikdy víc než celá cena). Mění se v `js/cenik.js` ve funkci `zaloha`. Na zaplacení jsou 3 dny od potvrzení, nejpozději den před převzetím.
 
 Každá rezervace má vlastní variabilní symbol (77000000 + číslo rezervace). Podle něj a částky web pozná, kdo zaplatil:
-- **Převod na účet:** web čte příchozí platby z Fio banky přes její API. U jiné banky se převod označí ručně v administraci tlačítkem **Záloha zaplacena**.
+- **Převod na účet:** web čte příchozí platby z Fio banky přes její API, nebo z e-mailů České spořitelny (viz níže). U jiné banky se převod označí ručně v administraci tlačítkem **Záloha zaplacena**.
 - **Karta:** brána Comgate pošle webu zprávu a ten si zaplacení u brány ještě ověří.
 
 Kontrola běží každých 10 minut (úloha `kontrola-plateb` v databázi volá `/api/kontrola`). Nezaplacená rezervace se zruší **ráno po termínu splatnosti** (od 10 hodin), aby stihly dorazit platby odeslané poslední večer. Web nikdy neruší, když platby nejde ověřit (nenastavená nebo nedostupná banka či brána), když dorazila jen část peněz nebo když už je den převzetí. Majiteli místo toho přijde e-mail.
@@ -71,8 +71,23 @@ Kontrola běží každých 10 minut (úloha `kontrola-plateb` v databázi volá 
 Nastavení ve Vercelu (Settings → Environment Variables, prostředí Production, potom Redeploy). Stačí účet, nebo Comgate; bez obojího nejde rezervaci potvrdit:
 - `BANKA_UCET` – číslo účtu, např. `123456789/2010`, nebo IBAN. Překlep web pozná podle kontrolních číslic
 - `FIO_TOKEN` – jen pro účet u Fio: internetbanking → Nastavení → API → přidat token s oprávněním **jen sledovat účet**. Token má omezenou platnost, před koncem je potřeba vytvořit nový
+- `BANKA_EMAIL` – jen pro účet u České spořitelny: adresa u Resendu, na kterou se přeposílají e-maily o příchozích platbách
+- `RESEND_CTENI` – jen když klíč `RESEND_API_KEY` umí pouze odesílat: druhý klíč z Resendu s oprávněním **Full access**
 - `COMGATE_ID`, `COMGATE_SECRET` – z portálu Comgate (Integrace → Nastavení obchodů). V propojení obchodu povolit přístup ze všech IP adres a jako adresu pro předání výsledku platby zadat `https://webkravanyhelios.vercel.app/api/platba?comgate=1` (po přepnutí domény `https://www.karavanyhelios.cz/api/platba?comgate=1`)
 - `COMGATE_TEST` – `1` = zkušební platby bez peněz. Pro ostrý provoz smazat
+
+### Párování z e-mailů České spořitelny
+
+Cesta zprávy: spořitelna → e-mail na Seznamu → kopie na adresu u Resendu → web si ji při kontrole plateb vyzvedne (`api/_banka_email.js`). Ukládá se jen částka, variabilní symbol a výsledek ověření. Celá zpráva zůstává v Resendu podle jeho doby uchování.
+
+1. **Resend:** Emails → Receiving → tři tečky → Receiving address ukáže doménu `….resend.app`. Před zavináč patří něco, co nejde uhodnout, např. `banka-` a pár náhodných znaků. Celou adresu uložit do `BANKA_EMAIL`.
+2. **George** (na počítači): ikona profilu → Informační zprávy → Příchozí platby → Aktivovat, vybrat účet a e-mail.
+3. **Seznam** (na počítači): ozubené kolečko → Pravidla → Vytvořit nové pravidlo. Podmínky: **Od** obsahuje adresa banky (opsat z jejího e-mailu), **Zpráva** obsahuje `77000`. Akce: **Pošli kopii** na `BANKA_EMAIL`. Druhá podmínka zařídí, že ven odejdou jen platby za rezervace.
+4. **Zkouška:** poslat si 1 Kč s variabilním symbolem `77000999`. Administrace do 10 minut ukáže, co web z e-mailu přečetl.
+
+Dokud je v `api/_banka_email.js` `VZOR_OVEREN: false`, web sám nic nepotvrdí ani nezruší, jen napíše majiteli, že záloha nejspíš přišla. Přepnout na `true` až po kontrole na skutečném e-mailu ze spořitelny.
+
+Za zaplacenou se bere jen zpráva z domény `csas.cz` s platným ověřením odesílatele (DKIM nebo DMARC, počítá ho Resend) a s jednou jasnou částkou a symbolem. Protože se e-mail může ztratit, dostane majitel v poslední den lhůty upozornění a rezervace se zruší nejdřív další den.
 
 Testy: `npm install` a `node --test test/platby.test.js`. Nic neposílají ani se nepřipojují k databázi.
 

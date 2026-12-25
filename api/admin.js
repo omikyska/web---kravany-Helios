@@ -4,6 +4,7 @@
 // Pustí jen přihlášené účty, jejichž e-mail je v proměnné ADMIN_EMAILY.
 const { cenik, nastaveno, db, posliMail, dnes, sablony, env, overAdmina, volneVybaveni, chybiVybaveni } = require("./_lib");
 const P = require("./_platby");
+const BE = require("./_banka_email");
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const STAVY = ["poptavka", "ceka_zaloha", "potvrzeno", "zruseno", "blokace"];
@@ -159,9 +160,10 @@ async function zakaznici() {
 
 // Jak je nastavené placení záloh (jen ano/ne, žádné tajné údaje).
 async function platbyStav() {
-  const x = await db("kontrola?select=posledni_ok,chyba&klic=eq.platby");
-  const k = (x.ok && x.data[0]) || {};
-  return { status: 200, data: { ucet: !!P.ucet(), ucetSpatne: !!env("BANKA_UCET") && !P.ucet(), banka: !!env("FIO_TOKEN"), karta: P.kartaNastavena(), posledni: k.posledni_ok || null, chyba: k.chyba || null } };
+  const x = await db("kontrola?select=klic,posledni_ok,chyba,udaje");
+  const radek = (n) => (x.ok && x.data.find((r) => r.klic === n)) || {};
+  const k = radek("platby"), e = radek("email").udaje || {};
+  return { status: 200, data: { ucet: !!P.ucet(), ucetSpatne: !!env("BANKA_UCET") && !P.ucet(), banka: !!env("FIO_TOKEN") || (BE.nastaveno() && BE.VZOR_OVEREN && !!e.funguje), email: BE.nastaveno() ? { posledni: e.posledni || null } : null, karta: P.kartaNastavena(), posledni: k.posledni_ok || null, chyba: k.chyba || null } };
 }
 
 // ---------- akce ----------

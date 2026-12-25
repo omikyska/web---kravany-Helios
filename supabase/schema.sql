@@ -92,7 +92,8 @@ create table if not exists public.kontrola (
   chyba text
 );
 alter table public.kontrola enable row level security;
-insert into public.kontrola (klic) values ('platby') on conflict do nothing;
+alter table public.kontrola add column if not exists udaje jsonb;  -- e-maily z banky: co už je zpracované a výsledek posledního
+insert into public.kontrola (klic) values ('platby'), ('email') on conflict do nothing;
 
 grant select, insert, update, delete on public.platby, public.kontrola to service_role;
 

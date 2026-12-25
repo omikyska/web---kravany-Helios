@@ -1,13 +1,13 @@
 // Testy rezervací a záloh. Spuštění: node --test test/   (potřebuje „npm install“)
 const { test, beforeEach } = require("node:test"), assert = require("node:assert/strict");
 const { stav, vymaz, volej, admin } = require("./atrapa");
-const cenik = require("../js/cenik.js"), P = require("../api/_platby.js");
+const cenik = require("../js/cenik.js"), P = require("../api/_platby.js"), BE = require("../api/_banka_email.js");
 const { dnes } = require("../api/_lib.js");
 
 const UCET = "2000145399/0800"; // platný testovací tvar čísla účtu
 beforeEach(() => {
   vymaz();
-  ["FIO_TOKEN", "COMGATE_ID", "COMGATE_SECRET", "COMGATE_TEST"].forEach((k) => delete process.env[k]);
+  ["FIO_TOKEN", "COMGATE_ID", "COMGATE_SECRET", "COMGATE_TEST", "BANKA_EMAIL"].forEach((k) => delete process.env[k]); BE.VZOR_OVEREN = false;
   process.env.BANKA_UCET = UCET;
 });
 const fio = () => { process.env.FIO_TOKEN = "tok"; };
@@ -146,4 +146,48 @@ test("formulář v administraci: nová čekající pošle údaje, úprava zaplac
 test("zákazníci: jen zaplacené", async () => {
   await objednej({ karavan: "eriba" }); const r = await potvrzena(); assert.equal((await admin("zakaznici.seznam")).data.zakaznici.length, 0);
   await admin("rezervace.stav", { id: r.id, stav: "potvrzeno" }); assert.deepEqual((await admin("zakaznici.seznam")).data.zakaznici.map((z) => z.email), ["jan@test.cz"]);
+});
+
+// ---------- e-maily z České spořitelny (podoba textu je vymyšlená, doladí se podle skutečného) ----------
+const banka = (o = {}) => { process.env.BANKA_EMAIL = "banka@x.resend.app"; if (o.overeno !== false) BE.VZOR_OVEREN = true; };
+const mail = (id, text, o = {}) => stav.schranka.zpravy.push({ id, message_id: "<" + id + "@csas.cz>", to: ["banka@x.resend.app"], from: "Česká spořitelna <info@csas.cz>", created_at: new Date().toISOString(), subject: "Příchozí platba", html: null, text, authentication: { spf: "fail", dkim: "pass", dmarc: "pass" }, ...o });
+const platba = (r, castka = "3 000,00", navic = "") => "Na váš účet byla připsána platba " + castka + " Kč. Variabilní symbol: " + P.vs(r) + " " + navic + " Disponibilní zůstatek: 45 210,50 Kč";
+test("čtení e-mailu: tvary částek, HTML, nejednoznačnost", () => {
+  const c = (text, html) => BE.precti({ subject: "Příchozí platba", text, html });
+  assert.deepEqual(c("Částka: +3 000,00 CZK, VS: 0077000012, zůstatek na účtu 9 999 Kč"), { prichozi: true, castka: 3000, vs: "77000012" });
+  assert.equal(c("4.000,00 Kč").castka, 4000); assert.equal(c("4000.00 CZK").castka, 4000); assert.equal(c("1 Kč").castka, 1); assert.equal(c("12\u00a0500,50 Kč").castka, 12500.5);
+  assert.deepEqual(c(null, "<style>p{width:5 Kč}</style><td>&#268;&aacute;stka</td><td>3&nbsp;000,00&nbsp;K&#269;</td><td>Variabiln&iacute; symbol</td><td>77000012</td>"), { prichozi: true, castka: 3000, vs: "77000012" });
+  assert.equal(c("1,00 Kč VS 77000012 Zpráva: 4 000 Kč").castka, null); assert.equal(c("VS: 123 zpráva 77000012").vs, null);
+  assert.equal(c("odchozí platba 3000 Kč").prichozi, false); assert.equal(c("-3 000 Kč").castka, -3000); assert.equal(c("z účtu 77000012/0800, 5 Kč").vs, null);
+});
+test("odesílatel musí být ověřená spořitelna", () => {
+  const o = (from, authentication) => BE.overOdesilatele({ from, authentication }), ok = { dkim: "pass" };
+  assert.equal(o("ČS <info@csas.cz>", ok), true); assert.equal(o("info@mail.csas.cz", { dmarc: "pass" }), true);
+  assert.equal(o("info@csas.cz", { spf: "pass", dkim: "gray", dmarc: "fail" }), false); assert.equal(o("info@csas.cz", null), false);
+  for (const f of ["info@evilcsas.cz", "info@csas.cz.evil.com", "info@csas.cz <x@evil.com>", "a@evil.com, info@csas.cz"]) assert.equal(o(f, ok), false, f);
+});
+test("e-mail z banky: před ověřením vzoru jen napíše majiteli a nic neruší", async () => vCase(POLEDNE(), async () => {
+  banka({ overeno: false }); const r = await potvrzena(); mail("a", platba(r)); await kontrola(); await kontrola();
+  assert.equal(rez(r.id).stav, "ceka_zaloha"); assert.equal(stav.tab.platby.length, 0); assert.deepEqual(komu("majitel@test.cz").length, 1); assert.match(komu("majitel@test.cz")[0], /Nejspíš/);
+  const s = (await admin("platby.stav")).data; assert.equal(s.banka, false); assert.equal(s.email.posledni.castka, 3000); assert.equal(s.email.posledni.overen, true);
+  assert.doesNotMatch(JSON.stringify(stav.tab.kontrola), /45|připsána/);
+  poLhute(r); await kontrola(); assert.equal(rez(r.id).stav, "ceka_zaloha");
+}));
+test("e-mail z banky potvrdí rezervaci právě jednou, i když přijde dvakrát", async () => {
+  banka(); const r = await potvrzena(); mail("a", platba(r, "1 500,00")); mail("b", platba(r, "1 500,00"), { message_id: "<a@csas.cz>" });
+  await kontrola(); assert.equal(rez(r.id).stav, "ceka_zaloha"); assert.equal(stav.tab.platby.length, 1);
+  mail("c", platba(r, "1 500,00")); await kontrola(); await kontrola();
+  assert.equal(rez(r.id).stav, "potvrzeno"); assert.equal(komu("jan@test.cz").length, 1); assert.equal((await admin("platby.stav")).data.banka, true);
+});
+test("podvržený nebo nejednoznačný e-mail nic nepotvrdí, jen upozorní", async () => {
+  banka(); const r = await potvrzena(); mail("a", platba(r), { authentication: { dkim: "gray", dmarc: "fail" } }); mail("b", platba(r, "1,00", "zpráva: 3 000,00 Kč"));
+  await kontrola(); assert.equal(rez(r.id).stav, "ceka_zaloha"); assert.equal(stav.tab.platby.length, 0); assert.equal(komu("majitel@test.cz").length, 2);
+});
+test("e-maily: den předem varuje, zruší až další den; při výpadku a bez prvního e-mailu neruší", async () => {
+  banka(); let r;
+  await vCase("2027-03-01T12:00:00Z", async () => { r = await potvrzena({ od: "2027-05-01", do: "2027-05-08" }); });
+  await vCase("2027-03-04T12:00:00Z", async () => { await kontrola(); assert.deepEqual(stav.maily.length, 0); mail("x", "Příchozí platba 1,00 Kč VS 77000999"); await kontrola(); await kontrola(); });
+  assert.equal(komu("majitel@test.cz").length, 1); assert.match(komu("majitel@test.cz")[0], /Zítra se zruší/); assert.equal(rez(r.id).stav, "ceka_zaloha");
+  stav.schranka.status = 401; await vCase("2027-03-05T12:00:00Z", kontrola); assert.equal(rez(r.id).stav, "ceka_zaloha"); assert.match(stav.tab.kontrola[0].chyba, /RESEND_CTENI/);
+  stav.schranka.status = 200; await vCase("2027-03-05T12:10:00Z", kontrola); assert.equal(rez(r.id).stav, "zruseno"); assert.equal(komu("jan@test.cz").length, 1);
 });

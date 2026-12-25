@@ -4,8 +4,8 @@ const DRZI = ["ceka_zaloha", "potvrzeno", "blokace"];
 const stav = { tab: {}, maily: [], fio: { pohyby: [], status: 200, dotazu: 0 }, comgate: {}, cislo: 1 };
 
 function vymaz() {
-  stav.tab = { rezervace: [], platby: [], akce: [], clanky: [], recenze: [], navstevy: [], kontrola: [{ klic: "platby", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null }] };
-  stav.maily.length = 0; stav.fio = { pohyby: [], status: 200, dotazu: 0 }; stav.comgate = {}; stav.cislo = 1;
+  stav.tab = { rezervace: [], platby: [], akce: [], clanky: [], recenze: [], navstevy: [], kontrola: [{ klic: "platby", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }, { klic: "email", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }] };
+  stav.maily.length = 0; stav.fio = { pohyby: [], status: 200, dotazu: 0 }; stav.comgate = {}; stav.schranka = { zpravy: [], status: 200 }; stav.cislo = 1;
 }
 function podminka(k, v) {
   const neg = v.startsWith("not."); if (neg) v = v.slice(4);
@@ -54,6 +54,12 @@ global.fetch = async (adresa, o = {}) => {
     if (url.pathname === "/auth/v1/token") return odp(200, { access_token: "t", refresh_token: "r", expires_in: 36000 });
     if (url.pathname.includes("/rpc/")) return odp(200, { dny: [], stranky: [], zdroje: [], zarizeni: [], udalosti: {} });
     return odp(...rest(url, o));
+  }
+  if (url.host === "api.resend.com" && url.pathname.startsWith("/emails/receiving")) {
+    const s = stav.schranka, id = url.pathname.split("/")[3];
+    if (s.status !== 200) return odp(s.status, { name: "restricted_api_key" });
+    if (id) return odp(200, s.zpravy.find((m) => m.id === id));
+    return odp(200, { data: s.zpravy.filter((m) => m.to.includes(url.searchParams.get("to"))).map(({ id, to, from, created_at, message_id }) => ({ id, to, from, created_at, message_id })).reverse() });
   }
   if (url.host === "api.resend.com") { stav.maily.push(JSON.parse(o.body)); return odp(200, { id: "x" }); }
   if (url.host === "fioapi.fio.cz") {

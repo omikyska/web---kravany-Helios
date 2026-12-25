@@ -2,11 +2,13 @@
 // Nastavení ve Vercelu (Settings → Environment Variables):
 //   BANKA_UCET       číslo účtu pro převod, např. 123456789/2010 (nebo IBAN)
 //   FIO_TOKEN        token z internetového bankovnictví Fio, oprávnění „Pouze monitorovat účet“ (párování převodů)
+//   BANKA_EMAIL      párování převodů z e-mailů České spořitelny (viz _banka_email.js), když není FIO_TOKEN
 //   COMGATE_ID       Merchant ID z klientského portálu Comgate (platba kartou)
 //   COMGATE_SECRET   Secret z klientského portálu Comgate
 //   COMGATE_TEST     "1" = platby na bráně jsou jen zkušební
 const QRCode = require("qrcode");
 const { cenik, db, posliMail, dnes, den, sablony, MAJITEL, env } = require("./_lib");
+const BE = require("./_banka_email");
 
 const DNI_NA_ZALOHU = 3;
 const COMGATE = "https://payments.comgate.cz/v2.0/";
@@ -184,6 +186,26 @@ async function pohybyFio(od, doo) {
   }).filter((p) => p.id && p.castka > 0 && p.mena === "CZK");
 }
 
+// ---------- převody na účet (e-maily České spořitelny) ----------
+// Vrátí true, když se e-maily podařilo načíst a už někdy prokazatelně fungovaly.
+async function zpracujEmaily(podleVs, nove) {
+  const e = await BE.nove();
+  for (const z of e.zpravy) {
+    const r = podleVs[z.vs]; if (!r || !z.prichozi) continue;
+    const jiste = z.overen && z.castka > 0;
+    if (jiste && BE.VZOR_OVEREN) {
+      const x = await db("platby?on_conflict=zdroj,externi_id", { method: "POST", prefer: "resolution=ignore-duplicates,return=representation", body: { rezervace_id: r.id, zdroj: "banka", externi_id: z.klic, castka: Math.floor(z.castka), stav: "zaplacena" } });
+      if (!x.ok) throw new Error("Platbu z e-mailu se nepodařilo uložit.");
+      if (x.data.length) nove.push({ r, castka: z.castka });
+    } else if (r.stav === "ceka_zaloha") {
+      await napisMajiteli("Nejspíš přišla záloha", "Přišel e-mail o platbě s variabilním symbolem této rezervace" + (z.castka > 0 ? " (" + cenik.kc(z.castka) + ", záloha je " + cenik.kc(r.zaloha) + ")" : "") + ". " +
+        (z.overen ? "" : "Nepodařilo se ale ověřit, že ho poslala banka. ") + "Podívejte se na účet, a když tam peníze jsou, klikněte v administraci na „Záloha zaplacena“.", r);
+    }
+  }
+  await e.hotovo();
+  return e.funguje;
+}
+
 const hodina = () => +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Prague", hour: "2-digit", hour12: false }).format(new Date());
 
 // Pravidelná kontrola (každých 10 minut): stáhne platby, zaplacené rezervace potvrdí, nezaplacené po lhůtě zruší.
@@ -216,6 +238,12 @@ async function zkontrolujPlatby() {
       bankaOk = true;
     } catch (e) { chyby.push(e.message); }
   }
+  // převody z e-mailů České spořitelny
+  const zEmailu = !env("FIO_TOKEN") && BE.nastaveno();
+  if (zEmailu) {
+    try { bankaOk = (await zpracujEmaily(podleVs, nove)) && BE.VZOR_OVEREN; }
+    catch (e) { bankaOk = false; chyby.push(e.message); }
+  }
   // karty
   let kartyOk = true;
   if (kartaNastavena()) {
@@ -230,8 +258,17 @@ async function zkontrolujPlatby() {
   for (const r of c.data) {
     const s = soucty[r.id];
     if (s && s.castka >= r.zaloha) { if ((await oznacZaplaceno(r.id, s.jak)).r) potvrzeno++; continue; }
+    // E-mail z banky se může ztratit, proto se majitel den předem dozví, že se rezervace zruší, a může tomu zabránit.
+    const muzeRusit = lzePlatit() && bankaOk && kartyOk && !s;
+    if (zEmailu && muzeRusit && r.splatnost <= dnes() && hodina() >= 10 && !r.mail_po_lhute) {
+      const zrusiSe = r.datum_od > dnes(1);
+      if (await napisMajiteli(zrusiSe ? "Zítra se zruší nezaplacená rezervace" : "Záloha nepřišla", "Záloha " + cenik.kc(r.zaloha) + " (variabilní symbol " + vs(r) + ") zatím nedorazila. Podívejte se prosím na účet. Pokud tam je, klikněte v administraci na „Záloha zaplacena“. " + (zrusiSe ? "Jinak se rezervace zítra dopoledne sama zruší." : "Převzetí je už zítra, proto web rezervaci sám nezruší a rozhodnutí je na vás."), r))
+        await db("rezervace?id=eq." + r.id, { method: "PATCH", body: { mail_po_lhute: ted.toISOString() } });
+      continue;
+    }
     if (!(r.splatnost < dnes() && hodina() >= 10)) continue; // ráno po lhůtě, aby stihly dojít platby odeslané poslední večer
-    if (lzePlatit() && bankaOk && kartyOk && !s && r.datum_od > dnes()) {
+    if (muzeRusit && r.datum_od > dnes()) {
+      if (zEmailu && ted - new Date(r.mail_po_lhute) < 20 * 36e5) continue; // majitel musí mít čas zareagovat
       if (!(await zrusKarty(r.id))) continue;
       const x = await db("rezervace?id=eq." + r.id + "&stav=eq.ceka_zaloha", { method: "PATCH", body: { stav: "zruseno", zruseno_proc: "nezaplaceno" }, prefer: "return=representation" });
       if (!x.ok || !x.data.length) continue;

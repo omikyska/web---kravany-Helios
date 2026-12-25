@@ -156,13 +156,20 @@
     return r.kolize ? '<p class="adm-msg adm-msg--err">Termín už drží jiná rezervace, tahle nejde potvrdit.</p>' :
       r.soubeh ? '<p class="adm-msg adm-msg--info">O stejný termín má zájem ještě ' + (r.soubeh === 1 ? "někdo další" : r.soubeh + " další") + ". Potvrdit jde jen jednu rezervaci.</p>" : "";
   }
+  // co web přečetl z posledního e-mailu z banky (podle toho se pozná, jestli přeposílání funguje)
+  function emailZBanky(p) {
+    if (!p) return "E-maily z banky: zatím žádný nepřišel.";
+    return "Poslední e-mail z banky přišel " + new Date(p.kdy).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) + ": částka " +
+      (p.castka == null ? "nepřečtena" : C.kc(p.castka)) + ", variabilní symbol " + (p.vs || "nepřečten") + ", odesílatel " + (p.overen ? "ověřen" : "neověřen") + (p.prichozi ? "" : ", není to příchozí platba") + ".";
+  }
   // upozornění, když placení záloh není nastavené nebo se nedaří ověřit platby
   function nactiPlatby() {
     api("platby.stav").then(function (s) {
       var t = s.ucetSpatne ? "Číslo účtu v nastavení (BANKA_UCET) má překlep, zákazníkům ho neposíláme. Opravte ho ve Vercelu."
         : !s.ucet && !s.karta ? "Zálohy zatím nejde platit: chybí číslo účtu nebo platební brána. Bez toho nejde potvrdit rezervaci. Postup je v README, část Platby."
         : s.chyba ? "Kontrola plateb hlásí chybu, nezaplacené rezervace se teď samy neruší. " + s.chyba
-        : s.ucet && !s.banka ? "Převody na účet web sám nevidí. Až záloha přijde, klikněte na „Záloha zaplacena“. Po lhůtě se rezervace sama nezruší, jen vám přijde upozornění." : "";
+        : s.ucet && !s.banka ? (s.email ? "Párování převodů z e-mailů z banky se teprve zkouší." : "Převody na účet web sám nevidí.") + " Až záloha přijde, klikněte na „Záloha zaplacena“. Po lhůtě se rezervace sama nezruší, jen vám přijde upozornění." : "";
+      if (s.email && !s.banka) t += " " + emailZBanky(s.email.posledni);
       zprava($("#platby-stav"), t);
     }).catch(function () {});
   }
