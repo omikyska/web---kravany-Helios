@@ -189,17 +189,17 @@ async function pohybyFio(od, doo) {
 // ---------- převody na účet (e-maily České spořitelny) ----------
 // Vrátí true, když se e-maily podařilo načíst a už někdy prokazatelně fungovaly.
 async function zpracujEmaily(podleVs, nove) {
-  const e = await BE.nove();
+  const e = await BE.nove((ucet() || {}).cislo);
   for (const z of e.zpravy) {
     const r = podleVs[z.vs]; if (!r || !z.prichozi) continue;
-    const jiste = z.overen && z.castka > 0;
+    const jiste = z.overen && z.nasUcet && z.castka > 0;
     if (jiste && BE.VZOR_OVEREN) {
       const x = await db("platby?on_conflict=zdroj,externi_id", { method: "POST", prefer: "resolution=ignore-duplicates,return=representation", body: { rezervace_id: r.id, zdroj: "banka", externi_id: z.klic, castka: Math.floor(z.castka), stav: "zaplacena" } });
       if (!x.ok) throw new Error("Platbu z e-mailu se nepodařilo uložit.");
       if (x.data.length) nove.push({ r, castka: z.castka });
     } else if (r.stav === "ceka_zaloha") {
       await napisMajiteli("Nejspíš přišla záloha", "Přišel e-mail o platbě s variabilním symbolem této rezervace" + (z.castka > 0 ? " (" + cenik.kc(z.castka) + ", záloha je " + cenik.kc(r.zaloha) + ")" : "") + ". " +
-        (z.overen ? "" : "Nepodařilo se ale ověřit, že ho poslala banka. ") + "Podívejte se na účet, a když tam peníze jsou, klikněte v administraci na „Záloha zaplacena“.", r);
+        (z.overen ? "" : "Nepodařilo se ale ověřit, že ho poslala banka. ") + (z.nasUcet ? "" : "Číslo účtu v e-mailu navíc nesouhlasí s účtem v nastavení webu. ") + "Podívejte se na účet, a když tam peníze jsou, klikněte v administraci na „Záloha zaplacena“.", r);
     }
   }
   await e.hotovo();

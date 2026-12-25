@@ -59,7 +59,7 @@ global.fetch = async (adresa, o = {}) => {
     const s = stav.schranka, id = url.pathname.split("/")[3];
     if (s.status !== 200) return odp(s.status, { name: "restricted_api_key" });
     if (id) return odp(200, s.zpravy.find((m) => m.id === id));
-    return odp(200, { data: s.zpravy.filter((m) => m.to.includes(url.searchParams.get("to"))).map(({ id, to, from, created_at, message_id }) => ({ id, to, from, created_at, message_id })).reverse() });
+    return odp(200, { data: s.zpravy.map(({ id, to, from, created_at, message_id }) => ({ id, to, from, created_at, message_id })).reverse() });
   }
   if (url.host === "api.resend.com") { stav.maily.push(JSON.parse(o.body)); return odp(200, { id: "x" }); }
   if (url.host === "fioapi.fio.cz") {

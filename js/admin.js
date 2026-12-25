@@ -160,7 +160,7 @@
   function emailZBanky(p) {
     if (!p) return "E-maily z banky: zatím žádný nepřišel.";
     return "Poslední e-mail z banky přišel " + new Date(p.kdy).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) + ": částka " +
-      (p.castka == null ? "nepřečtena" : C.kc(p.castka)) + ", variabilní symbol " + (p.vs || "nepřečten") + ", odesílatel " + (p.overen ? "ověřen" : "neověřen") + (p.prichozi ? "" : ", není to příchozí platba") + ".";
+      (p.castka == null ? "nepřečtena" : C.kc(p.castka)) + ", variabilní symbol " + (p.vs || "nepřečten") + ", odesílatel " + (p.overen ? "ověřen" : "neověřen") + (p.nasUcet ? "" : ", číslo účtu nesouhlasí s nastavením") + (p.prichozi ? "" : ", není to příchozí platba") + ".";
   }
   // upozornění, když placení záloh není nastavené nebo se nedaří ověřit platby
   function nactiPlatby() {

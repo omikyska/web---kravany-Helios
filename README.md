@@ -82,12 +82,12 @@ Cesta zprávy: spořitelna → e-mail na Seznamu → kopie na adresu u Resendu �
 
 1. **Resend:** v Inboxes je schránka „Platby z banky“ (`banka@karavanyhelios.cz`, založená s přeposíláním, bez změny DNS). Její **Receiving address** na `….resend.app` patří do `BANKA_EMAIL` a do pravidla na Seznamu. Na `banka@karavanyhelios.cz` se přímo psát nedá.
 2. **George** (na počítači): ikona profilu → Informační zprávy → Příchozí platby → Aktivovat, vybrat účet a e-mail.
-3. **Seznam** (na počítači): ozubené kolečko → Pravidla → Vytvořit nové pravidlo. Podmínky: **Od** obsahuje adresa banky (opsat z jejího e-mailu), **Zpráva** obsahuje `77000`. Akce: **Pošli kopii** na `BANKA_EMAIL`. Druhá podmínka zařídí, že ven odejdou jen platby za rezervace.
+3. **Seznam** (na počítači): ozubené kolečko → Pravidla → Vytvořit nové pravidlo. Podmínky: **Od** obsahuje `ceskasporitelna@csas.cz`, **Zpráva** obsahuje `7700`. Akce: **Pošli kopii** na `BANKA_EMAIL`. Druhá podmínka zařídí, že ven odejdou jen platby za rezervace. Druhé pravidlo pod ním: **Od** obsahuje `ceskasporitelna@csas.cz` a **Předmět** obsahuje `Přišla platba`, akce přesunout do složky Banka.
 4. **Zkouška:** poslat si 1 Kč s variabilním symbolem `77000999`. Administrace do 10 minut ukáže, co web z e-mailu přečetl.
 
 Dokud je v `api/_banka_email.js` `VZOR_OVEREN: false`, web sám nic nepotvrdí ani nezruší, jen napíše majiteli, že záloha nejspíš přišla. Přepnout na `true` až po kontrole na skutečném e-mailu ze spořitelny.
 
-Za zaplacenou se bere jen zpráva z domény `csas.cz` s platným ověřením odesílatele (DKIM nebo DMARC, počítá ho Resend) a s jednou jasnou částkou a symbolem. Protože se e-mail může ztratit, dostane majitel v poslední den lhůty upozornění a rezervace se zruší nejdřív další den.
+Za zaplacenou se bere jen zpráva z domény `csas.cz` s platným ověřením odesílatele (DKIM nebo DMARC, počítá ho Resend), která je o platbě na účet z `BANKA_UCET` a má jasnou částku a symbol. Čte se podle popisků v části Informace o transakci; zpráva pro příjemce se bere jako nedůvěryhodná, píše ji plátce. Protože se e-mail může ztratit, dostane majitel v poslední den lhůty upozornění a rezervace se zruší nejdřív další den.
 
 Testy: `npm install` a `node --test test/platby.test.js`. Nic neposílají ani se nepřipojují k databázi.
 
