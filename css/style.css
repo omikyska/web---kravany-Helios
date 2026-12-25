@@ -868,5 +868,7 @@ details.add-trip form { padding-bottom: 22px; display: grid; gap: 14px; }
 .pl-prevod dl { margin: 0; }
 .pl-prevod dt { font-size: .82rem; color: var(--muted); }
 .pl-prevod dd { margin: 0 0 10px; font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+.pl-okamzite { background: #fff3dc; border: 2px solid #e8a33d; border-radius: 12px; padding: 16px 18px; margin: 0 0 22px; }
+.pl-okamzite strong { display: block; font-size: 1.15rem; color: #8a4b00; margin-bottom: 4px; }
 .pl-pozn { font-size: .88rem; color: var(--muted); margin: 22px 0 0; }
 @media (max-width: 520px) { .pl { padding: 24px 18px; } .pl-prevod { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
