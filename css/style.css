@@ -840,3 +840,33 @@ details.add-trip form { padding-bottom: 22px; display: grid; gap: 14px; }
 .b-detail summary::-webkit-details-marker { display: none; }
 .b-detail summary span::after { content: " ▾"; font-size: .8em; }
 .b-detail[open] summary span::after { content: " ▴"; }
+
+/* ---------- čeká na zálohu ---------- */
+.cal-day.waiting { background: #fdf0d2; color: #94712a; }
+.cal-legend .l-waiting::before { background: #f3d489; }
+.tl td.waiting { background: #f3d489; }
+.cal-note { margin: 10px 0 0; font-size: .82rem; line-height: 1.5; color: var(--muted); }
+.b-fl-ceka { color: #8a6414; }
+.b-fl-ceka small { display: block; font-weight: 400; }
+.b-prehled { min-width: 0; margin: 14px 0; border-top: 1px solid var(--blue-100); padding-top: 14px; }
+.b-prehled summary { cursor: pointer; font-weight: 600; color: var(--blue-600); }
+.b-prehled .timeline { margin-top: 14px; padding: 0; box-shadow: none; background: none; }
+
+/* ---------- platba zálohy (platba.html) ---------- */
+.pl { max-width: 560px; margin: 0 auto; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; }
+.pl h1 { font-size: 1.7rem; margin: 0 0 6px; }
+.pl-kdy { color: var(--muted); margin: 0 0 22px; }
+.pl-castka { background: var(--blue-50); border-radius: 12px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+.pl-castka strong { font-family: "Playfair Display", Georgia, serif; font-size: 1.8rem; color: var(--brown-700); white-space: nowrap; }
+.pl-castka span { text-align: right; font-size: .92rem; color: var(--muted); }
+.pl-castka b { display: block; color: var(--ink); }
+.pl .btn { width: 100%; text-align: center; justify-content: center; }
+.pl-nebo { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .88rem; margin: 22px 0; }
+.pl-nebo::before, .pl-nebo::after { content: ""; flex: 1; height: 1px; background: var(--blue-100); }
+.pl-prevod { display: grid; grid-template-columns: 170px 1fr; gap: 22px; align-items: center; }
+.pl-prevod img { width: 170px; height: 170px; border-radius: 10px; border: 1px solid var(--blue-100); }
+.pl-prevod dl { margin: 0; }
+.pl-prevod dt { font-size: .82rem; color: var(--muted); }
+.pl-prevod dd { margin: 0 0 10px; font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+.pl-pozn { font-size: .88rem; color: var(--muted); margin: 22px 0 0; }
+@media (max-width: 520px) { .pl { padding: 24px 18px; } .pl-prevod { grid-template-columns: 1fr; justify-items: center; text-align: center; } }

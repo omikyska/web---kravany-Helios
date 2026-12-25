@@ -300,3 +300,13 @@ main.adm-wrap { padding: 28px 0 80px; }
   .g-rozbal-btn { justify-self: start; margin-top: 8px; }
   .g-rozbal-in { padding: 0 14px 14px; }
 }
+
+/* čeká na zálohu */
+.adm-rez--ceka_zaloha { border-left-color: #d9a520; }
+.adm-badge--ceka_zaloha { background: #fdf0d2; color: #7a5a10; }
+.kal-b--ceka_zaloha { background: #a67c10; }
+.kal-radek--ceka_zaloha { border-left-color: #d9a520; }
+.adm-msg--info { background: #fdf6e3; color: #6b5316; }
+/* zákazníci */
+.pr-tab.zak-tab th:not(:last-child), .pr-tab.zak-tab td:not(:last-child) { text-align: left; }
+.zak-tab td { vertical-align: top; }

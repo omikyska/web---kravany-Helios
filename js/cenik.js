@@ -24,7 +24,7 @@
     kratka: 800,          // jednorázově při zápůjčce kratší než 3 dny
     slevaMimoPrazdniny: 0.1, // od 6 dní, když termín nezasahuje do prázdnin
     vecerniPrevzeti: true,   // převzetí po 18:00 = první den se neúčtuje (false = volba se nezobrazí)
-    kauce: "10 000–15 000 Kč"
+    kauce: "10 000 Kč"
   };
 
   function parse(s) { var p = String(s).split("-"); return new Date(+p[0], p[1] - 1, +p[2]); }
@@ -71,9 +71,11 @@
     if (km) radky.push({ text: "Přistavení karavanu, " + km + " km × " + kc(CENIK.zaKm), castka: km * CENIK.zaKm, typ: "doprava" });
 
     var celkem = radky.reduce(function (s, r) { return s + r.castka; }, 0);
-    var zaloha = Math.min(5000, Math.max(2000, Math.round(celkem * 0.2 / 100) * 100));
-    return { karavan: k.nazev, dni: celkemDni, placene: placene, radky: radky, celkem: celkem, zaloha: zaloha, kc: kc };
+    return { karavan: k.nazev, dni: celkemDni, placene: placene, radky: radky, celkem: celkem, zaloha: zaloha(celkem), kc: kc };
   }
+
+  // Záloha: do 10 000 Kč 3 000 Kč, nad 10 000 Kč 4 000 Kč (nikdy víc než celá cena).
+  function zaloha(celkem) { return celkem > 0 ? Math.min(celkem, celkem > 10000 ? 4000 : 3000) : 0; }
 
   function isoDen(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 
@@ -93,7 +95,7 @@
     return out;
   }
 
-  var api = { CENIK: CENIK, spocitej: spocitej, kc: kc, dny: dny, parse: parse, dniMezi: dniMezi, volneVybaveni: volneVybaveni };
+  var api = { CENIK: CENIK, spocitej: spocitej, zaloha: zaloha, kc: kc, dny: dny, parse: parse, dniMezi: dniMezi, volneVybaveni: volneVybaveni };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.HeliosCenik = api;
 })(this);

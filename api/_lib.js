@@ -12,6 +12,7 @@
 //   RECENZE_PO_DNECH           kolik dní po vrácení poslat prosbu o recenzi (výchozí 3)
 //   SUPABASE_ANON_KEY          veřejný klíč „anon“ (Supabase → Project Settings → API), používá ho přihlášení do administrace
 //   ADMIN_EMAILY               e-maily, které smí do administrace, oddělené čárkou (např. "majitel@seznam.cz, pomocnik@gmail.com")
+// Platby záloh (BANKA_UCET, FIO_TOKEN, COMGATE_…) jsou popsané v api/_platby.js.
 
 const cenik = require("../js/cenik.js");
 
@@ -43,7 +44,7 @@ async function db(cesta, { method = "GET", body, prefer } = {}) {
   return { ok: r.ok, status: r.status, data };
 }
 
-async function posliMail({ to, subject, html, replyTo }) {
+async function posliMail({ to, subject, html, replyTo, prilohy }) {
   if (!env("RESEND_API_KEY")) { console.log("E-mail neodeslán (chybí RESEND_API_KEY):", subject, to); return false; }
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -53,7 +54,8 @@ async function posliMail({ to, subject, html, replyTo }) {
       to: [to],
       subject,
       html,
-      reply_to: replyTo || MAJITEL()
+      reply_to: replyTo || MAJITEL(),
+      attachments: prilohy
     })
   });
   if (!r.ok) console.error("Resend chyba", r.status, await r.text());
@@ -71,6 +73,9 @@ function datum(iso) {
   const dny = ["neděle", "pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota"];
   return dny[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] + " " + d + ". " + m + ". " + y;
 }
+
+// jen datum bez dne v týdnu: „28. 12. 2026“
+const den = (iso) => { const [y, m, d] = iso.split("-").map(Number); return d + ". " + m + ". " + y; };
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -107,12 +112,18 @@ const sablony = {
   // hned po odeslání rezervace – zákazníkovi
   prijato(r, v) {
     return {
-      subject: `Rezervaci jsme přijali (čeká na potvrzení): ${v.karavan}, ${datum(r.datum_od)}`,
-      html: obal("Rezervaci jsme přijali, zatím není potvrzená", `
+      subject: `Počítáme s vámi: ${v.karavan}, ${datum(r.datum_od)}`,
+      html: obal("Děkujeme, počítáme s vámi", `
         <p>Dobrý den, ${esc(r.jmeno)},</p>
-        <p>děkujeme za rezervaci. <strong>Zatím není potvrzená</strong>, potvrdíme ji co nejdříve. Karavan <strong>${esc(v.karavan)}</strong> vám držíme od <strong>${datum(r.datum_od)}</strong> do <strong>${datum(r.datum_do)}</strong>.</p>
+        <p>vaši rezervaci jsme přijali: <strong>${esc(v.karavan)}</strong>, ${datum(r.datum_od)} až ${datum(r.datum_do)}.</p>
         ${tabulkaCeny(v)}
-        <p><strong>Co bude dál:</strong> do 24 hodin se vám ozveme a pošleme údaje k platbě zálohy (${cenik.kc(v.zaloha)}). Po zaplacení zálohy rezervaci potvrdíme a přijde vám e-mail „Rezervace potvrzena“. Do té doby je rezervace předběžná, termín vám držíme 14 dní.</p>
+        <p><strong>Co bude dál:</strong></p>
+        <ol style="padding-left:20px">
+          <li>Rezervaci zkontrolujeme a do 24 hodin potvrdíme e-mailem. Od té chvíle vám termín držíme.</li>
+          <li>V něm najdete údaje k platbě zálohy ${cenik.kc(v.zaloha)}. Zaplatit ji bude potřeba do 3 dnů.</li>
+          <li>Jakmile záloha přijde, termín je závazně váš.</li>
+        </ol>
+        <p>Zatím prosím nic neplaťte.</p>
         <p>Pokud se vám něco změnilo, stačí odpovědět na tento e-mail nebo zavolat.</p>`)
     };
   },
@@ -125,7 +136,7 @@ const sablony = {
         <p>${esc(r.jmeno)}<br><a href="tel:${esc(r.telefon)}">${esc(r.telefon)}</a><br><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></p>
         ${r.poznamka ? `<p><em>Poznámka:</em> ${esc(r.poznamka)}</p>` : ""}
         ${tabulkaCeny(v)}
-        <p style="font-size:13px;color:#6b7c8a">Termín je v kalendáři na webu zablokovaný. Po zaplacení zálohy rezervaci potvrďte v <a href="${WEB()}/admin.html">administraci webu</a>. Jen potvrzeným rezervacím chodí připomínka před převzetím a e-mail po návratu. Zrušením rezervace se termín uvolní.</p>`, true)
+        <p style="font-size:13px;color:#6b7c8a">Na webu je termín zatím volný. Když rezervaci potvrdíte v <a href="${WEB()}/admin.html">administraci</a>, zákazníkovi odejdou údaje k záloze a termín se zablokuje.</p>`, true)
     };
   },
   // po zrušení rezervace v administraci (když správce zaškrtne poslání e-mailu)
@@ -141,14 +152,55 @@ const sablony = {
         <p>Budeme rádi, když si u nás vyberete jiný termín: <a href="${WEB()}/obsazenost.html" style="color:#8b5e34">volné termíny a cena</a>.</p>`)
     };
   },
-  // po potvrzení v administraci (zaplacená záloha)
+  // po potvrzení v administraci: údaje k zaplacení zálohy (p = platební údaje z _platby.js, obrazek = je přiložený QR kód)
+  zaloha(r, p, obrazek) {
+    const k = cenik.CENIK.karavany[r.karavan];
+    const radek = (a, b) => `<tr><td style="padding:5px 16px 5px 0;color:#6b7c8a">${a}</td><td style="padding:5px 0"><strong>${b}</strong></td></tr>`;
+    return {
+      subject: `Rezervace potvrzena, zaplaťte prosím zálohu do ${den(p.lhuta)}`,
+      html: obal("Termín vám držíme, zbývá záloha", `
+        <p>Dobrý den, ${esc(r.jmeno)},</p>
+        <p>rezervaci jsme potvrdili: <strong>${esc(k ? k.nazev : r.karavan)}</strong>, ${datum(r.datum_od)} až ${datum(r.datum_do)}${r.cena ? `, cena celkem ${cenik.kc(r.cena)}` : ""}.</p>
+        <p style="background:#f3f9fd;border-radius:12px;padding:16px 18px;margin:18px 0">Záloha <strong style="font-size:20px;color:#8b5e34">${cenik.kc(p.castka)}</strong><br>zaplaťte prosím do <strong>${den(p.lhuta)}</strong></p>
+        ${p.ucet ? `<p><strong>Převodem</strong></p>
+        ${obrazek ? '<p style="text-align:center"><img src="cid:qr-platba" width="200" height="200" alt="QR platba" style="width:200px;height:200px"><br><span style="font-size:13px;color:#6b7c8a">Naskenujte v bankovní aplikaci</span></p>' : ""}
+        <table style="border-collapse:collapse;font-size:15px">${radek("Číslo účtu", p.ucet.cislo)}${radek("Částka", cenik.kc(p.castka))}${radek("Variabilní symbol", p.vs)}</table>` : ""}
+        <p style="text-align:center;margin:26px 0"><a href="${p.odkaz}" style="background:#8b5e34;color:#fff;text-decoration:none;font-weight:bold;padding:13px 26px;border-radius:999px;display:inline-block">${p.karta ? "Zaplatit kartou online" : "Zobrazit platbu na webu"}</a></p>
+        <p>Jakmile platba dorazí, pošleme vám potvrzení a termín je závazně váš. Když záloha do ${den(p.lhuta)} nepřijde, rezervace se zruší a termín uvolníme dalším zájemcům.</p>
+        <p style="font-size:13px;color:#6b7c8a">Záloha je součástí ceny pronájmu. Při předání karavanu se skládá vratná kauce ${cenik.CENIK.kauce}.</p>`)
+    };
+  },
+  // záloha nepřišla do lhůty, rezervace se sama zrušila
+  nezaplaceno(r) {
+    const k = cenik.CENIK.karavany[r.karavan];
+    return {
+      subject: `Rezervace zrušena, záloha nepřišla: ${k ? k.nazev : r.karavan}, ${datum(r.datum_od)}`,
+      html: obal("Rezervace se zrušila", `
+        <p>Dobrý den, ${esc(r.jmeno)},</p>
+        <p>záloha za karavan <strong>${esc(k ? k.nazev : r.karavan)}</strong> na termín ${datum(r.datum_od)} až ${datum(r.datum_do)} k nám do ${den(r.splatnost)} nedorazila, proto jsme rezervaci zrušili a termín uvolnili.</p>
+        <p><strong>Už jste platili, nebo máte o termín pořád zájem?</strong> Odpovězte na tento e-mail nebo zavolejte na ${TELEFON}, domluvíme se.</p>`)
+    };
+  },
+  // krátká zpráva majiteli o platbách
+  zpravaMajiteli(nadpis, text, r) {
+    const k = cenik.CENIK.karavany[r.karavan];
+    return {
+      subject: `${nadpis}: ${r.jmeno}, ${r.datum_od}`,
+      html: obal(nadpis, `
+        <p>${esc(text)}</p>
+        <p><strong>${esc(k ? k.nazev : r.karavan)}</strong><br>${datum(r.datum_od)} až ${datum(r.datum_do)}</p>
+        <p>${esc(r.jmeno)}<br><a href="tel:${esc(r.telefon)}">${esc(r.telefon)}</a>${r.email ? `<br><a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ""}</p>
+        <p><a href="${WEB()}/admin.html">Otevřít administraci</a></p>`, true)
+    };
+  },
+  // po zaplacení zálohy
   potvrzeno(r) {
     const k = cenik.CENIK.karavany[r.karavan];
     return {
-      subject: `Rezervace potvrzena: ${k ? k.nazev : r.karavan}, ${datum(r.datum_od)}`,
-      html: obal("Rezervace je potvrzená", `
+      subject: `Záloha přijata, termín je váš: ${k ? k.nazev : r.karavan}, ${datum(r.datum_od)}`,
+      html: obal("Záloha přišla, termín je váš", `
         <p>Dobrý den, ${esc(r.jmeno)},</p>
-        <p>děkujeme, zálohu jsme přijali a rezervace je <strong>závazně potvrzená</strong>.</p>
+        <p>děkujeme, zálohu${r.zaloha ? ` ${cenik.kc(r.zaloha)}` : ""} jsme přijali a rezervace <strong>závazně platí</strong>.</p>
         <p><strong>${esc(k ? k.nazev : r.karavan)}</strong><br>převzetí ${datum(r.datum_od)}, vrácení ${datum(r.datum_do)}${r.cena ? `<br>cena celkem ${cenik.kc(r.cena)}` : ""}</p>
         <p>Dva dny před převzetím vám pošleme připomínku s tím, co si vzít s sebou. Kdyby se cokoliv změnilo, stačí odpovědět na tento e-mail nebo zavolat.</p>`)
     };
@@ -163,7 +215,7 @@ const sablony = {
         <ul style="padding-left:20px">
           <li><strong>Kde:</strong> ${r.pristaveni_km ? "karavan vám přivezeme na domluvené místo" : mistoPredani(r.karavan)}, v čase, na kterém jsme se domluvili. Kdyby se něco změnilo, zavolejte.</li>
           <li><strong>Na předání si vyhraďte asi 40 minut.</strong> Ukážeme vám obsluhu karavanu a podepíšeme smlouvu.</li>
-          <li><strong>S sebou:</strong> občanský a řidičský průkaz a vratnou kauci (10 000 nebo 15 000 Kč podle karavanu).</li>
+          <li><strong>S sebou:</strong> občanský a řidičský průkaz a vratnou kauci ${cenik.CENIK.kauce}.</li>
           <li><strong>Auto:</strong> aby lednička a světla fungovaly i za jízdy, musí mít funkční 13pólovou zásuvku.</li>
           <li><strong>Do karavanu si vezměte</strong> jen jídlo, oblečení a vlastní peřiny nebo spacáky. Nádobí, prostěradla i kabel na elektřinu v něm najdete.</li>
         </ul>
@@ -185,10 +237,10 @@ const sablony = {
   }
 };
 
-// Příslušenství: kolik kusů je v termínu volných (počítají se jen potvrzené rezervace).
+// Příslušenství: kolik kusů je v termínu volných (počítají se rezervace potvrzené majitelem, i ty, co čekají na zálohu).
 // bezId = rezervace, která se právě upravuje/potvrzuje (sama sebe nepočítá).
 async function volneVybaveni(od, doo, bezId) {
-  let q = "rezervace?select=id,datum_od,datum_do,prislusenstvi&stav=eq.potvrzeno&datum_od=lt." + doo + "&datum_do=gt." + od;
+  let q = "rezervace?select=id,datum_od,datum_do,prislusenstvi&stav=in.(ceka_zaloha,potvrzeno)&datum_od=lt." + doo + "&datum_do=gt." + od;
   if (bezId) q += "&id=neq." + parseInt(bezId, 10);
   const x = await db(q);
   if (!x.ok) return null;
@@ -216,4 +268,4 @@ async function overAdmina(req) {
   return u && u.email && povoleni.includes(u.email.toLowerCase()) ? u : null;
 }
 
-module.exports = { cenik, nastaveno, db, posliMail, dnes, datum, sablony, MAJITEL, env, esc, WEB, overAdmina, volneVybaveni, chybiVybaveni };
+module.exports = { cenik, nastaveno, db, posliMail, dnes, datum, den, sablony, MAJITEL, env, esc, WEB, overAdmina, volneVybaveni, chybiVybaveni };

@@ -44,10 +44,9 @@
       <li><a href="karavany.html" data-page="karavany">Naše karavany</a></li>
       <li><a href="prislusenstvi.html" data-page="prislusenstvi">Příslušenství</a></li>
       <li><a href="cenik.html" data-page="cenik">Ceník</a></li>
-      <li><a href="obsazenost.html" data-page="obsazenost">Obsazenost</a></li>
       <li><a href="tipy.html" data-page="tipy">Kam vyrazit</a></li>
       <li><a href="kontakt.html" data-page="kontakt">Kontakt</a></li>
-      <li><a href="obsazenost.html#rezervace" class="menu-cta">Volný termín a cena</a></li>
+      <li><a href="obsazenost.html" data-page="obsazenost" class="menu-cta">Volný termín a cena</a></li>
     </ul>
   </nav>
 </header>
@@ -55,9 +54,9 @@
 <main>
   <section class="hero page-hero page-hero--short" style="background-image:url('https://images.unsplash.com/photo-1627664819818-e147d6221422?auto=format&fit=crop&w=2000&q=80')">
     <div class="container">
-      <span class="hero-badge">Obsazenost a rezervace</span>
+      <span class="hero-badge">Rezervace online</span>
       <h1>Volný termín a cena</h1>
-      <p>Zadejte, kdy chcete jet. Ukážeme vám volné karavany, spočítáme cenu a termín vám rovnou podržíme.</p>
+      <p>Zadejte, kdy chcete jet. Ukážeme vám volné karavany, spočítáme cenu a rezervaci odešlete rovnou z webu.</p>
       <div class="btn-row">
         <a href="#rezervace" class="btn btn-brown">Začít rezervaci</a>
         <a href="tel:+420602432232" class="btn btn-outline">Raději zavolám: 602 432 232</a>
@@ -101,6 +100,10 @@
               </div>
             </div>
             <div id="calendar" class="calendar"></div>
+            <details class="b-prehled" id="prehled">
+              <summary>Kdy je který karavan volný</summary>
+              <div class="timeline" id="timeline"></div>
+            </details>
             <label class="b-check" id="b-vecer-wrap"><input type="checkbox" id="b-vecer"> <span>Karavan převezmu až po 18:00<small>První den vám pak neúčtujeme.</small></span></label>
           </fieldset>
 
@@ -150,7 +153,7 @@
             </div>
             <p class="b-alert" id="s-alert" hidden></p>
             <button class="btn btn-brown b-submit" type="submit" id="s-submit">Rezervovat termín</button>
-            <p class="form-hint">Odesláním vznikne předběžná rezervace: termín vám hned podržíme, do 24 hodin se ozveme kvůli záloze a po jejím zaplacení rezervaci potvrdíme e-mailem. Raději voláte? <a href="tel:+420602432232">602 432 232</a>. Odesláním souhlasíte se <a href="kontakt.html#gdpr">zpracováním osobních údajů</a>.</p>
+            <p class="form-hint">Teď nic neplatíte. Do 24 hodin rezervaci potvrdíme e-mailem a pošleme údaje k záloze, splatné do 3 dnů. Raději voláte? <a href="tel:+420602432232">602 432 232</a>. Odesláním souhlasíte se <a href="kontakt.html#gdpr">zpracováním osobních údajů</a>.</p>
           </div>
           <div class="b-sum-done" id="b-sum-done" hidden></div>
         </aside>
@@ -162,16 +165,6 @@
     </div>
   </section>
 
-  <section class="section" id="prehled">
-    <div class="container">
-      <div class="center reveal">
-        <span class="eyebrow">Přehled</span>
-        <h2>Obsazenost karavanů</h2>
-        <p class="lead">Kdy je který karavan volný. Kliknutím na volný den ho rovnou nastavíte jako den převzetí.</p>
-      </div>
-      <div class="timeline reveal" id="timeline"></div>
-    </div>
-  </section>
 </main>
 
 <footer class="site-footer">
@@ -188,7 +181,7 @@
           <li><a href="karavany.html">Naše karavany</a></li>
           <li><a href="prislusenstvi.html">Příslušenství</a></li>
           <li><a href="cenik.html">Ceník a co je v ceně</a></li>
-          <li><a href="obsazenost.html">Obsazenost a rezervace</a></li>
+          <li><a href="obsazenost.html">Volný termín a cena</a></li>
           <li><a href="tipy.html">Kam vyrazit</a></li>
         </ul>
       </div>

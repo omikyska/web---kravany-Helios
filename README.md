@@ -9,6 +9,7 @@ Nasazuje se automaticky na Vercel při každém pushi na větev `main`.
 - `prislusenstvi.html` – příslušenství k zapůjčení
 - `cenik.html` – ceník, co je v ceně, podmínky
 - `obsazenost.html` – **rezervace**: termín → volné karavany → výběr → cena → odeslání, a přehled obsazenosti všech karavanů. Umí parametry `?od=RRRR-MM-DD&do=RRRR-MM-DD&karavan=knaus`
+- `platba.html` – platba zálohy; odkaz s tajným kódem dostane zákazník v e-mailu (stránka není v menu ani ve vyhledávačích)
 - `kontakt.html` – kontakt, mapa, GDPR
 - `tipy.html` – Kam vyrazit (motto majitele s fotkou z cest nahoře, galerie „Takhle jezdíme my“ s fotkami majitele ze starého webu v `images/tipy/z-cest-*.jpg`): vyzkoušené kempy, zimní karavaning, odkazy na stellplatzy
 - `css/style.css`, `js/main.js` – společný vzhled a interaktivita
@@ -26,14 +27,16 @@ Fotky karavanů jsou vlastní (převzaté ze starého webu karavanyhelios.cz a u
 
 ## Rezervace, sdílený kalendář a automatické e-maily
 
-- `api/obsazenost.js` – obsazené dny pro kalendář (bez osobních údajů)
-- `api/rezervace.js` – uloží rezervaci, pošle potvrzení zákazníkovi a upozornění majiteli
+- `api/obsazenost.js` – obsazené dny a dny čekající na zálohu pro kalendář (bez osobních údajů)
+- `api/rezervace.js` – uloží rezervaci, pošle zákazníkovi „počítáme s vámi“ a upozornění majiteli
+- `api/platba.js`, `api/kontrola.js`, `api/_platby.js` – zálohy: platební údaje, QR kód, karta, párování plateb, rušení nezaplacených (viz **Platby**)
 - `api/cron-emaily.js` – každý den ráno (viz `vercel.json`) pošle připomínku 2 dny před převzetím a den po vrácení prosbu o recenzi
 - tabulka `rezervace` v `supabase/schema.sql`; databáze sama nedovolí dvě rezervace stejného karavanu přes sebe
 
 Stavy rezervace (mění se v administraci, viz níže):
-- `poptavka` – nová rezervace z webu, termín je v kalendáři zablokovaný
-- `potvrzeno` – zaplacená záloha; jen těmto rezervacím chodí připomínka a e-mail po pobytu
+- `poptavka` – nová rezervace z webu. V kalendáři **není vidět** a termín neblokuje, vidí ji jen administrace
+- `ceka_zaloha` – majitel ji potvrdil, zákazníkovi odešly údaje k záloze. Termín je zablokovaný a v kalendáři má označení „čeká na zálohu“
+- `potvrzeno` – záloha je zaplacená; jen těmto rezervacím chodí připomínka a e-mail po pobytu
 - `blokace` – termín zablokovaný bez zákazníka (servis, vlastní dovolená)
 - `zruseno` – termín se uvolní
 
@@ -55,6 +58,24 @@ Nastavení (jednorázově):
 
 Dokud není nastaveno, kalkulačka funguje a rezervace se odešle e-mailem (otevře se poštovní program).
 
+## Platby
+
+Záloha je 3 000 Kč, u pronájmu nad 10 000 Kč 4 000 Kč (nikdy víc než celá cena). Mění se v `js/cenik.js` ve funkci `zaloha`. Na zaplacení jsou 3 dny od potvrzení, nejpozději den před převzetím.
+
+Každá rezervace má vlastní variabilní symbol (77000000 + číslo rezervace). Podle něj a částky web pozná, kdo zaplatil:
+- **Převod na účet:** web čte příchozí platby z Fio banky přes její API. U jiné banky se převod označí ručně v administraci tlačítkem **Záloha zaplacena**.
+- **Karta:** brána Comgate pošle webu zprávu a ten si zaplacení u brány ještě ověří.
+
+Kontrola běží každých 10 minut (úloha `kontrola-plateb` v databázi volá `/api/kontrola`). Nezaplacená rezervace se zruší **ráno po termínu splatnosti** (od 10 hodin), aby stihly dorazit platby odeslané poslední večer. Web nikdy neruší, když platby nejde ověřit (nenastavená nebo nedostupná banka či brána), když dorazila jen část peněz nebo když už je den převzetí. Majiteli místo toho přijde e-mail.
+
+Nastavení ve Vercelu (Settings → Environment Variables, prostředí Production, potom Redeploy). Stačí účet, nebo Comgate; bez obojího nejde rezervaci potvrdit:
+- `BANKA_UCET` – číslo účtu, např. `123456789/2010`, nebo IBAN. Překlep web pozná podle kontrolních číslic
+- `FIO_TOKEN` – jen pro účet u Fio: internetbanking → Nastavení → API → přidat token s oprávněním **jen sledovat účet**. Token má omezenou platnost, před koncem je potřeba vytvořit nový
+- `COMGATE_ID`, `COMGATE_SECRET` – z portálu Comgate (Integrace → Nastavení obchodů). V propojení obchodu povolit přístup ze všech IP adres a jako adresu pro předání výsledku platby zadat `https://webkravanyhelios.vercel.app/api/platba?comgate=1` (po přepnutí domény `https://www.karavanyhelios.cz/api/platba?comgate=1`)
+- `COMGATE_TEST` – `1` = zkušební platby bez peněz. Pro ostrý provoz smazat
+
+Testy: `npm install` a `node --test test/platby.test.js`. Nic neposílají ani se nepřipojují k databázi.
+
 ## SEO
 
 - Každá stránka má titulek a popisek (`<title>`, `meta description`), kanonickou adresu na `https://www.karavanyhelios.cz/…` a náhled pro sdílení (Open Graph).
@@ -71,7 +92,8 @@ Adresa: `https://www.karavanyhelios.cz/admin.html` (odkaz „Administrace“ je 
 Pustí jen účty, jejichž e-mail je v proměnné `ADMIN_EMAILY`. Ostatním se ukáže jen přihlašovací formulář.
 
 Co v ní jde dělat:
-- **Rezervace** – přehled nadcházejících, čekajících, proběhlých a zrušených; potvrdit (zákazníkovi odejde e-mail s potvrzením), zrušit, upravit, přidat rezervaci z telefonu, zablokovat termín (servis). Vše se hned propíše do kalendáře na webu.
+- **Rezervace** – přehled nadcházejících, čekajících, proběhlých a zrušených; potvrdit (zákazníkovi odejde e-mail s údaji k záloze), označit zálohu jako zaplacenou, zrušit, upravit, přidat rezervaci z telefonu, zablokovat termín (servis). Vše se hned propíše do kalendáře na webu.
+- **Zákazníci** – kdo si půjčil karavan, po kalendářních rocích (rok převzetí, jen rezervace se zaplacenou zálohou). E-maily jde zkopírovat, celou tabulku stáhnout do Excelu (každý rok na vlastním listu).
 - **Akce** – akční nabídky na úvodní stránce: přidat, upravit, skrýt, smazat, nastavit „platí do“.
 - **Články** – napsat článek s fotkami, náhled vedle, uložit jako koncept nebo publikovat. Publikovaný článek je na stránce Kam vyrazit a na vlastní adrese `/clanky/<adresa>`, kterou najde i Google (je i v mapě webu).
 
@@ -80,7 +102,7 @@ Soubory: `admin.html`, `js/admin.js`, `css/admin.css`, `api/admin.js` (server, k
 ### Připojení databáze a administrace (jednorázově)
 
 1. **Supabase** (https://supabase.com, zdarma): New project, region `Central EU (Frankfurt)`, heslo k databázi si uložte.
-2. **Tabulky:** v projektu vlevo **SQL Editor → New query**, vložit celý obsah `supabase/schema.sql` → **Run**. Vytvoří tabulky `rezervace`, `akce`, `clanky` a úložiště fotek `fotky`. Skript jde spustit i znovu (např. po aktualizaci webu), nic nesmaže.
+2. **Tabulky:** v projektu vlevo **SQL Editor → New query**, vložit celý obsah `supabase/schema.sql` → **Run**. Vytvoří tabulky `rezervace`, `platby`, `kontrola`, `akce`, `clanky` a úložiště fotek `fotky`. Skript jde spustit i znovu (např. po aktualizaci webu), nic nesmaže.
 3. **Klíče:** **Project Settings → API** (případně **API Keys**). Odtud budete potřebovat:
    - Project URL (např. `https://abcd1234.supabase.co`)
    - klíč `anon` / `publishable` (veřejný)

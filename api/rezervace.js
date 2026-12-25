@@ -1,5 +1,5 @@
 // POST /api/rezervace – uloží rezervaci a pošle potvrzení zákazníkovi a upozornění majiteli.
-// Termín se v databázi hlídá pravidlem, které nedovolí dvě rezervace stejného karavanu přes sebe.
+// Nová rezervace (stav „poptavka“) termín neblokuje, dokud ji majitel nepotvrdí v administraci.
 const { cenik, nastaveno, db, posliMail, dnes, sablony, MAJITEL, chybiVybaveni } = require("./_lib");
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -33,11 +33,16 @@ module.exports = async (req, res) => {
   if (cenik.dniMezi(cenik.parse(r.datum_od), cenik.parse(r.datum_do)) > 60) return res.status(400).json({ chyba: "Na delší pronájem než 60 dní se nám prosím ozvěte telefonicky." });
   if (!r.jmeno || !r.telefon || !/^\S+@\S+\.\S+$/.test(r.email)) return res.status(400).json({ chyba: "Vyplňte prosím jméno, telefon a platný e-mail." });
 
-  // nejvýš 3 nepotvrzené rezervace na jeden e-mail (ať nikdo nezablokuje celý kalendář)
+  // nejvýš 3 nepotvrzené rezervace na jeden e-mail (ochrana proti zahlcení)
   const otevrene = await db("rezervace?select=id&stav=eq.poptavka&datum_do=gt." + dnes() + "&email=eq." + encodeURIComponent(r.email));
   if (otevrene.ok && otevrene.data.length >= 3) return res.status(400).json({ chyba: "Máte u nás už několik nepotvrzených rezervací. Ozvěte se nám prosím telefonicky." });
 
-  // příslušenství je omezené: co je v termínu už potvrzené u jiných, nejde objednat
+  // termín už drží potvrzená rezervace nebo blokace
+  const drzi = await db("rezervace?select=stav,splatnost&stav=in.(ceka_zaloha,potvrzeno,blokace)&karavan=eq." + r.karavan + "&datum_od=lt." + r.datum_do + "&datum_do=gt." + r.datum_od);
+  if (!drzi.ok) { console.error(drzi.status, drzi.data); return res.status(500).json({ chyba: "Rezervaci se nepodařilo uložit." }); }
+  if (drzi.data.length) return res.status(409).json({ chyba: "Tento termín si mezitím zarezervoval někdo jiný. Vyberte prosím jiný." });
+
+  // příslušenství je omezené: co je v termínu už zamluvené, nejde objednat
   const chybi = await chybiVybaveni(r.prislusenstvi, r.datum_od, r.datum_do);
   if (chybi) return res.status(409).json({ chyba: "V tomto termínu už nemáme volné: " + chybi.join(", ") + ". Odeberte je prosím z rezervace, nebo nám zavolejte." });
 
@@ -48,7 +53,6 @@ module.exports = async (req, res) => {
 
   const ins = await db("rezervace", { method: "POST", body: r, prefer: "return=representation" });
   if (!ins.ok) {
-    if (ins.data && ins.data.code === "23P01") return res.status(409).json({ chyba: "Tento termín si mezitím zarezervoval někdo jiný. Vyberte prosím jiný." });
     console.error("Uložení rezervace selhalo", ins.status, ins.data);
     return res.status(500).json({ chyba: "Rezervaci se nepodařilo uložit." });
   }

@@ -3,9 +3,10 @@
 // POST /api/admin  { akce: "...", ... } s hlavičkou Authorization: Bearer <token z přihlášení>
 // Pustí jen přihlášené účty, jejichž e-mail je v proměnné ADMIN_EMAILY.
 const { cenik, nastaveno, db, posliMail, dnes, sablony, env, overAdmina, volneVybaveni, chybiVybaveni } = require("./_lib");
+const P = require("./_platby");
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const STAVY = ["poptavka", "potvrzeno", "zruseno", "blokace"];
+const STAVY = ["poptavka", "ceka_zaloha", "potvrzeno", "zruseno", "blokace"];
 const txt = (s, max) => String(s == null ? "" : s).trim().slice(0, max);
 const datumNeboNull = (s) => (ISO.test(String(s || "")) ? s : null);
 
@@ -17,11 +18,29 @@ async function rezervaceSeznam(b) {
   let q = "rezervace?select=*&order=datum_od.asc";
   if (f === "aktualni") q += "&datum_do=gte." + dnes() + "&stav=neq.zruseno";
   else if (f === "nove") q += "&stav=eq.poptavka&datum_do=gte." + dnes();
+  else if (f === "zalohy") q += "&stav=eq.ceka_zaloha";
   else if (f === "probehle") q = "rezervace?select=*&order=datum_od.desc&datum_do=lt." + dnes() + "&stav=neq.zruseno&limit=200";
   else if (f === "obdobi" && ISO.test(b.od || "") && ISO.test(b.az || "")) q = "rezervace?select=*&order=datum_od.asc&stav=neq.zruseno&datum_od=lte." + b.az + "&datum_do=gt." + b.od + "&limit=1000";
   else if (f === "zrusene") q = "rezervace?select=*&order=datum_od.desc&stav=eq.zruseno&limit=200";
   else q = "rezervace?select=*&order=datum_od.desc&limit=500";
-  return db(q);
+  const x = await db(q);
+  return x.ok ? oznacKolize(x) : x;
+}
+
+// Nepotvrzené rezervace neblokují termín, takže se můžou překrývat.
+// kolize = termín už drží jiná rezervace, soubeh = o stejný termín má zájem i někdo další.
+async function oznacKolize(x) {
+  const cekaji = x.data.filter((r) => r.stav === "poptavka");
+  if (!cekaji.length) return x;
+  const od = cekaji.map((r) => r.datum_od).sort()[0], doo = cekaji.map((r) => r.datum_do).sort().pop();
+  const y = await db("rezervace?select=id,karavan,datum_od,datum_do,stav&stav=neq.zruseno&datum_od=lt." + doo + "&datum_do=gt." + od);
+  if (!y.ok) return x;
+  cekaji.forEach((r) => {
+    const jine = y.data.filter((o) => o.id !== r.id && o.karavan === r.karavan && o.datum_od < r.datum_do && o.datum_do > r.datum_od);
+    r.kolize = jine.some((o) => o.stav !== "poptavka");
+    r.soubeh = jine.filter((o) => o.stav === "poptavka").length;
+  });
+  return x;
 }
 
 function rezervaceZTela(b) {
@@ -46,55 +65,103 @@ function rezervaceZTela(b) {
   // cena: zadaná ručně, jinak spočítaná podle ceníku
   const v = cenik.spocitej({ karavan: r.karavan, od: r.datum_od, do: r.datum_do, prislusenstvi: r.prislusenstvi, km: r.pristaveni_km, vecer: r.vecerni_prevzeti });
   r.cena = b.cena === "" || b.cena == null ? (r.stav === "blokace" ? null : v.celkem) : Math.max(0, Math.round(+b.cena || 0));
-  r.zaloha = r.cena ? v.zaloha : null;
+  r.zaloha = r.cena ? cenik.zaloha(r.cena) : null;
   return { r };
 }
 
-async function rezervaceUloz(b) {
+const NEJDE_PLATIT = "Zatím není nastavený účet ani platební brána, takže zákazníkovi není kam zálohu poslat. Doplňte ve Vercelu BANKA_UCET (postup je v README, část Platby). Když už záloha přišla jinak, použijte „Záloha zaplacena“.";
+const OBSAZENO = "V tomto termínu už karavan drží jiná rezervace nebo blokace.";
+
+async function rezervaceUloz(b, web) {
   const { r, chyba: ch } = rezervaceZTela(b);
   if (ch) return { status: 400, data: { chyba: ch } };
-  const idR = parseInt(b.id, 10);
-  if (r.stav === "potvrzeno") {
-    const chybi = await chybiVybaveni(r.prislusenstvi, r.datum_od, r.datum_do, idR);
+  const id = parseInt(b.id, 10);
+  let pred = null;
+  if (id) { const p = await db("rezervace?select=stav&id=eq." + id); pred = p.ok && p.data[0] ? p.data[0].stav : null; }
+  // nově potvrzená rezervace: uložit lhůtu a poslat zákazníkovi údaje k záloze
+  const poslat = r.stav === "ceka_zaloha" && pred !== "ceka_zaloha";
+  if (poslat) {
+    if (!P.lzePlatit()) return { status: 409, data: { chyba: NEJDE_PLATIT } };
+    if (!r.cena) return { status: 400, data: { chyba: "Vyplňte cenu, podle ní se počítá záloha." } };
+    Object.assign(r, P.poleZalohy(r));
+  }
+  if (pred === "potvrzeno") delete r.zaloha; // už zaplacená záloha se úpravou nemění
+  if (r.stav === "potvrzeno" && pred !== "potvrzeno") Object.assign(r, { zaplaceno_v: new Date().toISOString(), zaplaceno_jak: "rucne" });
+  if (r.stav === "potvrzeno" || r.stav === "ceka_zaloha") {
+    const chybi = await chybiVybaveni(r.prislusenstvi, r.datum_od, r.datum_do, id);
     if (chybi) return { status: 409, data: { chyba: "Příslušenství už je v tomto termínu rozpůjčené: " + chybi.join(", ") + ". Odeberte ho z rezervace, nebo nechte rezervaci nepotvrzenou." } };
   }
-  const id = parseInt(b.id, 10);
   const x = id
     ? await db("rezervace?id=eq." + id, { method: "PATCH", body: r, prefer: "return=representation" })
     : await db("rezervace", { method: "POST", body: r, prefer: "return=representation" });
   if (!x.ok) {
-    if (x.data && x.data.code === "23P01") return { status: 409, data: { chyba: "V tomto termínu je karavan už obsazený jinou rezervací." } };
+    if (x.data && x.data.code === "23P01") return { status: 409, data: { chyba: OBSAZENO } };
     console.error("rezervace", x.status, x.data);
     return { status: 500, data: { chyba: "Uložení se nepovedlo." } };
   }
-  return { status: 200, data: { ok: true, rezervace: x.data && x.data[0] } };
+  const ulozena = x.data && x.data[0];
+  if (pred === "ceka_zaloha" && r.stav !== "ceka_zaloha") await P.zrusKarty(id).catch((e) => console.error(e.message));
+  const mail = poslat && ulozena ? await P.posliZalohu(ulozena, web) : false;
+  return { status: 200, data: { ok: true, rezervace: ulozena, poslano: poslat, mail } };
 }
 
-async function rezervaceStav(b) {
+async function rezervaceStav(b, web) {
   const id = parseInt(b.id, 10);
   if (!id || !STAVY.includes(b.stav)) return { status: 400, data: { chyba: "Chybí rezervace nebo stav." } };
-  if (b.stav === "potvrzeno") {
-    const p = await db("rezervace?select=datum_od,datum_do,prislusenstvi&id=eq." + id);
+  let zmena = { stav: b.stav };
+  if (b.stav === "poptavka") zmena.zruseno_proc = null;
+  if (b.stav === "potvrzeno" || b.stav === "ceka_zaloha") {
+    const p = await db("rezervace?select=*&id=eq." + id);
     const rr = p.ok && p.data[0];
-    const chybi = rr && await chybiVybaveni(rr.prislusenstvi, rr.datum_od, rr.datum_do, id);
+    if (!rr) return { status: 404, data: { chyba: "Rezervace nebyla nalezena." } };
+    if (b.stav === "ceka_zaloha") {
+      if (rr.stav === "ceka_zaloha" || rr.stav === "potvrzeno") return { status: 409, data: { chyba: "Rezervace už je potvrzená. Načtěte stránku znovu." } };
+      if (!P.lzePlatit()) return { status: 409, data: { chyba: NEJDE_PLATIT } };
+      if (!rr.cena) return { status: 400, data: { chyba: "Rezervace nemá cenu. Otevřete ji přes „Upravit“ a doplňte ji." } };
+      zmena = P.poleZalohy(rr);
+    }
+    const chybi = await chybiVybaveni(rr.prislusenstvi, rr.datum_od, rr.datum_do, id);
     if (chybi) return { status: 409, data: { chyba: "Nejde potvrdit: v tomto termínu už je rozpůjčené " + chybi.join(", ") + " (všechny kusy mají potvrzené jiné rezervace). Otevřete rezervaci přes „Upravit“ a příslušenství odeberte, nebo se domluvte se zákazníkem." } };
   }
-  const x = await db("rezervace?id=eq." + id, { method: "PATCH", body: { stav: b.stav }, prefer: "return=representation" });
+  if (b.stav === "potvrzeno") {
+    const v = await P.oznacZaplaceno(id, "rucne", { mail: !!b.poslatMail });
+    if (v.chyba) return v.chyba.data && v.chyba.data.code === "23P01" ? { status: 409, data: { chyba: OBSAZENO } } : { status: 500, data: { chyba: "Změna stavu se nepovedla." } };
+    if (!v.r) return { status: 409, data: { chyba: "Rezervace už mezitím změnila stav. Načtěte stránku znovu." } };
+    return { status: 200, data: { ok: true, rezervace: v.r, mail: v.mail } };
+  }
+  const x = await db("rezervace?id=eq." + id, { method: "PATCH", body: zmena, prefer: "return=representation" });
   if (!x.ok) {
-    if (x.data && x.data.code === "23P01") return { status: 409, data: { chyba: "Termín už mezitím obsadila jiná rezervace, nejde ji obnovit." } };
+    if (x.data && x.data.code === "23P01") return { status: 409, data: { chyba: OBSAZENO } };
     return { status: 500, data: { chyba: "Změna stavu se nepovedla." } };
   }
   const r = x.data && x.data[0];
   let mail = false;
-  if (r && b.stav === "potvrzeno" && b.poslatMail && r.email) {
-    const m = sablony.potvrzeno(r);
-    mail = await posliMail({ to: r.email, subject: m.subject, html: m.html });
-  }
+  if (r && b.stav === "ceka_zaloha") mail = await P.posliZalohu(r, web);
+  if (r && b.stav === "zruseno") await P.zrusKarty(id).catch((e) => console.error(e.message));
   if (r && b.stav === "zruseno" && b.poslatMail && r.email) {
     const m = sablony.zruseno(r, txt(b.zprava, 1000));
     mail = await posliMail({ to: r.email, subject: m.subject, html: m.html });
   }
   return { status: 200, data: { ok: true, rezervace: r, mail } };
+}
+
+// ---------- zákazníci (tabulka po letech, export do Excelu) ----------
+// Kdo má zaplacenou rezervaci, ten si karavan půjčil. Zrušené a nezaplacené se nepočítají.
+async function zakaznici() {
+  let vse = [];
+  for (let i = 0; ; i += 1000) {
+    const x = await db("rezervace?select=jmeno,email,telefon,karavan,datum_od,datum_do,cena&stav=eq.potvrzeno&order=datum_od.asc,id.asc&limit=1000&offset=" + i);
+    if (!x.ok) return { status: 500, data: { chyba: "Načtení zákazníků se nepovedlo." } };
+    vse = vse.concat(x.data);
+    if (x.data.length < 1000) return { status: 200, data: { zakaznici: vse } };
+  }
+}
+
+// Jak je nastavené placení záloh (jen ano/ne, žádné tajné údaje).
+async function platbyStav() {
+  const x = await db("kontrola?select=posledni_ok,chyba&klic=eq.platby");
+  const k = (x.ok && x.data[0]) || {};
+  return { status: 200, data: { ucet: !!P.ucet(), ucetSpatne: !!env("BANKA_UCET") && !P.ucet(), banka: !!env("FIO_TOKEN"), karta: P.kartaNastavena(), posledni: k.posledni_ok || null, chyba: k.chyba || null } };
 }
 
 // ---------- akce ----------
@@ -167,7 +234,7 @@ async function prehled(b) {
   const od = datumNeboNull(b.od), az = datumNeboNull(b.az);
   if (!od || !az || az < od) return { status: 400, data: { chyba: "Neplatné období." } };
   const [r, n] = await Promise.all([
-    db("rezervace?select=karavan,datum_od,datum_do,cena,stav&stav=in.(poptavka,potvrzeno)&datum_od=lte." + az + "&datum_do=gt." + od + "&order=datum_od.asc&limit=5000"),
+    db("rezervace?select=karavan,datum_od,datum_do,cena,stav&stav=in.(ceka_zaloha,potvrzeno)&datum_od=lte." + az + "&datum_do=gt." + od + "&order=datum_od.asc&limit=5000"),
     db("rpc/navstevy_souhrn", { method: "POST", body: { od, az } })
   ]);
   if (!r.ok) return { status: 500, data: { chyba: "Načtení rezervací se nepovedlo." } };
@@ -225,12 +292,15 @@ module.exports = async (req, res) => {
 
   const b = req.body || {};
   const id = parseInt(b.id, 10);
+  const web = "https://" + req.headers.host; // odkaz na platbu vede na web, ze kterého se rezervace potvrzuje
   let out;
   switch (b.akce) {
     case "ja": out = { status: 200, data: { email: admin.email } }; break;
     case "rezervace.seznam": { const x = await rezervaceSeznam(b); out = { status: x.ok ? 200 : 500, data: x.ok ? { rezervace: x.data } : { chyba: "Načtení se nepovedlo." } }; break; }
-    case "rezervace.uloz": out = await rezervaceUloz(b); break;
-    case "rezervace.stav": out = await rezervaceStav(b); break;
+    case "rezervace.uloz": out = await rezervaceUloz(b, web); break;
+    case "rezervace.stav": out = await rezervaceStav(b, web); break;
+    case "zakaznici.seznam": out = await zakaznici(); break;
+    case "platby.stav": out = await platbyStav(); break;
     case "rezervace.smaz": { const x = await db("rezervace?id=eq." + id, { method: "DELETE" }); out = { status: x.ok ? 200 : 500, data: { ok: x.ok } }; break; }
     case "akce.seznam": { const x = await db("akce?select=*&order=poradi.asc,id.asc"); out = { status: x.ok ? 200 : 500, data: { akce: x.data } }; break; }
     case "akce.uloz": out = await akceUloz(b); break;

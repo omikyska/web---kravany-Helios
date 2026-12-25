@@ -22,7 +22,8 @@
   var view = new Date(today.getFullYear(), today.getMonth(), 1);
   var tlView = new Date(today.getFullYear(), today.getMonth(), 1);
   var obsazeno = {}; // karavan -> [[od, do)], den vrácení je volný pro dalšího
-  var vybaveniZab = []; // potvrzené půjčky příslušenství: [{ od, do, prislusenstvi }]
+  var ceka = {};     // karavan -> [[od, do), do kdy zaplatit]: potvrzené rezervace, které čekají na zálohu
+  var vybaveniZab = []; // zamluvené půjčky příslušenství: [{ od, do, prislusenstvi }]
 
   function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function cz(d) { return DOW[d.getDay()] + " " + d.getDate() + ". " + (d.getMonth() + 1) + ". " + d.getFullYear(); }
@@ -38,6 +39,16 @@
     (window.OBSAZENO[key] || []).forEach(function (r) { pridej(key, r[0], iso(add(C.parse(r[1]), 1))); }); // oba dny včetně
   });
   function obsK(key, d) { return (obsazeno[key] || []).some(function (r) { return d >= r[0] && d < r[1]; }); }
+  function cekaK(key, d) { return (ceka[key] || []).filter(function (r) { return d >= r[0] && d < r[1]; })[0]; }
+  // V termínu překáží jen rezervace čekající na zálohu? Vrátí nejzazší lhůtu, dokdy se může uvolnit, jinak null.
+  function uvolniSe(key, a, b) {
+    var lhuta = null;
+    for (var d = new Date(a); d < b; d = add(d, 1)) if (obsK(key, d)) {
+      var r = cekaK(key, d); if (!r) return null;
+      if (!lhuta || r[2] > lhuta) lhuta = r[2];
+    }
+    return lhuta;
+  }
   function volnoK(key, a, b) { for (var d = new Date(a); d < b; d = add(d, 1)) if (obsK(key, d)) return false; return true; }
   function maxK(key, od) { var n = 0; while (n < MAX && !obsK(key, add(od, n))) n++; return n; }
   function rozsah() { return st.karavan ? [st.karavan] : KEYS; }
@@ -94,6 +105,8 @@
   });
 
   // ---------- kalendář ----------
+  var LEG_CEKA = '<span class="l-waiting">čeká na zálohu</span>';
+  var VYSVETLENI = '<p class="cal-note"><strong>Čeká na zálohu:</strong> karavan má někdo zamluvený, ale ještě nezaplatil. Když to nestihne do 3 dnů od potvrzení, rezervace se zruší a termín se znovu uvolní.</p>';
   var cal = $("#calendar");
   function monthHtml(y, m) {
     var first = new Date(y, m, 1), offset = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
@@ -105,7 +118,10 @@
       var d = new Date(y, m, dd), cls = "cal-day", dis = d < today;
       var v = volnych(d);
       var jakoVraceni = cekamNaVraceni && st.od && d > st.od && d <= add(st.od, MAX) && volno(st.od, d);
-      if (!dis && v === 0) { cls += " booked"; if (!jakoVraceni) dis = true; }
+      if (!dis && v === 0) {
+        cls += rozsah().some(function (k) { return cekaK(k, d); }) ? " waiting" : " booked"; // aspoň jeden karavan se může uvolnit
+        if (!jakoVraceni) dis = true;
+      }
       else if (!dis && v < n) cls += " partial";
       if (st.od && +d === +st.od) cls += " start";
       if (end && +d === +end) cls += " end";
@@ -126,7 +142,7 @@
       '<strong style="font-size:.9rem;color:var(--muted)">' + (cekamNaVraceni ? "Klikněte na den vrácení, nebo nastavte délku" : "Klikněte na den převzetí") + "</strong>" +
       '<button type="button" class="cal-next" aria-label="Další měsíc">›</button></div>' +
       '<div class="cal-months">' + monthHtml(view.getFullYear(), view.getMonth()) + monthHtml(next.getFullYear(), next.getMonth()) + "</div>" +
-      '<div class="cal-legend"><span class="l-sel">váš termín</span>' + (st.karavan ? "" : '<span class="l-partial">část karavanů obsazena</span>') + '<span class="l-booked">' + (st.karavan ? "obsazeno" : "vše obsazeno") + "</span></div>";
+      '<div class="cal-legend"><span class="l-sel">váš termín</span>' + (st.karavan ? "" : '<span class="l-partial">část karavanů obsazena</span>') + '<span class="l-booked">' + (st.karavan ? "obsazeno" : "vše obsazeno") + "</span>" + LEG_CEKA + "</div>" + VYSVETLENI;
   }
   cal.addEventListener("click", function (e) {
     var t = e.target;
@@ -174,7 +190,8 @@
         '<button type="button" class="btn ' + (sel ? "btn-primary" : "btn-light") + ' btn-sm" data-vyber="' + key + '">' + (sel ? "Vybráno ✓" : "Vybrat") + "</button>";
       else {
         var alt = najdiK(key, st.od, st.len);
-        h += '<p class="b-fl-busy">V tomto termínu obsazeno</p>' +
+        var lhuta = uvolniSe(key, st.od, end);
+        h += (lhuta ? '<p class="b-fl-busy b-fl-ceka">Čeká na zálohu do ' + kratce(lhuta) + "<small>pak se může uvolnit</small></p>" : '<p class="b-fl-busy">V tomto termínu obsazeno</p>') +
           (alt ? '<button type="button" class="btn-link" data-presun="' + key + "|" + iso(alt) + '">Volno od ' + cz(alt) + "</button>" : "");
       }
       return h + "</div></article>";
@@ -230,14 +247,24 @@
       for (var d = 1; d <= days; d++) {
         var dt = new Date(y, m, d), past = dt < today, busy = obsK(key, dt);
         var mine = st.karavan === key && st.od && dt >= st.od && dt < doo();
-        var cls = past ? "past" : busy ? "busy" : mine ? "mine" : "free";
-        h += '<td class="' + cls + '"' + (cls === "free" || cls === "mine" ? ' data-k="' + key + '" data-d="' + iso(dt) + '" title="' + esc(nazev(key)) + ", " + kratce(dt) + ' – volno"' : "") + "></td>";
+        var w = !past && cekaK(key, dt);
+        var cls = past ? "past" : w ? "waiting" : busy ? "busy" : mine ? "mine" : "free";
+        h += '<td class="' + cls + '"' + (cls === "free" || cls === "mine" ? ' data-k="' + key + '" data-d="' + iso(dt) + '" title="' + esc(nazev(key)) + ", " + kratce(dt) + ' – volno"' : w ? ' title="Čeká na zálohu do ' + kratce(w[2]) + ', pak se může uvolnit"' : "") + "></td>";
       }
       h += "</tr>";
     });
-    h += '</tbody></table></div><div class="cal-legend"><span class="l-free">volno</span><span class="l-booked">obsazeno</span><span class="l-sel">váš termín</span></div>';
-    tl.innerHTML = h;
+    h += '</tbody></table></div><div class="cal-legend"><span class="l-free">volno</span><span class="l-booked">obsazeno</span>' + LEG_CEKA + '<span class="l-sel">váš termín</span></div><p class="cal-note">Kliknutím na volný den ho nastavíte jako den převzetí.</p>';
+    var posun = tl.querySelector(".tl-scroll"); posun = posun && tl.dataset.mesic === y + "-" + m ? posun.scrollLeft : null;
+    tl.innerHTML = h; tl.dataset.mesic = y + "-" + m;
+    if (posun === null) naDnesek(); else tl.querySelector(".tl-scroll").scrollLeft = posun;
   }
+  // koncem měsíce by jinak byly vidět jen minulé dny
+  function naDnesek() {
+    var box = tl.querySelector(".tl-scroll"), minule = box.querySelectorAll("tbody tr:first-child td.past").length;
+    var den = box.querySelectorAll("thead th")[minule + 1], prvni = box.querySelectorAll("thead th")[1];
+    if (minule && den) box.scrollLeft = den.offsetLeft - prvni.offsetLeft;
+  }
+  if ($("#prehled")) $("#prehled").addEventListener("toggle", function () { if (this.open) naDnesek(); });
   if (tl) tl.addEventListener("click", function (e) {
     var b = e.target.closest("[data-tl]");
     if (b) { tlView.setMonth(tlView.getMonth() + +b.dataset.tl); kreslitOsu(); return; }
@@ -374,12 +401,11 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, j: j }; }); })
       .then(function (res) {
         if (res.status === 200 && res.j.ok) {
-          pridej(st.karavan, data.od, data.do);
           if (window.heliosPocitej) window.heliosPocitej("rezervace");
           var done = $("#b-sum-done");
-          done.innerHTML = '<p class="b-sum-car">Děkujeme, rezervaci jsme přijali</p>' +
+          done.innerHTML = '<p class="b-sum-car">Děkujeme, počítáme s vámi</p>' +
             "<p>" + esc(v.karavan) + ", " + cz(st.od) + " až " + cz(doo()) + ", celkem <strong>" + kc(v.celkem) + "</strong>.</p>" +
-            "<p><strong>Rezervace zatím není potvrzená.</strong> Termín vám podržíme a do 24 hodin se ozveme s pokyny k záloze. Jakmile ji potvrdíme, přijde vám na " + esc(data.email) + " e-mail s potvrzením.</p>" +
+            "<p><strong>Co bude dál:</strong> do 24 hodin rezervaci potvrdíme a na " + esc(data.email) + " pošleme údaje k záloze " + kc(v.zaloha) + ". Zaplatit ji bude potřeba do 3 dnů, tím je termín závazně váš.</p>" +
             '<button type="button" class="btn btn-ghost" id="b-znovu">Spočítat další termín</button>';
           $("#b-sum-live").hidden = true; done.hidden = false;
           done.querySelector("#b-znovu").addEventListener("click", function () {
@@ -431,6 +457,12 @@
         if (!data || !data.obsazeno) return;
         vybaveniZab = (data.vybaveni || []).map(function (r) { return { od: r[0], do: r[1], prislusenstvi: r[2] }; });
         Object.keys(data.obsazeno).forEach(function (key) { data.obsazeno[key].forEach(function (r) { pridej(key, r[0], r[1]); }); });
+        Object.keys(data.ceka || {}).forEach(function (key) {
+          data.ceka[key].forEach(function (r) {
+            pridej(key, r[0], r[1]);
+            (ceka[key] = ceka[key] || []).push([C.parse(r[0]), C.parse(r[1]), C.parse(r[2])]);
+          });
+        });
         if (st.karavan && st.od && !volnoK(st.karavan, st.od, doo())) st.karavan = null;
         vsechno();
       })

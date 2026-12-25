@@ -13,7 +13,7 @@ create table if not exists public.rezervace (
   karavan text not null check (karavan in ('burstner', 'ctrend', 'knaus', 'camper', 'eriba')),
   datum_od date not null,             -- den převzetí
   datum_do date not null,             -- den vrácení (ten den už může karavan převzít někdo další)
-  stav text not null default 'poptavka',   -- poptavka / potvrzeno / zruseno / blokace (viz níže)
+  stav text not null default 'poptavka',   -- poptavka / ceka_zaloha / potvrzeno / zruseno / blokace (viz níže)
   jmeno text not null,
   telefon text not null,
   email text not null,
@@ -27,11 +27,11 @@ create table if not exists public.rezervace (
   mail_po_odeslan timestamptz,        -- e-mail den po vrácení
   vytvoreno timestamptz not null default now(),
   check (datum_do > datum_od),
-  -- dvě rezervace stejného karavanu se nesmí překrývat (zrušené se nepočítají)
+  -- dvě platné rezervace stejného karavanu se nesmí překrývat (nepotvrzené a zrušené se nepočítají)
   constraint rezervace_bez_prekryvu exclude using gist (
     karavan with =,
     daterange(datum_od, datum_do, '[)') with &&
-  ) where (stav <> 'zruseno')
+  ) where (stav in ('ceka_zaloha', 'potvrzeno', 'blokace'))
 );
 create index if not exists rezervace_od_idx on public.rezervace (datum_od);
 
@@ -39,11 +39,62 @@ create index if not exists rezervace_od_idx on public.rezervace (datum_od);
 -- Server webu používá klíč service_role, který RLS obchází.
 alter table public.rezervace enable row level security;
 
--- Povolené stavy rezervace. „blokace“ = termín zablokovaný z administrace (servis, vlastní použití),
--- nechodí na něj žádné e-maily. Dá se spustit znovu, nic se nerozbije.
+-- Povolené stavy rezervace:
+--   poptavka     nová z webu, majitel ji ještě nepotvrdil, termín neblokuje
+--   ceka_zaloha  majitel potvrdil, čeká se na zálohu (do data „splatnost“), termín je blokovaný
+--   potvrzeno    záloha zaplacená, rezervace platí
+--   blokace      termín zablokovaný z administrace (servis, vlastní použití), nechodí na něj žádné e-maily
+--   zruseno      termín je volný
+-- Dá se spustit znovu, nic se nerozbije.
 alter table public.rezervace drop constraint if exists rezervace_stav_check;
 alter table public.rezervace add constraint rezervace_stav_check
-  check (stav in ('poptavka', 'potvrzeno', 'zruseno', 'blokace'));
+  check (stav in ('poptavka', 'ceka_zaloha', 'potvrzeno', 'zruseno', 'blokace'));
+
+-- ============================================================
+-- Zálohy a platby
+-- ============================================================
+alter table public.rezervace
+  add column if not exists kod uuid not null default gen_random_uuid(),  -- tajný kód v odkazu na platbu
+  add column if not exists potvrzeno_v timestamptz,                      -- kdy majitel rezervaci potvrdil
+  add column if not exists splatnost date,                               -- do kdy zaplatit zálohu
+  add column if not exists zaplaceno_v timestamptz,
+  add column if not exists zaplaceno_jak text,                           -- banka / karta / rucne
+  add column if not exists mail_po_lhute timestamptz,                    -- majitel dostal upozornění „zkontrolujte zálohu“
+  add column if not exists zruseno_proc text;                            -- nezaplaceno = zrušil web sám
+create unique index if not exists rezervace_kod_idx on public.rezervace (kod);
+
+alter table public.rezervace drop constraint if exists rezervace_bez_prekryvu;
+alter table public.rezervace add constraint rezervace_bez_prekryvu exclude using gist (
+  karavan with =,
+  daterange(datum_od, datum_do, '[)') with &&
+) where (stav in ('ceka_zaloha', 'potvrzeno', 'blokace'));
+
+-- jednotlivé platby; stejný pohyb z banky se díky „unique“ nikdy nezapočítá dvakrát
+create table if not exists public.platby (
+  id bigint generated always as identity primary key,
+  rezervace_id bigint references public.rezervace (id) on delete cascade,
+  zdroj text not null check (zdroj in ('banka', 'karta')),
+  externi_id text not null,            -- ID pohybu ve Fio / ID platby v Comgate
+  castka integer not null,             -- Kč
+  stav text not null check (stav in ('zalozena', 'zaplacena', 'zrusena')),
+  url text,                            -- adresa rozdělané platby na bráně
+  vytvoreno timestamptz not null default now(),
+  unique (zdroj, externi_id)
+);
+create index if not exists platby_rezervace_idx on public.platby (rezervace_id);
+alter table public.platby enable row level security;
+
+-- kdy naposledy proběhla kontrola plateb
+create table if not exists public.kontrola (
+  klic text primary key,
+  spusteno timestamptz not null default 'epoch',
+  posledni_ok timestamptz,
+  chyba text
+);
+alter table public.kontrola enable row level security;
+insert into public.kontrola (klic) values ('platby') on conflict do nothing;
+
+grant select, insert, update, delete on public.platby, public.kontrola to service_role;
 
 -- ============================================================
 -- Akční nabídky na úvodní stránce (spravují se v administraci)
@@ -173,3 +224,13 @@ select * from (values
   ('Dáša Rychtaříková', 'Karavan Cristal Samoa, úplná paráda! Rozumná cena a skvělý přístup majitelů.', 'Google', 3)
 ) v(jmeno, text, zdroj, poradi)
 where not exists (select 1 from public.recenze);
+
+-- ============================================================
+-- Kontrola plateb každých 10 minut: databáze zavolá web (/api/kontrola),
+-- ten spáruje platby a po lhůtě zruší nezaplacené rezervace.
+-- Po přepnutí domény může adresa zůstat, webkravanyhelios.vercel.app funguje dál.
+-- ============================================================
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+select cron.schedule('kontrola-plateb', '*/10 * * * *',
+  $$select net.http_get(url := 'https://webkravanyhelios.vercel.app/api/kontrola', timeout_milliseconds := 30000)$$);

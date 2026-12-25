@@ -1,0 +1,257 @@
+// Zálohy: platební údaje, QR kód, párování plateb a rušení nezaplacených rezervací.
+// Nastavení ve Vercelu (Settings → Environment Variables):
+//   BANKA_UCET       číslo účtu pro převod, např. 123456789/2010 (nebo IBAN)
+//   FIO_TOKEN        token z internetového bankovnictví Fio, oprávnění „Pouze monitorovat účet“ (párování převodů)
+//   COMGATE_ID       Merchant ID z klientského portálu Comgate (platba kartou)
+//   COMGATE_SECRET   Secret z klientského portálu Comgate
+//   COMGATE_TEST     "1" = platby na bráně jsou jen zkušební
+const QRCode = require("qrcode");
+const { cenik, db, posliMail, dnes, den, sablony, MAJITEL, env } = require("./_lib");
+
+const DNI_NA_ZALOHU = 3;
+const COMGATE = "https://payments.comgate.cz/v2.0/";
+
+// ---------- platební údaje ----------
+const mod97 = (s) => s.split("").reduce((z, c) => (z * 10 + +c) % 97, 0);
+const kontrolniSoucet = (s) => s.padStart(10, "0").split("").reduce((z, c, i) => z + +c * [6, 3, 7, 9, 10, 5, 8, 4, 2, 1][i], 0) % 11 === 0;
+
+// Číslo účtu z nastavení. Překlep pozná podle kontrolního součtu, aby peníze nešly jinam.
+function ucet() {
+  const x = env("BANKA_UCET").replace(/\s/g, "").toUpperCase();
+  let m = x.match(/^(?:(\d{1,6})-)?(\d{2,10})\/(\d{4})$/);
+  const iban = x.match(/^CZ\d{2}(\d{4})(\d{6})(\d{10})$/);
+  if (iban) {
+    if (mod97(x.slice(4) + "1235" + x.slice(2, 4)) !== 1) return null;
+    m = [null, iban[2].replace(/^0+/, ""), iban[3].replace(/^0+/, ""), iban[1]];
+  }
+  if (!m || !kontrolniSoucet(m[1] || "") || !kontrolniSoucet(m[2])) return null;
+  const bban = m[3] + (m[1] || "").padStart(6, "0") + m[2].padStart(10, "0");
+  const kontrola = String(98 - mod97(bban + "123500")).padStart(2, "0");
+  return { cislo: (m[1] ? m[1] + "-" : "") + m[2] + "/" + m[3], iban: "CZ" + kontrola + bban };
+}
+const kartaNastavena = () => !!(env("COMGATE_ID") && env("COMGATE_SECRET"));
+const lzePlatit = () => !!ucet() || kartaNastavena();
+
+// Variabilní symbol se odvozuje z čísla rezervace, takže platbu jde vždy přiřadit.
+const vs = (r) => String(77000000 + Number(r.id));
+
+// Do kdy zaplatit: 3 dny od potvrzení, nejpozději den před převzetím.
+function splatnost(datum_od) {
+  const p = datum_od.split("-").map(Number);
+  const predem = new Date(Date.UTC(p[0], p[1] - 1, p[2] - 1)).toISOString().slice(0, 10);
+  const lhuta = dnes(DNI_NA_ZALOHU);
+  return predem >= lhuta ? lhuta : predem > dnes() ? predem : dnes();
+}
+
+function udaje(r, web) {
+  return { castka: r.zaloha, vs: vs(r), ucet: ucet(), karta: kartaNastavena(), lhuta: r.splatnost, odkaz: web + "/platba.html?kod=" + r.kod };
+}
+
+function qr(r) {
+  const u = ucet();
+  if (!u) return Promise.resolve(null);
+  // formát „QR Platba“, který umí načíst všechny české bankovní aplikace
+  const spayd = "SPD*1.0*ACC:" + u.iban + "*AM:" + Number(r.zaloha).toFixed(2) + "*CC:CZK*X-VS:" + vs(r) + "*MSG:ZALOHA KARAVAN " + r.datum_od;
+  return QRCode.toBuffer(spayd, { width: 320, margin: 2, errorCorrectionLevel: "M" });
+}
+
+// ---------- potvrzení rezervace: pošle zákazníkovi údaje k záloze ----------
+// Pole, která se uloží při potvrzení (stav „čeká na zálohu“).
+function poleZalohy(r) {
+  return { stav: "ceka_zaloha", zaloha: cenik.zaloha(r.cena), potvrzeno_v: new Date().toISOString(), splatnost: splatnost(r.datum_od), mail_po_lhute: null, zruseno_proc: null };
+}
+async function posliZalohu(r, web) {
+  if (!r.email) return false;
+  const obrazek = await qr(r);
+  const m = sablony.zaloha(r, udaje(r, web), !!obrazek);
+  return posliMail({
+    to: r.email, subject: m.subject, html: m.html,
+    prilohy: obrazek ? [{ filename: "qr-platba.png", content: obrazek.toString("base64"), content_id: "qr-platba" }] : undefined
+  });
+}
+
+async function napisMajiteli(nadpis, text, r) {
+  const m = sablony.zpravaMajiteli(nadpis, text, r);
+  return posliMail({ to: MAJITEL(), subject: m.subject, html: m.html, replyTo: r.email || undefined });
+}
+
+// ---------- záloha zaplacená ----------
+// Stav se mění podmíněně, takže i když přijde stejná zpráva dvakrát, e-mail odejde jen jednou.
+async function oznacZaplaceno(id, jak, { mail = true } = {}) {
+  const x = await db("rezervace?id=eq." + id + "&stav=in.(ceka_zaloha,poptavka)", {
+    method: "PATCH", prefer: "return=representation",
+    body: { stav: "potvrzeno", zaplaceno_v: new Date().toISOString(), zaplaceno_jak: jak }
+  });
+  if (!x.ok) return { chyba: x };
+  const r = x.data && x.data[0];
+  if (!r) return { r: null };
+  await zrusKarty(id).catch((e) => console.error(e.message)); // ať nejde zaplatit podruhé kartou
+  let odeslano = false;
+  if (mail && r.email) {
+    const m = sablony.potvrzeno(r);
+    odeslano = await posliMail({ to: r.email, subject: m.subject, html: m.html });
+  }
+  if (jak !== "rucne") await napisMajiteli("Záloha je zaplacená", "Záloha " + cenik.kc(r.zaloha) + " přišla " + (jak === "karta" ? "přes platební bránu" : "převodem na účet") + ". Rezervace platí a zákazník dostal potvrzení.", r);
+  return { r, mail: odeslano };
+}
+
+async function uhrazeno(ids) {
+  const soucty = {};
+  if (!ids.length) return soucty;
+  const x = await db("platby?select=rezervace_id,castka,zdroj&stav=eq.zaplacena&rezervace_id=in.(" + ids.join(",") + ")");
+  if (!x.ok) throw new Error("Platby se nepodařilo načíst.");
+  x.data.forEach((p) => { const s = (soucty[p.rezervace_id] = soucty[p.rezervace_id] || { castka: 0, jak: p.zdroj }); s.castka += p.castka; s.jak = p.zdroj; });
+  return soucty;
+}
+
+// ---------- platební brána Comgate ----------
+async function comgate(cesta, method = "GET", body) {
+  const r = await fetch(COMGATE + cesta, {
+    method,
+    headers: { authorization: "Basic " + Buffer.from(env("COMGATE_ID") + ":" + env("COMGATE_SECRET")).toString("base64"), "content-type": "application/json", accept: "application/json" },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const j = await r.json().catch(() => null);
+  if (!j || Number(j.code) !== 0) throw new Error("Comgate " + r.status + ": " + (j ? j.code + " " + j.message : "bez odpovědi"));
+  return j;
+}
+
+// Zeptá se brány, jak platba dopadla (nikdy se nevěří jen zprávě z prohlížeče).
+async function overKartu(p) {
+  const j = await comgate("payment/transId/" + encodeURIComponent(p.externi_id) + ".json");
+  const zkusebni = String(j.test) === "true";
+  if (j.status === "PAID" && Number(j.price) === p.castka * 100 && j.curr === "CZK" && zkusebni === (env("COMGATE_TEST") === "1")) {
+    const x = await db("platby?id=eq." + p.id + "&stav=eq.zalozena", { method: "PATCH", body: { stav: "zaplacena" }, prefer: "return=representation" });
+    if (!x.ok) throw new Error("Platbu se nepodařilo uložit.");
+    return { stav: "zaplacena", nova: x.data.length > 0 };
+  }
+  if (j.status === "CANCELLED") { await db("platby?id=eq." + p.id, { method: "PATCH", body: { stav: "zrusena" } }); return { stav: "zrusena" }; }
+  return { stav: "zalozena" };
+}
+
+const otevreneKarty = async (ids) => {
+  if (!ids.length) return [];
+  const x = await db("platby?select=*&zdroj=eq.karta&stav=eq.zalozena&rezervace_id=in.(" + ids.join(",") + ")");
+  if (!x.ok) throw new Error("Platby se nepodařilo načíst.");
+  return x.data;
+};
+
+// Vrátí adresu platební brány pro zákazníka. Rozdělanou platbu použije znovu.
+async function zaplatKartou(r, web) {
+  for (const p of await otevreneKarty([r.id])) {
+    const v = await overKartu(p);
+    if (v.stav === "zaplacena") { await vyhodnot(r); return { zaplaceno: true }; }
+    if (v.stav === "zalozena" && p.castka === r.zaloha) return { url: p.url };
+  }
+  const zpet = web + "/platba.html?kod=" + r.kod + "&zpet=1";
+  const j = await comgate("payment.json", "POST", {
+    test: env("COMGATE_TEST") === "1", country: "CZ", curr: "CZK", price: r.zaloha * 100, label: "Zaloha karavan", refId: vs(r), method: "ALL",
+    email: r.email || MAJITEL(), fullName: r.jmeno, lang: "cs", category: "OTHER", expirationTime: "1d",
+    url_paid: zpet, url_cancelled: zpet, url_pending: zpet
+  });
+  const x = await db("platby", { method: "POST", body: { rezervace_id: r.id, zdroj: "karta", externi_id: j.transId, castka: r.zaloha, stav: "zalozena", url: j.redirect } });
+  if (!x.ok) throw new Error("Platbu se nepodařilo uložit.");
+  return { url: j.redirect };
+}
+
+// Zruší rozdělané platby kartou, aby nešlo zaplatit zrušenou rezervaci. false = některou zrušit nejde.
+async function zrusKarty(id) {
+  if (!kartaNastavena()) return true;
+  let ok = true;
+  for (const p of await otevreneKarty([id])) {
+    try { await comgate("payment/transId/" + encodeURIComponent(p.externi_id) + ".json", "DELETE"); await db("platby?id=eq." + p.id, { method: "PATCH", body: { stav: "zrusena" } }); }
+    catch (e) { console.error("Zrušení platby", e.message); ok = false; }
+  }
+  return ok;
+}
+
+// Když je zaplaceno dost, rezervaci potvrdí.
+async function vyhodnot(r) {
+  const s = (await uhrazeno([r.id]))[r.id];
+  return s && s.castka >= r.zaloha ? oznacZaplaceno(r.id, s.jak) : null;
+}
+
+// ---------- převody na účet (Fio) ----------
+async function pohybyFio(od, doo) {
+  const r = await fetch("https://fioapi.fio.cz/v1/rest/periods/" + env("FIO_TOKEN") + "/" + od + "/" + doo + "/transactions.json");
+  if (!r.ok) throw new Error("Banka vrátila chybu " + r.status + (r.status === 409 ? " (dotaz moc brzy po předchozím)" : r.status === 500 ? " (neplatný nebo prošlý token)" : ""));
+  const j = await r.json();
+  const pohyby = (j.accountStatement && j.accountStatement.transactionList && j.accountStatement.transactionList.transaction) || [];
+  const h = (p, n) => { const c = p["column" + n]; return c && c.value != null ? String(c.value).trim() : ""; };
+  return pohyby.map((p) => {
+    const vzkaz = [h(p, 16), h(p, 25), h(p, 7)].join(" ").match(/\b77\d{6}\b/);
+    return { id: h(p, 22), castka: Number(h(p, 1)), mena: h(p, 14), vs: h(p, 5).replace(/^0+/, "") || (vzkaz ? vzkaz[0] : "") };
+  }).filter((p) => p.id && p.castka > 0 && p.mena === "CZK");
+}
+
+const hodina = () => +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Prague", hour: "2-digit", hour12: false }).format(new Date());
+
+// Pravidelná kontrola (každých 10 minut): stáhne platby, zaplacené rezervace potvrdí, nezaplacené po lhůtě zruší.
+// Nic nezruší, když se nepodařilo ověřit účet nebo bránu. V tom případě jen napíše majiteli.
+async function zkontrolujPlatby() {
+  const ted = new Date();
+  const zamek = await db("kontrola?klic=eq.platby&spusteno=lt." + new Date(ted - 120000).toISOString(), { method: "PATCH", body: { spusteno: ted.toISOString() }, prefer: "return=representation" });
+  if (!zamek.ok) throw new Error("Kontrola plateb: databáze " + zamek.status);
+  if (!zamek.data.length) return { preskoceno: true };
+
+  const [c, z] = await Promise.all([
+    db("rezervace?select=*&stav=eq.ceka_zaloha"),
+    db("rezervace?select=*&stav=eq.zruseno&potvrzeno_v=gte." + new Date(ted - 14 * 864e5).toISOString())
+  ]);
+  if (!c.ok || !z.ok) throw new Error("Kontrola plateb: rezervace se nepodařilo načíst.");
+  const sledovane = c.data.concat(z.data), podleVs = {}, podleId = {};
+  sledovane.forEach((r) => { podleVs[vs(r)] = r; podleId[r.id] = r; });
+  const chyby = [], nove = [];
+
+  // převody
+  let bankaOk = !ucet() && !env("FIO_TOKEN");
+  if (env("FIO_TOKEN") && sledovane.length) {
+    try {
+      for (const p of await pohybyFio(dnes(-20), dnes())) {
+        const r = podleVs[p.vs]; if (!r) continue;
+        const x = await db("platby?on_conflict=zdroj,externi_id", { method: "POST", prefer: "resolution=ignore-duplicates,return=representation", body: { rezervace_id: r.id, zdroj: "banka", externi_id: p.id, castka: Math.floor(p.castka), stav: "zaplacena" } });
+        if (!x.ok) throw new Error("Platbu z banky se nepodařilo uložit.");
+        if (x.data.length) nove.push({ r, castka: p.castka });
+      }
+      bankaOk = true;
+    } catch (e) { chyby.push(e.message); }
+  }
+  // karty
+  let kartyOk = true;
+  if (kartaNastavena()) {
+    for (const p of await otevreneKarty(sledovane.map((r) => r.id))) {
+      try { const v = await overKartu(p); if (v.nova) nove.push({ r: podleId[p.rezervace_id], castka: p.castka }); }
+      catch (e) { kartyOk = false; chyby.push(e.message); }
+    }
+  }
+
+  const soucty = await uhrazeno(c.data.map((r) => r.id));
+  let potvrzeno = 0, zruseno = 0;
+  for (const r of c.data) {
+    const s = soucty[r.id];
+    if (s && s.castka >= r.zaloha) { if ((await oznacZaplaceno(r.id, s.jak)).r) potvrzeno++; continue; }
+    if (!(r.splatnost < dnes() && hodina() >= 10)) continue; // ráno po lhůtě, aby stihly dojít platby odeslané poslední večer
+    if (lzePlatit() && bankaOk && kartyOk && !s && r.datum_od > dnes()) {
+      if (!(await zrusKarty(r.id))) continue;
+      const x = await db("rezervace?id=eq." + r.id + "&stav=eq.ceka_zaloha", { method: "PATCH", body: { stav: "zruseno", zruseno_proc: "nezaplaceno" }, prefer: "return=representation" });
+      if (!x.ok || !x.data.length) continue;
+      zruseno++;
+      if (r.email) { const m = sablony.nezaplaceno(r); await posliMail({ to: r.email, subject: m.subject, html: m.html }); }
+      await napisMajiteli("Nezaplacená rezervace se zrušila", "Záloha nepřišla do " + den(r.splatnost) + ". Termín je na webu znovu volný.", r);
+    } else if (!r.mail_po_lhute) {
+      await db("rezervace?id=eq." + r.id, { method: "PATCH", body: { mail_po_lhute: ted.toISOString() } });
+      await napisMajiteli("Zkontrolujte zálohu", s
+        ? "Přišlo jen " + cenik.kc(s.castka) + " z " + cenik.kc(r.zaloha) + " a lhůta skončila. Rezervaci jsme nezrušili, rozhodněte v administraci."
+        : "Lhůta pro zálohu skončila " + den(r.splatnost) + ". Web nemůže sám ověřit, jestli peníze přišly, proto rezervaci nezrušil. Podívejte se na účet a v administraci klikněte na „Záloha zaplacena“ nebo „Zrušit“.", r);
+    }
+  }
+  // platby, které nestačí nebo přišly pozdě
+  for (const n of nove) {
+    if (n.r.stav === "zruseno") await napisMajiteli("Přišla platba ke zrušené rezervaci", "Dorazilo " + cenik.kc(n.castka) + ", rezervace je ale už zrušená. Buď ji v administraci obnovte (když je termín volný), nebo peníze vraťte.", n.r);
+    else if ((soucty[n.r.id] || { castka: 0 }).castka < n.r.zaloha) await napisMajiteli("Přišla jen část zálohy", "Dorazilo " + cenik.kc(n.castka) + ", záloha je " + cenik.kc(n.r.zaloha) + ". Rezervace dál čeká na doplacení.", n.r);
+  }
+  await db("kontrola?klic=eq.platby", { method: "PATCH", body: Object.assign({ chyba: chyby.join(" ") || null }, chyby.length ? {} : { posledni_ok: new Date().toISOString() }) });
+  return { potvrzeno, zruseno, chyby };
+}
+
+module.exports = { ucet, kartaNastavena, lzePlatit, udaje, vs, qr, poleZalohy, posliZalohu, oznacZaplaceno, zaplatKartou, zrusKarty, overKartu, otevreneKarty, vyhodnot, zkontrolujPlatby };

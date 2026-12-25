@@ -65,6 +65,7 @@
   <section id="v-app" hidden>
     <nav class="adm-tabs" role="tablist">
       <button type="button" class="active" data-tab="rezervace">Rezervace <span class="adm-count" id="pocet-novych" hidden></span></button>
+      <button type="button" data-tab="zakaznici">Zákazníci</button>
       <button type="button" data-tab="akce">Akce</button>
       <button type="button" data-tab="clanky">Články</button>
       <button type="button" data-tab="recenze">Recenze</button>
@@ -82,6 +83,7 @@
         <div class="adm-chips" id="rez-filtr">
           <button type="button" data-f="aktualni" class="active">Nadcházející</button>
           <button type="button" data-f="nove">Čekají na potvrzení</button>
+          <button type="button" data-f="zalohy">Čekají na zálohu</button>
           <button type="button" data-f="probehle">Proběhlé</button>
           <button type="button" data-f="zrusene">Zrušené</button>
           <button type="button" data-f="vse">Vše</button>
@@ -91,6 +93,7 @@
           <button type="button" class="btn btn-primary btn-sm" id="nova-rez">+ Přidat rezervaci</button>
         </div>
       </div>
+      <p class="adm-msg adm-msg--info" id="platby-stav" hidden></p>
       <div id="rez-nove" class="adm-nove" hidden></div>
       <div id="rez-seznam" class="adm-list"></div>
       <div id="rez-kalendar" hidden>
@@ -99,12 +102,24 @@
           <h3 id="kal-mesic"></h3>
           <button type="button" class="btn btn-light btn-sm" id="kal-dalsi" aria-label="Další měsíc">›</button>
           <button type="button" class="btn-link" id="kal-dnes">Dnes</button>
-          <span class="kal-leg"><i class="kal-b--poptavka"></i>Čeká na potvrzení <i class="kal-b--potvrzeno"></i>Potvrzeno <i class="kal-b--blokace"></i>Blokace</span>
+          <span class="kal-leg"><i class="kal-b--poptavka"></i>Čeká na potvrzení <i class="kal-b--ceka_zaloha"></i>Čeká na zálohu <i class="kal-b--potvrzeno"></i>Zaplaceno <i class="kal-b--blokace"></i>Blokace</span>
         </div>
         <div class="kal-wrap"><div id="kal-mrizka"></div></div>
         <p class="adm-muted">Kliknutím na rezervaci ji otevřete. Kliknutím na volný den založíte novou rezervaci od toho dne.</p>
         <div id="kal-seznamy" class="kal-seznamy"></div>
       </div>
+    </div>
+
+    <!-- Zákazníci -->
+    <div class="adm-panel" id="p-zakaznici" hidden>
+      <div class="adm-bar">
+        <div class="adm-chips" id="zak-roky"></div>
+        <div class="adm-actions">
+          <button type="button" class="btn btn-light btn-sm" id="zak-kopie">Zkopírovat e-maily</button>
+          <button type="button" class="btn btn-primary btn-sm" id="zak-excel">Stáhnout Excel</button>
+        </div>
+      </div>
+      <div id="zak-tabulka"></div>
     </div>
 
     <!-- Akce -->
@@ -221,7 +236,7 @@
         <div class="adm-actions">
           <span class="adm-vlastni" id="pr-vlastni" hidden><input type="date" id="pr-od" aria-label="Od"> – <input type="date" id="pr-az" aria-label="Do"></span>
           <select id="pr-karavan" aria-label="Karavan"><option value="">Všechny karavany</option></select>
-          <label class="adm-check"><input type="checkbox" id="pr-nepotvrzene" checked> Počítat i nepotvrzené</label>
+          <label class="adm-check"><input type="checkbox" id="pr-nepotvrzene" checked> Počítat i ty, co čekají na zálohu</label>
         </div>
       </div>
       <div id="pr-obsah"></div>
@@ -238,11 +253,13 @@
       <label>Karavan<select name="karavan" required></select></label>
       <label>Stav<select name="stav">
         <option value="poptavka">Čeká na potvrzení</option>
-        <option value="potvrzeno">Potvrzeno</option>
+        <option value="ceka_zaloha">Čeká na zálohu</option>
+        <option value="potvrzeno">Záloha zaplacena</option>
         <option value="blokace">Blokace (bez zákazníka)</option>
         <option value="zruseno">Zrušeno</option>
       </select></label>
     </div>
+    <p class="adm-muted" id="rez-stav-hint" hidden>Po uložení odejde zákazníkovi e-mail s údaji k záloze. Na zaplacení má 3 dny.</p>
     <div class="adm-row">
       <label>Převzetí<input type="date" name="datum_od" required></label>
       <label>Vrácení<input type="date" name="datum_do" required></label>
@@ -365,6 +382,7 @@
 
 <script src="js/cenik.js"></script>
 <script src="js/clanek-format.js"></script>
+<script src="js/excel.js"></script>
 <script src="js/admin.js"></script>
 </body>
 </html>
