@@ -307,6 +307,7 @@ main.adm-wrap { padding: 28px 0 80px; }
 .kal-b--ceka_zaloha { background: #a67c10; }
 .kal-radek--ceka_zaloha { border-left-color: #d9a520; }
 .adm-msg--info { background: #fdf6e3; color: #6b5316; }
+.adm-vratit p { margin: 4px 0 10px; }
 /* zákazníci */
 .pr-tab.zak-tab th:not(:last-child), .pr-tab.zak-tab td:not(:last-child) { text-align: left; }
 .zak-tab td { vertical-align: top; }

@@ -61,6 +61,9 @@ alter table public.rezervace
   add column if not exists zaplaceno_jak text,                           -- banka / karta / rucne
   add column if not exists mail_po_lhute timestamptz,                    -- majitel dostal upozornění „zkontrolujte zálohu“
   add column if not exists zruseno_proc text;                            -- nezaplaceno = zrušil web sám
+alter table public.rezervace
+  add column if not exists vraceno_v timestamptz,                        -- kdy majitel vrátil zálohu (peníze posílá sám z banky)
+  add column if not exists vraceno_kc integer;
 create unique index if not exists rezervace_kod_idx on public.rezervace (kod);
 
 alter table public.rezervace drop constraint if exists rezervace_bez_prekryvu;
@@ -82,6 +85,9 @@ create table if not exists public.platby (
   unique (zdroj, externi_id)
 );
 create index if not exists platby_rezervace_idx on public.platby (rezervace_id);
+alter table public.platby drop constraint if exists platby_stav_check;
+alter table public.platby add constraint platby_stav_check
+  check (stav in ('zalozena', 'zaplacena', 'zrusena', 'vracena'));       -- vracena = majitel peníze vrátil, už se nepočítá
 alter table public.platby enable row level security;
 
 -- kdy naposledy proběhla kontrola plateb

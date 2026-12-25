@@ -20,7 +20,7 @@ function podminka(k, v) {
 }
 const kolize = (r) => DRZI.includes(r.stav) && stav.tab.rezervace.some((o) => o.id !== r.id && DRZI.includes(o.stav) && o.karavan === r.karavan && o.datum_od < r.datum_do && o.datum_do > r.datum_od);
 const VYCHOZI = {
-  rezervace: () => ({ kod: crypto.randomUUID(), stav: "poptavka", poznamka: null, prislusenstvi: [], pristaveni_km: 0, vecerni_prevzeti: false, cena: null, zaloha: null, mail_start_odeslan: null, mail_po_odeslan: null, vytvoreno: new Date().toISOString(), potvrzeno_v: null, splatnost: null, zaplaceno_v: null, zaplaceno_jak: null, mail_po_lhute: null, zruseno_proc: null }),
+  rezervace: () => ({ kod: crypto.randomUUID(), stav: "poptavka", poznamka: null, prislusenstvi: [], pristaveni_km: 0, vecerni_prevzeti: false, cena: null, zaloha: null, mail_start_odeslan: null, mail_po_odeslan: null, vytvoreno: new Date().toISOString(), potvrzeno_v: null, splatnost: null, zaplaceno_v: null, zaplaceno_jak: null, mail_po_lhute: null, zruseno_proc: null, vraceno_v: null, vraceno_kc: null }),
   platby: () => ({ url: null, vytvoreno: new Date().toISOString() })
 };
 function rest(url, o) {

@@ -64,6 +64,8 @@ Záloha je 3 000 Kč, u pronájmu nad 10 000 Kč 4 000 Kč (nikdy víc než cel�
 
 Každá rezervace má vlastní variabilní symbol (77000000 + číslo rezervace). Podle něj a částky web pozná, kdo zaplatil:
 - **Převod na účet:** web čte příchozí platby z Fio banky přes její API, nebo z e-mailů České spořitelny (viz níže). U jiné banky se převod označí ručně v administraci tlačítkem **Záloha zaplacena**.
+- **Pozdní a dvojí platby:** web hlídá symboly rok od potvrzení, i u zrušených a zaplacených rezervací. Majitel dostane e-mail, když přijde platba ke zrušené rezervaci nebo víc, než je záloha.
+- **Vrácení zálohy:** web peníze neposílá. U zrušené rezervace se zálohou ukáže „Vrátit zálohu“ s částkou; po odeslání peněz z banky se klikne na **Záloha vrácena**. Vrácené platby (`platby.stav = vracena`) se už nepočítají, takže obnovená rezervace čeká na novou zálohu.
 - **Karta:** brána Comgate pošle webu zprávu a ten si zaplacení u brány ještě ověří.
 
 Kontrola běží každých 10 minut (úloha `kontrola-plateb` v databázi volá `/api/kontrola`). Nezaplacená rezervace se zruší **ráno po termínu splatnosti** (od 10 hodin), aby stihly dorazit platby odeslané poslední večer. Web nikdy neruší, když platby nejde ověřit (nenastavená nebo nedostupná banka či brána), když dorazila jen část peněz nebo když už je den převzetí. Majiteli místo toho přijde e-mail.

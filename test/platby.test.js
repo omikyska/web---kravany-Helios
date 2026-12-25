@@ -197,3 +197,56 @@ test("e-maily: den předem varuje, zruší až další den; při výpadku a bez 
   stav.schranka.status = 401; await vCase("2027-03-05T12:00:00Z", kontrola); assert.equal(rez(r.id).stav, "ceka_zaloha"); assert.match(stav.tab.kontrola[0].chyba, /RESEND_CTENI/);
   stav.schranka.status = 200; await vCase("2027-03-05T12:10:00Z", kontrola); assert.equal(rez(r.id).stav, "zruseno"); assert.equal(komu("jan@test.cz").length, 1);
 });
+
+// ---------- platby navíc, pozdní platby a vracení zálohy ----------
+const seznam = async (filtr) => (await admin("rezervace.seznam", { filtr })).data.rezervace;
+test("dvojí platba: majitel se to dozví jednou, zákazník nedostane nic navíc", async () => {
+  fio(); const r = await potvrzena(); stav.fio.pohyby = [{ id: 1, castka: r.zaloha, vs: P.vs(r) }]; await kontrola();
+  assert.equal(komu("majitel@test.cz").length, 1); stav.maily.length = 0;
+  stav.fio.pohyby.push({ id: 2, castka: r.zaloha, vs: P.vs(r) }); await kontrola(); await kontrola();
+  assert.equal(rez(r.id).stav, "potvrzeno"); assert.deepEqual(komu("majitel@test.cz").length, 1); assert.match(komu("majitel@test.cz")[0], /víc, než je záloha/); assert.equal(komu("jan@test.cz").length, 0);
+});
+test("dvě platby najednou: rezervace platí a přijde upozornění na přeplatek", async () => {
+  fio(); const r = await potvrzena(); stav.fio.pohyby = [{ id: 1, castka: r.zaloha, vs: P.vs(r) }, { id: 2, castka: r.zaloha, vs: P.vs(r) }]; await kontrola();
+  assert.equal(rez(r.id).stav, "potvrzeno"); assert.equal(komu("majitel@test.cz").filter((x) => /víc, než je záloha/.test(x)).length, 1);
+});
+test("ručně označená záloha a e-mail z banky až potom: žádný planý poplach", async () => {
+  banka(); const r = await potvrzena(); await admin("rezervace.stav", { id: r.id, stav: "potvrzeno" }); mail("a", platba(r)); await kontrola();
+  assert.equal(stav.tab.platby.length, 1); assert.equal(stav.maily.length, 0);
+});
+test("platba ke zrušené rezervaci se pozná i po měsících a jde vrátit", async () => {
+  fio(); const r = await potvrzena(); await admin("rezervace.stav", { id: r.id, stav: "zruseno" }); rez(r.id).potvrzeno_v = new Date(Date.now() - 90 * 864e5).toISOString();
+  assert.equal((await seznam("zrusene"))[0].k_vraceni, undefined);
+  stav.fio.pohyby = [{ id: 5, castka: r.zaloha, vs: P.vs(r) }]; await kontrola(); assert.match(komu("majitel@test.cz")[0], /ke zrušené/);
+  assert.equal((await seznam("zrusene"))[0].k_vraceni, r.zaloha);
+  assert.equal((await admin("rezervace.vraceno", { id: r.id, castka: r.zaloha })).status, 200);
+  await kontrola(); const z = (await seznam("zrusene"))[0]; assert.equal(z.k_vraceni, undefined); assert.equal(z.vraceno_kc, r.zaloha); assert.equal(stav.tab.platby.length, 1);
+  assert.equal((await admin("rezervace.vraceno", { id: r.id, castka: r.zaloha })).status, 409);
+});
+test("po vrácení zálohy obnovená rezervace čeká na novou platbu", async () => {
+  fio(); const r = await potvrzena(); stav.fio.pohyby = [{ id: 1, castka: r.zaloha, vs: P.vs(r) }]; await kontrola(); assert.equal(rez(r.id).stav, "potvrzeno");
+  assert.equal((await admin("rezervace.vraceno", { id: r.id, castka: r.zaloha })).status, 409); // platná rezervace: není co vracet
+  assert.equal((await admin("rezervace.stav", { id: r.id, stav: "zruseno" })).data.k_vraceni, r.zaloha);
+  await admin("rezervace.stav", { id: r.id, stav: "poptavka" }); stav.maily.length = 0;
+  const p = await admin("rezervace.stav", { id: r.id, stav: "ceka_zaloha" }); assert.equal(p.status, 409); assert.match(p.data.chyba, /už máte/); assert.equal(stav.maily.length, 0);
+  assert.equal((await admin("rezervace.vraceno", { id: r.id, castka: r.zaloha })).status, 200);
+  assert.equal((await admin("rezervace.stav", { id: r.id, stav: "ceka_zaloha" })).status, 200); await kontrola(); assert.equal(rez(r.id).stav, "ceka_zaloha");
+  stav.fio.pohyby.push({ id: 2, castka: r.zaloha, vs: P.vs(r) }); await kontrola(); assert.equal(rez(r.id).stav, "potvrzeno");
+});
+test("obnovená s nevrácenou zálohou jde rovnou označit jako zaplacená; platba k obnovené přijde majiteli", async () => {
+  fio(); const r = await potvrzena(); await admin("rezervace.stav", { id: r.id, stav: "zruseno" }); await admin("rezervace.stav", { id: r.id, stav: "poptavka" });
+  stav.fio.pohyby = [{ id: 1, castka: r.zaloha, vs: P.vs(r) }]; await kontrola(); assert.match(komu("majitel@test.cz")[0], /nepotvrzené/); assert.equal(rez(r.id).stav, "poptavka");
+  assert.equal((await admin("rezervace.stav", { id: r.id, stav: "potvrzeno" })).status, 200);
+});
+test("vrácení ručně označené zálohy a pojistka na změněnou částku", async () => {
+  fio(); const r = await potvrzena(); await admin("rezervace.stav", { id: r.id, stav: "potvrzeno" }); await admin("rezervace.stav", { id: r.id, stav: "zruseno" });
+  assert.equal((await seznam("zrusene"))[0].k_vraceni, r.zaloha);
+  stav.fio.pohyby = [{ id: 1, castka: r.zaloha, vs: P.vs(r) }, { id: 2, castka: 500, vs: P.vs(r) }]; await kontrola();
+  const v = await admin("rezervace.vraceno", { id: r.id, castka: r.zaloha }); assert.equal(v.status, 409); assert.ok(stav.tab.platby.every((p) => p.stav === "zaplacena"));
+  assert.equal((await admin("rezervace.vraceno", { id: r.id, castka: r.zaloha + 500 })).status, 200); assert.equal(rez(r.id).zaplaceno_v, null);
+});
+test("omylem označenou zálohu jde v úpravě vrátit na čekání", async () => {
+  const r = await potvrzena(); await admin("rezervace.stav", { id: r.id, stav: "potvrzeno" });
+  const f = { id: r.id, karavan: r.karavan, datum_od: r.datum_od, datum_do: r.datum_do, jmeno: r.jmeno, telefon: r.telefon, email: r.email, stav: "ceka_zaloha" };
+  assert.equal((await admin("rezervace.uloz", f)).status, 200); assert.equal(rez(r.id).zaplaceno_v, null);
+});

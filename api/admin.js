@@ -25,7 +25,16 @@ async function rezervaceSeznam(b) {
   else if (f === "zrusene") q = "rezervace?select=*&order=datum_od.desc&stav=eq.zruseno&limit=200";
   else q = "rezervace?select=*&order=datum_od.desc&limit=500";
   const x = await db(q);
-  return x.ok ? oznacKolize(x) : x;
+  if (!x.ok) return x;
+  // k_vraceni = kolik peněz od zákazníka má majitel, i když rezervace neplatí
+  const v = await P.kVraceni(x.data).catch((e) => { console.error("k vrácení", e.message); return {}; });
+  x.data.forEach((r) => { if (v[r.id]) r.k_vraceni = v[r.id]; });
+  return oznacKolize(x);
+}
+// Zálohu už majitel má, takže by se o ni zákazníkovi nemělo psát znovu. Vrátí text chyby, nebo null.
+async function uzZaplaceno(r) {
+  const mam = (await P.kVraceni([r]))[r.id] || 0;
+  return mam && mam >= (r.zaloha || 0) ? "Zálohu " + cenik.kc(mam) + " k této rezervaci už máte, zákazníkovi by odešla nová výzva k platbě. Když rezervace platí, klikněte v seznamu na „Záloha zaplacena“. Když jste peníze vrátili, klikněte nejdřív na „Záloha vrácena“." : null;
 }
 
 // Nepotvrzené rezervace neblokují termín, takže se můžou překrývat.
@@ -77,13 +86,15 @@ async function rezervaceUloz(b, web) {
   const { r, chyba: ch } = rezervaceZTela(b);
   if (ch) return { status: 400, data: { chyba: ch } };
   const id = parseInt(b.id, 10);
-  let pred = null;
-  if (id) { const p = await db("rezervace?select=stav&id=eq." + id); pred = p.ok && p.data[0] ? p.data[0].stav : null; }
+  let pred = null, puvodni = null;
+  if (id) { const p = await db("rezervace?select=*&id=eq." + id); puvodni = p.ok && p.data[0]; pred = puvodni ? puvodni.stav : null; }
   // nově potvrzená rezervace: uložit lhůtu a poslat zákazníkovi údaje k záloze
   const poslat = r.stav === "ceka_zaloha" && pred !== "ceka_zaloha";
   if (poslat) {
     if (!P.lzePlatit()) return { status: 409, data: { chyba: NEJDE_PLATIT } };
     if (!r.cena) return { status: 400, data: { chyba: "Vyplňte cenu, podle ní se počítá záloha." } };
+    const uz = puvodni && await uzZaplaceno(puvodni);
+    if (uz) return { status: 409, data: { chyba: uz } };
     Object.assign(r, P.poleZalohy(r));
   }
   if (pred === "potvrzeno") delete r.zaloha; // už zaplacená záloha se úpravou nemění
@@ -119,6 +130,8 @@ async function rezervaceStav(b, web) {
       if (rr.stav === "ceka_zaloha" || rr.stav === "potvrzeno") return { status: 409, data: { chyba: "Rezervace už je potvrzená. Načtěte stránku znovu." } };
       if (!P.lzePlatit()) return { status: 409, data: { chyba: NEJDE_PLATIT } };
       if (!rr.cena) return { status: 400, data: { chyba: "Rezervace nemá cenu. Otevřete ji přes „Upravit“ a doplňte ji." } };
+      const uz = await uzZaplaceno(rr);
+      if (uz) return { status: 409, data: { chyba: uz } };
       zmena = P.poleZalohy(rr);
     }
     const chybi = await chybiVybaveni(rr.prislusenstvi, rr.datum_od, rr.datum_do, id);
@@ -143,7 +156,15 @@ async function rezervaceStav(b, web) {
     const m = sablony.zruseno(r, txt(b.zprava, 1000));
     mail = await posliMail({ to: r.email, subject: m.subject, html: m.html });
   }
-  return { status: 200, data: { ok: true, rezervace: r, mail } };
+  const vratit = r && b.stav === "zruseno" ? (await P.kVraceni([r]).catch(() => ({})))[r.id] : 0;
+  return { status: 200, data: { ok: true, rezervace: r, mail, k_vraceni: vratit || 0 } };
+}
+
+async function zalohaVracena(b) {
+  const id = parseInt(b.id, 10);
+  if (!id) return { status: 400, data: { chyba: "Chybí rezervace." } };
+  try { const v = await P.oznacVraceno(id, +b.castka); return v.chyba ? { status: 409, data: { chyba: v.chyba } } : { status: 200, data: { ok: true, rezervace: v.r } }; }
+  catch (e) { console.error(e.message); return { status: 500, data: { chyba: "Uložení se nepovedlo. Zkuste to prosím znovu." } }; }
 }
 
 // ---------- zákazníci (tabulka po letech, export do Excelu) ----------
@@ -301,6 +322,7 @@ module.exports = async (req, res) => {
     case "rezervace.seznam": { const x = await rezervaceSeznam(b); out = { status: x.ok ? 200 : 500, data: x.ok ? { rezervace: x.data } : { chyba: "Načtení se nepovedlo." } }; break; }
     case "rezervace.uloz": out = await rezervaceUloz(b, web); break;
     case "rezervace.stav": out = await rezervaceStav(b, web); break;
+    case "rezervace.vraceno": out = await zalohaVracena(b); break;
     case "zakaznici.seznam": out = await zakaznici(); break;
     case "platby.stav": out = await platbyStav(); break;
     case "rezervace.smaz": { const x = await db("rezervace?id=eq." + id, { method: "DELETE" }); out = { status: x.ok ? 200 : 500, data: { ok: x.ok } }; break; }

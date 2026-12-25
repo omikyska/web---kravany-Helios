@@ -60,7 +60,7 @@ function qr(r) {
 // ---------- potvrzení rezervace: pošle zákazníkovi údaje k záloze ----------
 // Pole, která se uloží při potvrzení (stav „čeká na zálohu“).
 function poleZalohy(r) {
-  return { stav: "ceka_zaloha", zaloha: cenik.zaloha(r.cena), potvrzeno_v: new Date().toISOString(), splatnost: splatnost(r.datum_od), mail_po_lhute: null, zruseno_proc: null };
+  return { stav: "ceka_zaloha", zaloha: cenik.zaloha(r.cena), potvrzeno_v: new Date().toISOString(), splatnost: splatnost(r.datum_od), mail_po_lhute: null, zruseno_proc: null, zaplaceno_v: null, zaplaceno_jak: null };
 }
 async function posliZalohu(r, web) {
   if (!r.email) return false;
@@ -104,6 +104,28 @@ async function uhrazeno(ids) {
   if (!x.ok) throw new Error("Platby se nepodařilo načíst.");
   x.data.forEach((p) => { const s = (soucty[p.rezervace_id] = soucty[p.rezervace_id] || { castka: 0, jak: p.zdroj }); s.castka += p.castka; s.jak = p.zdroj; });
   return soucty;
+}
+
+// ---------- vrácení zálohy ----------
+// Kolik peněz od zákazníka má majitel u rezervace, která neplatí (zrušená, nebo obnovená a zatím nepotvrzená).
+// Ručně označená záloha nemá záznam v platbách, bere se proto z rezervace.
+async function kVraceni(seznam) {
+  const l = seznam.filter((r) => r.stav === "zruseno" || r.stav === "poptavka"), soucty = await uhrazeno(l.map((r) => r.id)), v = {};
+  l.forEach((r) => { v[r.id] = Math.max((soucty[r.id] || { castka: 0 }).castka, r.zaplaceno_v ? r.zaloha || 0 : 0); });
+  return v;
+}
+// Majitel peníze vrátil (web sám nic neposílá). Vrácené platby se už nikdy nepočítají jako záloha.
+// castka = kolik měl majitel na obrazovce; když se liší, mezitím přišla další platba a nic se neoznačí.
+async function oznacVraceno(id, castka) {
+  const x = await db("rezervace?select=*&id=eq." + id), r = x.ok && x.data[0];
+  if (!x.ok) throw new Error("Rezervaci se nepodařilo načíst.");
+  const mam = r ? (await kVraceni([r]))[r.id] : 0;
+  if (!mam) return { chyba: "U téhle rezervace není co vracet. Načtěte stránku znovu." };
+  if (mam !== castka) return { chyba: "Částka se mezitím změnila na " + cenik.kc(mam) + ", nejspíš přišla další platba. Načtěte stránku znovu." };
+  const p = await db("platby?stav=eq.zaplacena&rezervace_id=eq." + id, { method: "PATCH", body: { stav: "vracena" } });
+  const y = p.ok && await db("rezervace?id=eq." + id + "&stav=in.(zruseno,poptavka)", { method: "PATCH", body: { zaplaceno_v: null, zaplaceno_jak: null, vraceno_v: new Date().toISOString(), vraceno_kc: mam }, prefer: "return=representation" });
+  if (!y || !y.ok || !y.data.length) throw new Error("Vrácení zálohy se nepodařilo uložit.");
+  return { r: y.data[0] };
 }
 
 // ---------- platební brána Comgate ----------
@@ -218,7 +240,8 @@ async function zkontrolujPlatby() {
 
   const [c, z] = await Promise.all([
     db("rezervace?select=*&stav=eq.ceka_zaloha"),
-    db("rezervace?select=*&stav=eq.zruseno&potvrzeno_v=gte." + new Date(ted - 14 * 864e5).toISOString())
+    // i zrušené, zaplacené a obnovené: zákazník od nich má platební údaje a může poslat peníze pozdě nebo podruhé
+    db("rezervace?select=*&stav=in.(zruseno,potvrzeno,poptavka)&order=potvrzeno_v.desc&potvrzeno_v=gte." + new Date(ted - 365 * 864e5).toISOString())
   ]);
   if (!c.ok || !z.ok) throw new Error("Kontrola plateb: rezervace se nepodařilo načíst.");
   const sledovane = c.data.concat(z.data), podleVs = {}, podleId = {};
@@ -253,7 +276,7 @@ async function zkontrolujPlatby() {
     }
   }
 
-  const soucty = await uhrazeno(c.data.map((r) => r.id));
+  const soucty = await uhrazeno([...new Set(c.data.concat(nove.map((n) => n.r)).map((r) => r.id))]);
   let potvrzeno = 0, zruseno = 0;
   for (const r of c.data) {
     const s = soucty[r.id];
@@ -282,13 +305,18 @@ async function zkontrolujPlatby() {
         : "Lhůta pro zálohu skončila " + den(r.splatnost) + ". Web nemůže sám ověřit, jestli peníze přišly, proto rezervaci nezrušil. Podívejte se na účet a v administraci klikněte na „Záloha zaplacena“ nebo „Zrušit“.", r);
     }
   }
-  // platby, které nestačí nebo přišly pozdě
-  for (const n of nove) {
-    if (n.r.stav === "zruseno") await napisMajiteli("Přišla platba ke zrušené rezervaci", "Dorazilo " + cenik.kc(n.castka) + ", rezervace je ale už zrušená. Buď ji v administraci obnovte (když je termín volný), nebo peníze vraťte.", n.r);
-    else if ((soucty[n.r.id] || { castka: 0 }).castka < n.r.zaloha) await napisMajiteli("Přišla jen část zálohy", "Dorazilo " + cenik.kc(n.castka) + ", záloha je " + cenik.kc(n.r.zaloha) + ". Rezervace dál čeká na doplacení.", n.r);
+  // platby, které nestačí, přišly pozdě nebo jsou navíc (na jednu rezervaci jen jedna zpráva)
+  const prislo = {};
+  nove.forEach((n) => { (prislo[n.r.id] = prislo[n.r.id] || { r: n.r, castka: 0 }).castka += n.castka; });
+  for (const { r, castka } of Object.values(prislo)) {
+    const celkem = (soucty[r.id] || { castka: 0 }).castka, kolik = "Dorazilo " + cenik.kc(castka);
+    if (r.stav === "zruseno") await napisMajiteli("Přišla platba ke zrušené rezervaci", kolik + ", rezervace je ale už zrušená. Když je termín volný a zákazník o něj stojí, klikněte v administraci na „Obnovit“ a potom na „Záloha zaplacena“. Jinak peníze vraťte a u rezervace klikněte na „Záloha vrácena“. Zákazníkovi se prosím ozvěte, web mu nic neposlal.", r);
+    else if (r.stav === "poptavka") await napisMajiteli("Přišla platba k nepotvrzené rezervaci", kolik + ", rezervace ale není potvrzená. Když termín platí, klikněte v administraci na „Záloha zaplacena“. Jinak rezervaci zrušte a peníze vraťte.", r);
+    else if (celkem > r.zaloha) await napisMajiteli("Přišlo víc, než je záloha", kolik + ", celkem už na rezervaci přišlo " + cenik.kc(celkem) + ", záloha je ale jen " + cenik.kc(r.zaloha) + ". Zákazník možná zaplatil dvakrát, nebo rovnou poslal i doplatek. Domluvte se s ním a případný přeplatek vraťte.", r);
+    else if (r.stav === "ceka_zaloha" && celkem < r.zaloha) await napisMajiteli("Přišla jen část zálohy", kolik + ", záloha je " + cenik.kc(r.zaloha) + ". Rezervace dál čeká na doplacení.", r);
   }
   await db("kontrola?klic=eq.platby", { method: "PATCH", body: Object.assign({ chyba: chyby.join(" ") || null }, chyby.length ? {} : { posledni_ok: new Date().toISOString() }) });
   return { potvrzeno, zruseno, chyby };
 }
 
-module.exports = { ucet, kartaNastavena, lzePlatit, udaje, vs, qr, poleZalohy, posliZalohu, oznacZaplaceno, zaplatKartou, zrusKarty, overKartu, otevreneKarty, vyhodnot, zkontrolujPlatby };
+module.exports = { ucet, kartaNastavena, lzePlatit, udaje, vs, qr, poleZalohy, posliZalohu, oznacZaplaceno, kVraceni, oznacVraceno, zaplatKartou, zrusKarty, overKartu, otevreneKarty, vyhodnot, zkontrolujPlatby };

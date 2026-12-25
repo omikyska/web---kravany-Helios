@@ -151,6 +151,21 @@
     if (!confirm("Přišla záloha od " + kdo(r) + "?\n\nRezervace začne závazně platit" + (r.email ? " a zákazníkovi odejde potvrzení." : "."))) return;
     zmenStav(r.id, "potvrzeno", !!r.email);
   }
+  // peníze, které majitel od zákazníka má, i když rezervace neplatí (web je sám nevrací)
+  function vratitBox(r) {
+    if (r.k_vraceni) {
+      var zrusena = r.stav === "zruseno";
+      return '<div class="adm-msg adm-msg--info adm-vratit"><strong>' + (zrusena ? "Vrátit zálohu " : "Zálohu už máte: ") + C.kc(r.k_vraceni) + "</strong><p>" +
+        (zrusena ? "Web peníze sám neposílá. Pošlete je z banky na účet, ze kterého přišly" + (r.zaplaceno_jak === "rucne" ? "" : " (platba s variabilním symbolem " + (77000000 + r.id) + ")") + ", a pak klikněte sem."
+          : "Když rezervace platí, klikněte na „Záloha zaplacena“. Když jste peníze vrátili, klikněte sem.") +
+        '</p><button type="button" class="btn btn-light btn-sm" data-vraceno="' + r.id + '">Záloha vrácena</button></div>';
+    }
+    return r.vraceno_v && r.stav === "zruseno" ? '<p class="adm-muted">Vráceno ' + C.kc(r.vraceno_kc) + ", " + new Date(r.vraceno_v).toLocaleDateString("cs-CZ") + ".</p>" : "";
+  }
+  function vraceno(r) {
+    if (!confirm("Už jste vrátili zálohu " + C.kc(r.k_vraceni) + "?\n\n" + kdo(r) + "\n\nWeb peníze neposílá, jen si zapamatuje, že jsou vrácené. Zákazníkovi nic neodejde.")) return;
+    api("rezervace.vraceno", { id: r.id, castka: r.k_vraceni }).then(function () { toast("Zapsáno, záloha je vrácená."); nactiRezervace(); }).catch(function (e) { if (e.message !== "401") toast(e.message, true); });
+  }
   function lhutaText(r) { return !r.splatnost ? "" : r.splatnost < dnesIso() ? "lhůta skončila " + cz(r.splatnost) : "zaplatit do " + cz(r.splatnost); }
   function kolizeText(r) {
     return r.kolize ? '<p class="adm-msg adm-msg--err">Termín už drží jiná rezervace, tahle nejde potvrdit.</p>' :
@@ -332,7 +347,7 @@
         '<div class="adm-rez-when"><strong>' + czKratce(r.datum_od) + " – " + cz(r.datum_do) + "</strong><small>" + dni + (dni === 1 ? " den" : dni < 5 ? " dny" : " dní") + (bezi ? " · právě probíhá" : "") + "</small></div>" +
         '<div class="adm-rez-main"><div class="adm-rez-head"><strong>' + esc(nazev(r.karavan)) + '</strong><span class="adm-badge adm-badge--' + r.stav + '">' + STAV[r.stav] + "</span></div>" + kolizeText(r) +
         (r.stav === "ceka_zaloha" ? '<p class="' + (r.splatnost < dnes ? "adm-danger" : "adm-muted") + '">Záloha ' + C.kc(r.zaloha) + ", " + lhutaText(r) + "</p>" : "") +
-        (r.zruseno_proc === "nezaplaceno" && r.stav === "zruseno" ? '<p class="adm-muted">Zrušeno automaticky, záloha nepřišla včas.</p>' : "") +
+        (r.zruseno_proc === "nezaplaceno" && r.stav === "zruseno" ? '<p class="adm-muted">Zrušeno automaticky, záloha nepřišla včas.</p>' : "") + vratitBox(r) +
         (r.stav === "blokace" ? "<p>" + esc(r.jmeno) + "</p>" :
           "<p>" + esc(r.jmeno) + ' · <a href="tel:' + esc(r.telefon) + '">' + esc(r.telefon) + "</a>" + (r.email ? ' · <a href="mailto:' + esc(r.email) + '">' + esc(r.email) + "</a>" : "") + "</p>") +
         (info.length ? '<p class="adm-muted">' + esc(info.join(" · ")) + "</p>" : "") +
@@ -345,14 +360,16 @@
   $("#rez-seznam").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     var najdi = function (id) { return rezervace.filter(function (r) { return String(r.id) === String(id); })[0]; };
-    if (b.dataset.potvrdit) potvrd(najdi(b.dataset.potvrdit));
+    if (b.dataset.vraceno) vraceno(najdi(b.dataset.vraceno));
+    else if (b.dataset.potvrdit) potvrd(najdi(b.dataset.potvrdit));
     else if (b.dataset.zaplaceno) zaplaceno(najdi(b.dataset.zaplaceno));
     else if (b.dataset.stav) {
       if (b.dataset.stav === "zruseno") return zrus(najdi(b.dataset.id));
       zmenStav(b.dataset.id, b.dataset.stav, false);
     } else if (b.dataset.upravit) otevriRezervaci(najdi(b.dataset.upravit));
     else if (b.dataset.smazat) {
-      if (!confirm("Smazat rezervaci natrvalo? Tohle nejde vrátit.")) return;
+      var sm = najdi(b.dataset.smazat);
+      if (!confirm((sm && sm.k_vraceni ? "Pozor, u této rezervace není zapsané vrácení zálohy " + C.kc(sm.k_vraceni) + ". Smazáním o ní přijdete o přehled.\n\n" : "") + "Smazat rezervaci natrvalo? Tohle nejde vrátit.")) return;
       api("rezervace.smaz", { id: b.dataset.smazat }).then(function () { toast("Smazáno."); nactiRezervace(); }).catch(function (e) { if (e.message !== "401") toast(e.message, true); });
     }
   });
@@ -361,7 +378,7 @@
   }
   function zmenStav(id, stav, poslatMail, zprava) {
     api("rezervace.stav", { id: id, stav: stav, poslatMail: poslatMail, zprava: zprava || "" }).then(function (j) {
-      toast(stav === "ceka_zaloha" ? hlaskaZaloha(j) : stav === "potvrzeno" ? (j.mail ? "Záloha zaplacená, zákazníkovi odešlo potvrzení." : "Záloha zaplacená.") : stav === "zruseno" ? (j.mail ? "Zrušeno, zákazníkovi odešel e-mail. Termín je volný." : "Zrušeno, termín je volný.") : "Uloženo.");
+      toast(stav === "ceka_zaloha" ? hlaskaZaloha(j) : stav === "potvrzeno" ? (j.mail ? "Záloha zaplacená, zákazníkovi odešlo potvrzení." : "Záloha zaplacená.") : stav === "zruseno" ? (j.mail ? "Zrušeno, zákazníkovi odešel e-mail. Termín je volný." : "Zrušeno, termín je volný.") + (j.k_vraceni ? " Nezapomeňte vrátit zálohu " + C.kc(j.k_vraceni) + " (Seznam → Zrušené)." : "") : "Uloženo.");
       nactiRezervace();
     }).catch(function (e) { if (e.message !== "401") toast(e.message, true); });
   }
@@ -376,6 +393,8 @@
       ? "Blokace " + nazev(r.karavan) + ", " + czKratce(r.datum_od) + " – " + cz(r.datum_do) + "."
       : r.jmeno + ", " + nazev(r.karavan) + ", " + czKratce(r.datum_od) + " – " + cz(r.datum_do) + ".";
     var sMailem = !blok && !!r.email;
+    $("#zrus-zaloha").hidden = r.stav !== "potvrzeno";
+    $("#zrus-zaloha").textContent = "Záloha" + (r.zaloha ? " " + C.kc(r.zaloha) : "") + " je zaplacená. Web ji sám nevrátí, peníze pošlete z banky. Po zrušení ji najdete v Seznam → Zrušené jako „Vrátit zálohu“.";
     $("#zrus-mail-box").hidden = !sMailem;
     $("#zrus-bez-mailu").hidden = sMailem || blok;
     fZrus.poslat.checked = sMailem;
