@@ -191,7 +191,7 @@
       else {
         var alt = najdiK(key, st.od, st.len);
         var lhuta = uvolniSe(key, st.od, end);
-        h += (lhuta ? '<p class="b-fl-busy b-fl-ceka">Čeká na zálohu do ' + kratce(lhuta) + "<small>pak se může uvolnit</small></p>" : '<p class="b-fl-busy">V tomto termínu obsazeno</p>') +
+        h += (lhuta ? '<p class="b-fl-busy b-fl-ceka">Čeká na zálohu' + (lhuta >= iso(new Date()) ? " do " + kratce(lhuta) + "<small>pak se může uvolnit</small>" : "<small>brzy se může uvolnit</small>") + "</p>" : '<p class="b-fl-busy">V tomto termínu obsazeno</p>') +
           (alt ? '<button type="button" class="btn-link" data-presun="' + key + "|" + iso(alt) + '">Volno od ' + cz(alt) + "</button>" : "");
       }
       return h + "</div></article>";

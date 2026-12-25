@@ -90,7 +90,7 @@ Cesta zprávy: spořitelna → e-mail na Seznamu → kopie na adresu u Resendu �
 
 Párování je zapnuté od 25. 12. 2026, ověřené na skutečném přeposlaném e-mailu. Kdyby spořitelna změnila podobu e-mailů, stačí v `api/_banka_email.js` přepnout `VZOR_OVEREN` na `false`: web pak sám nic nepotvrdí ani nezruší, jen napíše majiteli, že záloha nejspíš přišla.
 
-Za zaplacenou se bere jen zpráva z domény `csas.cz` s platným ověřením odesílatele (DKIM nebo DMARC, počítá ho Resend), která je o platbě na účet z `BANKA_UCET` a má jasnou částku a symbol. Čte se podle popisků v části Informace o transakci; zpráva pro příjemce se bere jako nedůvěryhodná, píše ji plátce. Nezaplacená rezervace se zruší ráno po lhůtě a majitel o tom dostane e-mail; protože se e-mail z banky může ztratit, je v něm i postup, jak ji obnovit. Když je převzetí už další den, web rezervaci neruší a jen majitele upozorní.
+Za zaplacenou se bere jen zpráva z domény `csas.cz` s platným ověřením odesílatele (DKIM nebo DMARC, počítá ho Resend), která je o platbě na účet z `BANKA_UCET` a má jasnou částku a symbol. Čte se podle popisků v části Informace o transakci; zpráva pro příjemce se bere jako nedůvěryhodná, píše ji plátce. Nezaplacená rezervace se zruší až ráno po prvním pracovním dni, který následuje po lhůtě (víkendy a svátky včetně Velikonoc se přeskakují), aby stihly dorazit i běžné převody. Majitel o tom dostane e-mail; protože se e-mail z banky může ztratit, je v něm i postup, jak ji obnovit. Když je převzetí už další den, web rezervaci neruší a jen majitele upozorní.
 
 Testy: `npm install` a `node --test test/platby.test.js`. Nic neposílají ani se nepřipojují k databázi.
 

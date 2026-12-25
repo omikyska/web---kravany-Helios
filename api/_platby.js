@@ -45,6 +45,22 @@ function splatnost(datum_od) {
   return predem >= lhuta ? lhuta : predem > dnes() ? predem : dnes();
 }
 
+// První pracovní den po zadaném datu (RRRR-MM-DD). O víkendech a svátcích běžné převody mezi bankami nechodí.
+const SVATKY = ["01-01", "05-01", "05-08", "07-05", "07-06", "09-28", "10-28", "11-17", "12-24", "12-25", "12-26"];
+function velikonocniNedele(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+  return Date.UTC(y, Math.floor(n / 31) - 1, (n % 31) + 1);
+}
+function pracovniDenPo(iso) {
+  let t = Date.parse(iso + "T00:00:00Z");
+  for (;;) {
+    t += 864e5;
+    const d = new Date(t), odVelikonoc = (t - velikonocniNedele(d.getUTCFullYear())) / 864e5;
+    if (d.getUTCDay() % 6 && !SVATKY.includes(d.toISOString().slice(5, 10)) && odVelikonoc !== -2 && odVelikonoc !== 1) return d.toISOString().slice(0, 10);
+  }
+}
+
 function udaje(r, web) {
   return { castka: r.zaloha, vs: vs(r), ucet: ucet(), karta: kartaNastavena(), lhuta: r.splatnost, odkaz: web + "/platba.html?kod=" + r.kod };
 }
@@ -282,14 +298,18 @@ async function zkontrolujPlatby() {
     const s = soucty[r.id];
     if (s && s.castka >= r.zaloha) { if ((await oznacZaplaceno(r.id, s.jak)).r) potvrzeno++; continue; }
     const muzeRusit = lzePlatit() && bankaOk && kartyOk && !s;
-    // Převzetí je už zítra: takovou rezervaci web sám neruší, majitel musí rozhodnout ještě dnes.
-    if (zEmailu && muzeRusit && r.splatnost <= dnes() && r.datum_od <= dnes(1) && hodina() >= 10 && !r.mail_po_lhute) {
-      if (await napisMajiteli("Záloha nepřišla", "Záloha " + cenik.kc(r.zaloha) + " (variabilní symbol " + vs(r) + ") zatím nedorazila a převzetí se blíží. Web rezervaci sám nezruší, rozhodnutí je na vás. Podívejte se prosím na účet, a když tam záloha je, klikněte v administraci na „Záloha zaplacena“.", r))
+    if (hodina() < 10) continue;
+    const blizko = r.datum_od <= dnes(1);
+    // Převod odeslaný poslední den lhůty může dorazit až další pracovní den, proto se rozhoduje až ráno po něm.
+    const docekano = dnes() > pracovniDenPo(r.splatnost);
+    if (muzeRusit && blizko) {
+      // Převzetí je nejpozději zítra: takovou rezervaci web sám neruší, majitel musí rozhodnout hned.
+      if (r.splatnost <= dnes() && !r.mail_po_lhute && await napisMajiteli("Záloha nepřišla", "Záloha " + cenik.kc(r.zaloha) + " (variabilní symbol " + vs(r) + ") zatím nedorazila a převzetí se blíží. Web rezervaci sám nezruší, rozhodnutí je na vás. Podívejte se prosím na účet, a když tam záloha je, klikněte v administraci na „Záloha zaplacena“.", r))
         await db("rezervace?id=eq." + r.id, { method: "PATCH", body: { mail_po_lhute: ted.toISOString() } });
       continue;
     }
-    if (!(r.splatnost < dnes() && hodina() >= 10)) continue; // ráno po lhůtě, aby stihly dojít platby odeslané poslední večer
-    if (muzeRusit && r.datum_od > dnes()) {
+    if (!docekano && !(blizko && r.splatnost < dnes())) continue;
+    if (muzeRusit) {
       if (!(await zrusKarty(r.id))) continue;
       const x = await db("rezervace?id=eq." + r.id + "&stav=eq.ceka_zaloha", { method: "PATCH", body: { stav: "zruseno", zruseno_proc: "nezaplaceno" }, prefer: "return=representation" });
       if (!x.ok || !x.data.length) continue;
@@ -317,4 +337,4 @@ async function zkontrolujPlatby() {
   return { potvrzeno, zruseno, chyby };
 }
 
-module.exports = { ucet, kartaNastavena, lzePlatit, udaje, vs, qr, poleZalohy, posliZalohu, oznacZaplaceno, kVraceni, oznacVraceno, zaplatKartou, zrusKarty, overKartu, otevreneKarty, vyhodnot, zkontrolujPlatby };
+module.exports = { ucet, kartaNastavena, lzePlatit, udaje, vs, qr, poleZalohy, posliZalohu, pracovniDenPo, oznacZaplaceno, kVraceni, oznacVraceno, zaplatKartou, zrusKarty, overKartu, otevreneKarty, vyhodnot, zkontrolujPlatby };

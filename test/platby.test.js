@@ -16,7 +16,7 @@ const objednej = async (o = {}) => volej("rezervace", { method: "POST", body: { 
 const potvrzena = async (o) => { const { data } = await objednej(o); const p = await admin("rezervace.stav", { id: data.id, stav: "ceka_zaloha" }); assert.equal(p.status, 200, JSON.stringify(p.data)); stav.maily.length = 0; return rez(data.id); };
 const rez = (id) => stav.tab.rezervace.find((r) => r.id === id);
 const kontrola = async () => { stav.tab.kontrola[0].spusteno = "1970-01-01T00:00:00Z"; const v = await volej("kontrola"); assert.equal(v.status, 200); };
-const poLhute = (r) => { rez(r.id).splatnost = dnes(-2); };
+const poLhute = (r) => { rez(r.id).splatnost = dnes(-12); }; // i se svátky už dávno po čekání na pracovní den
 const komu = (m) => stav.maily.filter((x) => x.to[0] === m).map((x) => x.subject);
 
 test("výše zálohy", () => {
@@ -77,12 +77,28 @@ test("symbol jen ve zprávě, cizí měna se nepočítá, dvě části se sečto
 });
 // po lhůtě se ruší až od 10 hodin ráno, testy běží v kteroukoli hodinu
 const vCase = async (iso, fn) => { const D = Date, posun = new D(iso) - D.now(); global.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + posun); } static now() { return D.now() + posun; } }; try { await fn(); } finally { global.Date = D; } };
+test("první pracovní den po lhůtě: víkend, Vánoce, Velikonoce, přelom roku", () => {
+  for (const [a, b] of [["2027-03-03", "2027-03-04"], ["2027-03-05", "2027-03-08"], ["2027-03-07", "2027-03-08"], ["2026-12-23", "2026-12-28"], ["2026-12-31", "2027-01-04"], ["2027-03-25", "2027-03-30"], ["2026-04-02", "2026-04-07"], ["2028-04-13", "2028-04-18"], ["2027-07-02", "2027-07-07"], ["2027-10-27", "2027-10-29"], ["2028-02-28", "2028-02-29"]]) assert.equal(P.pracovniDenPo(a), b, a);
+});
+test("lhůta končí v neděli: platba připsaná v pondělí odpoledne rezervaci zachrání", async () => {
+  fio(); let r;
+  await vCase("2027-03-04T12:00:00Z", async () => { r = await potvrzena({ od: "2027-05-01", do: "2027-05-08" }); }); assert.equal(rez(r.id).splatnost, "2027-03-07");
+  await vCase("2027-03-08T12:00:00Z", kontrola); assert.equal(rez(r.id).stav, "ceka_zaloha"); assert.equal(stav.maily.length, 0);
+  stav.fio.pohyby = [{ id: 1, castka: r.zaloha, vs: P.vs(r) }]; await vCase("2027-03-08T15:00:00Z", kontrola); assert.equal(rez(r.id).stav, "potvrzeno");
+});
+test("převzetí zítra a lhůta skončila včera: web nezruší, jen jednou upozorní", async () => {
+  fio(); let r;
+  await vCase("2027-03-01T12:00:00Z", async () => { r = await potvrzena({ od: "2027-03-06", do: "2027-03-12" }); }); assert.equal(rez(r.id).splatnost, "2027-03-04");
+  await vCase("2027-03-05T12:00:00Z", async () => { await kontrola(); await kontrola(); }); await vCase("2027-03-06T12:00:00Z", kontrola);
+  assert.equal(rez(r.id).stav, "ceka_zaloha"); assert.equal(komu("majitel@test.cz").length, 1); assert.equal(komu("jan@test.cz").length, 0);
+});
 test("nezaplacená se po lhůtě zruší, ale až ráno", async () => {
   fio();
   await vCase("2027-03-01T12:00:00Z", async () => { var r = await potvrzena(); stav.r = r; });
   await vCase("2027-03-04T22:30:00Z", async () => { await kontrola(); assert.equal(rez(stav.r.id).stav, "ceka_zaloha"); });
-  await vCase("2027-03-05T07:00:00Z", async () => { await kontrola(); assert.equal(rez(stav.r.id).stav, "ceka_zaloha"); });
-  await vCase("2027-03-05T09:30:00Z", async () => { await kontrola(); await kontrola(); });
+  await vCase("2027-03-05T12:00:00Z", async () => { await kontrola(); assert.equal(rez(stav.r.id).stav, "ceka_zaloha"); }); // pátek, převody ještě chodí
+  await vCase("2027-03-06T07:00:00Z", async () => { await kontrola(); assert.equal(rez(stav.r.id).stav, "ceka_zaloha"); });
+  await vCase("2027-03-06T09:30:00Z", async () => { await kontrola(); await kontrola(); });
   assert.equal(rez(stav.r.id).stav, "zruseno"); assert.equal(rez(stav.r.id).zruseno_proc, "nezaplaceno");
   assert.equal(komu("jan@test.cz").length, 1); assert.equal(komu("majitel@test.cz").length, 1);
 });
@@ -180,9 +196,10 @@ test("e-mail z banky: před ověřením vzoru jen napíše majiteli a nic neruš
   poLhute(r); await kontrola(); assert.equal(rez(r.id).stav, "ceka_zaloha");
 }));
 test("e-mail z banky potvrdí rezervaci právě jednou, i když přijde dvakrát", async () => {
-  banka(); const r = await potvrzena(); mail("a", platba(r, "1 500,00")); mail("b", platba(r, "1 500,00"), { message_id: "<a@csas.cz>" });
+  banka(); const r = await potvrzena(), pul = r.zaloha / 2 + ",00"; // v sezóně je záloha 4 000 Kč
+  mail("a", platba(r, pul)); mail("b", platba(r, pul), { message_id: "<a@csas.cz>" });
   await kontrola(); assert.equal(rez(r.id).stav, "ceka_zaloha"); assert.equal(stav.tab.platby.length, 1);
-  mail("c", platba(r, "1 500,00")); await kontrola(); await kontrola();
+  mail("c", platba(r, pul)); await kontrola(); await kontrola();
   assert.equal(rez(r.id).stav, "potvrzeno"); assert.equal(komu("jan@test.cz").length, 1); assert.equal((await admin("platby.stav")).data.banka, true);
 });
 test("podvržený nebo nejednoznačný e-mail nic nepotvrdí, jen upozorní", async () => {
@@ -194,9 +211,9 @@ test("e-maily: po lhůtě zruší bez předchozího varování; při výpadku a 
   await vCase("2027-03-01T12:00:00Z", async () => { r = await potvrzena({ od: "2027-05-01", do: "2027-05-08" }); });
   await vCase("2027-03-04T12:00:00Z", async () => { await kontrola(); mail("x", text({ castka: "1,00", vs: "77000999" })); await kontrola(); await kontrola(); });
   assert.equal(stav.maily.length, 0); assert.equal(rez(r.id).stav, "ceka_zaloha");
-  await vCase("2027-03-05T07:00:00Z", kontrola); assert.equal(rez(r.id).stav, "ceka_zaloha");
-  stav.schranka.status = 401; await vCase("2027-03-05T12:00:00Z", kontrola); assert.equal(rez(r.id).stav, "ceka_zaloha"); assert.match(stav.tab.kontrola[0].chyba, /RESEND_CTENI/);
-  stav.maily.length = 0; stav.schranka.status = 200; await vCase("2027-03-05T12:10:00Z", kontrola); assert.equal(rez(r.id).stav, "zruseno");
+  await vCase("2027-03-05T12:00:00Z", kontrola); await vCase("2027-03-06T07:00:00Z", kontrola); assert.equal(rez(r.id).stav, "ceka_zaloha");
+  stav.schranka.status = 401; await vCase("2027-03-06T12:00:00Z", kontrola); assert.equal(rez(r.id).stav, "ceka_zaloha"); assert.match(stav.tab.kontrola[0].chyba, /RESEND_CTENI/);
+  stav.maily.length = 0; stav.schranka.status = 200; await vCase("2027-03-06T12:10:00Z", kontrola); assert.equal(rez(r.id).stav, "zruseno");
   assert.equal(komu("jan@test.cz").length, 1); assert.equal(komu("majitel@test.cz").length, 1); assert.match(komu("majitel@test.cz")[0], /se zrušila/);
 });
 test("e-maily: převzetí zítra a záloha nikde – web neruší a majitel se to dozví den předem, jen jednou", async () => {
