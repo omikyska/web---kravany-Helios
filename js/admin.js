@@ -412,6 +412,8 @@
     $("#zrus-co").textContent = blok
       ? "Blokace " + nazev(r.karavan) + ", " + czKratce(r.datum_od) + " – " + cz(r.datum_do) + "."
       : r.jmeno + ", " + nazev(r.karavan) + ", " + czKratce(r.datum_od) + " – " + cz(r.datum_do) + ".";
+    $("#zrus-tel").hidden = blok || !r.telefon;
+    $("#zrus-tel-cislo").textContent = r.telefon || ""; $("#zrus-tel-cislo").href = "tel:" + String(r.telefon || "").replace(/[^\d+]/g, "");
     var sMailem = !blok && !!r.email;
     $("#zrus-zaloha").hidden = r.stav !== "potvrzeno";
     $("#zrus-zaloha").textContent = "Záloha" + (r.zaloha ? " " + C.kc(r.zaloha) : "") + " je zaplacená. Web ji sám nevrátí, peníze pošlete z banky. Po zrušení ji najdete v Seznam → Zrušené jako „Vrátit zálohu“.";

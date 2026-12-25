@@ -281,23 +281,21 @@ async function zkontrolujPlatby() {
   for (const r of c.data) {
     const s = soucty[r.id];
     if (s && s.castka >= r.zaloha) { if ((await oznacZaplaceno(r.id, s.jak)).r) potvrzeno++; continue; }
-    // E-mail z banky se může ztratit, proto se majitel den předem dozví, že se rezervace zruší, a může tomu zabránit.
     const muzeRusit = lzePlatit() && bankaOk && kartyOk && !s;
-    if (zEmailu && muzeRusit && r.splatnost <= dnes() && hodina() >= 10 && !r.mail_po_lhute) {
-      const zrusiSe = r.datum_od > dnes(1);
-      if (await napisMajiteli(zrusiSe ? "Zítra se zruší nezaplacená rezervace" : "Záloha nepřišla", "Záloha " + cenik.kc(r.zaloha) + " (variabilní symbol " + vs(r) + ") zatím nedorazila. Podívejte se prosím na účet. Pokud tam je, klikněte v administraci na „Záloha zaplacena“. " + (zrusiSe ? "Jinak se rezervace zítra dopoledne sama zruší." : "Převzetí je už zítra, proto web rezervaci sám nezruší a rozhodnutí je na vás."), r))
+    // Převzetí je už zítra: takovou rezervaci web sám neruší, majitel musí rozhodnout ještě dnes.
+    if (zEmailu && muzeRusit && r.splatnost <= dnes() && r.datum_od <= dnes(1) && hodina() >= 10 && !r.mail_po_lhute) {
+      if (await napisMajiteli("Záloha nepřišla", "Záloha " + cenik.kc(r.zaloha) + " (variabilní symbol " + vs(r) + ") zatím nedorazila a převzetí se blíží. Web rezervaci sám nezruší, rozhodnutí je na vás. Podívejte se prosím na účet, a když tam záloha je, klikněte v administraci na „Záloha zaplacena“.", r))
         await db("rezervace?id=eq." + r.id, { method: "PATCH", body: { mail_po_lhute: ted.toISOString() } });
       continue;
     }
     if (!(r.splatnost < dnes() && hodina() >= 10)) continue; // ráno po lhůtě, aby stihly dojít platby odeslané poslední večer
     if (muzeRusit && r.datum_od > dnes()) {
-      if (zEmailu && ted - new Date(r.mail_po_lhute) < 20 * 36e5) continue; // majitel musí mít čas zareagovat
       if (!(await zrusKarty(r.id))) continue;
       const x = await db("rezervace?id=eq." + r.id + "&stav=eq.ceka_zaloha", { method: "PATCH", body: { stav: "zruseno", zruseno_proc: "nezaplaceno" }, prefer: "return=representation" });
       if (!x.ok || !x.data.length) continue;
       zruseno++;
       if (r.email) { const m = sablony.nezaplaceno(r); await posliMail({ to: r.email, subject: m.subject, html: m.html }); }
-      await napisMajiteli("Nezaplacená rezervace se zrušila", "Záloha nepřišla do " + den(r.splatnost) + ". Termín je na webu znovu volný.", r);
+      await napisMajiteli("Nezaplacená rezervace se zrušila", "Záloha nepřišla do " + den(r.splatnost) + " a termín je na webu znovu volný. Zákazníkovi jsme to napsali. Kdyby peníze (variabilní symbol " + vs(r) + ") na účtu přece jen byly, klikněte v administraci v Seznam → Zrušené na „Obnovit“ a potom na „Záloha zaplacena“.", r);
     } else if (!r.mail_po_lhute) {
       await db("rezervace?id=eq." + r.id, { method: "PATCH", body: { mail_po_lhute: ted.toISOString() } });
       await napisMajiteli("Zkontrolujte zálohu", s
