@@ -16,7 +16,7 @@ Nasazuje se automaticky na Vercel při každém pushi na větev `main`.
 - `js/karavany.js` – fotky, videoprohlídky, půdorysy a ceny karavanů (pro galerii a kalendář)
 - `js/cenik.js` – **ceník** (ceny karavanů, příslušenství, příplatky). Používá ho kalkulačka i server, ceny se mění jen tady
 - `js/rezervace.js` – rezervace a přehled obsazenosti na stránce `obsazenost.html`
-- `js/pristaveni.js` – přistavení karavanu: zákazník napíše, kam jede, a spočítá se vzdálenost po silnici z Litvínovic a cena (mapa OpenStreetMap, hledání Nominatim, trasa OSRM, bez klíčů). Na úvodní stránce i v rezervaci; místo se připíše do poznámky rezervace. Počítá se vzdálenost jedním směrem × `zaKm` z ceníku
+- `js/pristaveni.js` – přistavení karavanu: zákazník napíše, kam jede, a spočítá se vzdálenost po silnici z letiště Planá u Č. Budějovic (48.950555, 14.447668) a cena (mapa OpenStreetMap, hledání Nominatim, trasa OSRM, bez klíčů). Na úvodní stránce i v rezervaci; místo se připíše do poznámky rezervace. Počítá se vzdálenost jedním směrem × `zaKm` z ceníku
 - `js/akce.js` – **akční nabídky** na úvodní stránce. Přidat, upravit nebo smazat akci = upravit seznam v tomto souboru (`platiDo` = po tomto datu akce sama zmizí)
 - `js/obsazenost.js` – ručně zapsané obsazené termíny (doplňují rezervace z databáze); formát `["RRRR-MM-DD","RRRR-MM-DD"]`, oba dny včetně
 - `images/` – upravené fotky karavanů (`images/thumb/` = náhledy), `images/logo.svg` = logo

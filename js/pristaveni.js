@@ -4,7 +4,7 @@
 //   vysledek = { km, cena, misto, lat, lon }
 (function () {
   var C = window.HeliosCenik;
-  var START = { lat: 48.9588, lon: 14.4484, nazev: "Karavany Helios, Litvínovice" };
+  var START = { lat: 48.950555, lon: 14.447668, nazev: "Letiště Planá u Českých Budějovic" };
   var ZEME = "cz,sk,at,de,pl,hu,si,hr,it,ch";
   var leafletSlib;
 
@@ -71,7 +71,7 @@
       if (!mapa) return;
       vrstva.clearLayers();
       window.L.circleMarker([START.lat, START.lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#1d4a6d", fillOpacity: 1 })
-        .bindTooltip("Odtud karavan vezeme: Litvínovice u Č. Budějovic", { permanent: !aktualni, direction: "top" }).addTo(vrstva);
+        .bindTooltip("Odtud karavan vezeme: letiště Planá u Č. Budějovic", { permanent: !aktualni, direction: "top" }).addTo(vrstva);
     }
     function kresliTrasu(v) {
       if (!mapa) return;
@@ -90,7 +90,7 @@
         vysl.innerHTML =
           '<div class="pr-cisla"><div><small>Vzdálenost po silnici</small><strong>' + v.km + ' km</strong></div>' +
           '<div><small>Přistavení karavanu</small><strong>' + kc(v.cena) + "</strong></div></div>" +
-          '<p class="pr-pozn">Z Litvínovic u Českých Budějovic do místa ' + esc(v.misto) + ", " + zaKm() + " Kč za km. Po pobytu karavan zase odvezeme.</p>" +
+          '<p class="pr-pozn">Z letiště Planá u Českých Budějovic do místa ' + esc(v.misto) + ", " + zaKm() + " Kč za km. Účtujeme jen cestu tam, po pobytu karavan odvezeme bez příplatku.</p>" +
           (o.odkaz ? '<a class="btn btn-primary" href="obsazenost.html?misto=' + encodeURIComponent(v.misto) + "&lat=" + v.lat + "&lon=" + v.lon + '#rezervace">Zjistit volný termín s přistavením</a>' : "");
         kresliTrasu(v);
       }
