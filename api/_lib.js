@@ -120,7 +120,7 @@ const sablony = {
         <p><strong>Co bude dál:</strong></p>
         <ol style="padding-left:20px">
           <li>Rezervaci zkontrolujeme a do 24 hodin potvrdíme e-mailem. Od té chvíle vám termín držíme.</li>
-          <li>V něm najdete údaje k platbě zálohy ${cenik.kc(v.zaloha)}. Zaplatit ji bude potřeba do 3 dnů.</li>
+          <li>V něm najdete údaje k platbě zálohy ${cenik.kc(v.zaloha)}. Zaplatit ji bude potřeba do 2 dnů.</li>
           <li>Jakmile záloha přijde, termín je závazně váš.</li>
         </ol>
         <p>Zatím prosím nic neplaťte.</p>

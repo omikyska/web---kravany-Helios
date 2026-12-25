@@ -60,7 +60,7 @@ Dokud není nastaveno, kalkulačka funguje a rezervace se odešle e-mailem (otev
 
 ## Platby
 
-Záloha je 3 000 Kč, u pronájmu nad 10 000 Kč 4 000 Kč (nikdy víc než celá cena). Mění se v `js/cenik.js` ve funkci `zaloha`. Na zaplacení jsou 3 dny od potvrzení, nejpozději den před převzetím.
+Záloha je 3 000 Kč, u pronájmu nad 10 000 Kč 4 000 Kč (nikdy víc než celá cena). Mění se v `js/cenik.js` ve funkci `zaloha`. Na zaplacení jsou 2 dny od potvrzení, nejpozději den před převzetím.
 
 Každá rezervace má vlastní variabilní symbol (77000000 + číslo rezervace). Podle něj a částky web pozná, kdo zaplatil:
 - **Převod na účet:** web čte příchozí platby z Fio banky přes její API, nebo z e-mailů České spořitelny (viz níže). U jiné banky se převod označí ručně v administraci tlačítkem **Záloha zaplacena**.

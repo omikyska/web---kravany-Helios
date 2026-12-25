@@ -144,7 +144,7 @@
   // majitel potvrdil → zákazníkovi odejdou údaje k záloze; záloha zaplacená → rezervace platí
   function kdo(r) { return r.jmeno + " (" + czKratce(r.datum_od) + " – " + cz(r.datum_do) + ")"; }
   function potvrd(r) {
-    if (!confirm("Potvrdit rezervaci " + kdo(r) + "?\n\n" + (r.email ? "Zákazníkovi odejde e-mail s údaji k záloze" : "Zákazník nemá e-mail, údaje k záloze mu řekněte telefonem") + ". Na zaplacení má 3 dny, termín se na webu ukáže jako „čeká na zálohu“.")) return;
+    if (!confirm("Potvrdit rezervaci " + kdo(r) + "?\n\n" + (r.email ? "Zákazníkovi odejde e-mail s údaji k záloze" : "Zákazník nemá e-mail, údaje k záloze mu řekněte telefonem") + ". Na zaplacení má 2 dny, termín se na webu ukáže jako „čeká na zálohu“.")) return;
     zmenStav(r.id, "ceka_zaloha");
   }
   function zaplaceno(r) {

@@ -106,7 +106,7 @@
 
   // ---------- kalendář ----------
   var LEG_CEKA = '<span class="l-waiting">čeká na zálohu</span>';
-  var VYSVETLENI = '<p class="cal-note"><strong>Čeká na zálohu:</strong> karavan má někdo zamluvený, ale ještě nezaplatil. Když to nestihne do 3 dnů od potvrzení, rezervace se zruší a termín se znovu uvolní.</p>';
+  var VYSVETLENI = '<p class="cal-note"><strong>Čeká na zálohu:</strong> karavan má někdo zamluvený, ale ještě nezaplatil. Když to nestihne do 2 dnů od potvrzení, rezervace se zruší a termín se znovu uvolní.</p>';
   var cal = $("#calendar");
   function monthHtml(y, m) {
     var first = new Date(y, m, 1), offset = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
@@ -405,7 +405,7 @@
           var done = $("#b-sum-done");
           done.innerHTML = '<p class="b-sum-car">Děkujeme, počítáme s vámi</p>' +
             "<p>" + esc(v.karavan) + ", " + cz(st.od) + " až " + cz(doo()) + ", celkem <strong>" + kc(v.celkem) + "</strong>.</p>" +
-            "<p><strong>Co bude dál:</strong> do 24 hodin rezervaci potvrdíme a na " + esc(data.email) + " pošleme údaje k záloze " + kc(v.zaloha) + ". Zaplatit ji bude potřeba do 3 dnů, tím je termín závazně váš.</p>" +
+            "<p><strong>Co bude dál:</strong> do 24 hodin rezervaci potvrdíme a na " + esc(data.email) + " pošleme údaje k záloze " + kc(v.zaloha) + ". Zaplatit ji bude potřeba do 2 dnů, tím je termín závazně váš.</p>" +
             '<button type="button" class="btn btn-ghost" id="b-znovu">Spočítat další termín</button>';
           $("#b-sum-live").hidden = true; done.hidden = false;
           done.querySelector("#b-znovu").addEventListener("click", function () {

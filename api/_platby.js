@@ -10,7 +10,7 @@ const QRCode = require("qrcode");
 const { cenik, db, posliMail, dnes, den, sablony, MAJITEL, env } = require("./_lib");
 const BE = require("./_banka_email");
 
-const DNI_NA_ZALOHU = 3;
+const DNI_NA_ZALOHU = 2;
 const COMGATE = "https://payments.comgate.cz/v2.0/";
 
 // ---------- platební údaje ----------
@@ -37,7 +37,7 @@ const lzePlatit = () => !!ucet() || kartaNastavena();
 // Variabilní symbol se odvozuje z čísla rezervace, takže platbu jde vždy přiřadit.
 const vs = (r) => String(77000000 + Number(r.id));
 
-// Do kdy zaplatit: 3 dny od potvrzení, nejpozději den před převzetím.
+// Do kdy zaplatit: 2 dny od potvrzení, nejpozději den před převzetím.
 function splatnost(datum_od) {
   const p = datum_od.split("-").map(Number);
   const predem = new Date(Date.UTC(p[0], p[1] - 1, p[2] - 1)).toISOString().slice(0, 10);

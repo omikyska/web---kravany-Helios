@@ -41,11 +41,11 @@ test("potvrzení: čeká na zálohu, e-mail s QR, termín blokovaný, druhou nej
   const a = (await objednej()).data.id, b = (await objednej({ email: "eva@test.cz" })).data.id;
   stav.maily.length = 0;
   const p = await admin("rezervace.stav", { id: a, stav: "ceka_zaloha" });
-  assert.equal(p.data.mail, true); assert.equal(rez(a).splatnost, dnes(3)); assert.equal(rez(a).zaloha, cenik.zaloha(rez(a).cena));
+  assert.equal(p.data.mail, true); assert.equal(rez(a).splatnost, dnes(2)); assert.equal(rez(a).zaloha, cenik.zaloha(rez(a).cena));
   const m = stav.maily[0];
   assert.match(m.html, /cid:qr-platba/); assert.match(m.html, new RegExp(UCET)); assert.match(m.html, new RegExp(P.vs(rez(a)))); assert.match(m.html, new RegExp("https://web.test/platba.html\\?kod=" + rez(a).kod));
   assert.equal(m.attachments[0].content_id, "qr-platba");
-  assert.deepEqual((await volej("obsazenost")).data.ceka, { knaus: [[dnes(40), dnes(47), dnes(3)]] });
+  assert.deepEqual((await volej("obsazenost")).data.ceka, { knaus: [[dnes(40), dnes(47), dnes(2)]] });
   assert.equal((await admin("rezervace.stav", { id: b, stav: "ceka_zaloha" })).status, 409);
   assert.equal(rez(b).stav, "poptavka");
   assert.equal((await admin("rezervace.seznam", { filtr: "nove" })).data.rezervace[0].kolize, true);
@@ -82,19 +82,19 @@ test("první pracovní den po lhůtě: víkend, Vánoce, Velikonoce, přelom rok
 });
 test("lhůta končí v neděli: platba připsaná v pondělí odpoledne rezervaci zachrání", async () => {
   fio(); let r;
-  await vCase("2027-03-04T12:00:00Z", async () => { r = await potvrzena({ od: "2027-05-01", do: "2027-05-08" }); }); assert.equal(rez(r.id).splatnost, "2027-03-07");
+  await vCase("2027-03-05T12:00:00Z", async () => { r = await potvrzena({ od: "2027-05-01", do: "2027-05-08" }); }); assert.equal(rez(r.id).splatnost, "2027-03-07");
   await vCase("2027-03-08T12:00:00Z", kontrola); assert.equal(rez(r.id).stav, "ceka_zaloha"); assert.equal(stav.maily.length, 0);
   stav.fio.pohyby = [{ id: 1, castka: r.zaloha, vs: P.vs(r) }]; await vCase("2027-03-08T15:00:00Z", kontrola); assert.equal(rez(r.id).stav, "potvrzeno");
 });
 test("převzetí zítra a lhůta skončila včera: web nezruší, jen jednou upozorní", async () => {
   fio(); let r;
-  await vCase("2027-03-01T12:00:00Z", async () => { r = await potvrzena({ od: "2027-03-06", do: "2027-03-12" }); }); assert.equal(rez(r.id).splatnost, "2027-03-04");
+  await vCase("2027-03-02T12:00:00Z", async () => { r = await potvrzena({ od: "2027-03-06", do: "2027-03-12" }); }); assert.equal(rez(r.id).splatnost, "2027-03-04");
   await vCase("2027-03-05T12:00:00Z", async () => { await kontrola(); await kontrola(); }); await vCase("2027-03-06T12:00:00Z", kontrola);
   assert.equal(rez(r.id).stav, "ceka_zaloha"); assert.equal(komu("majitel@test.cz").length, 1); assert.equal(komu("jan@test.cz").length, 0);
 });
 test("nezaplacená se po lhůtě zruší, ale až ráno", async () => {
   fio();
-  await vCase("2027-03-01T12:00:00Z", async () => { var r = await potvrzena(); stav.r = r; });
+  await vCase("2027-03-02T12:00:00Z", async () => { var r = await potvrzena(); stav.r = r; });
   await vCase("2027-03-04T22:30:00Z", async () => { await kontrola(); assert.equal(rez(stav.r.id).stav, "ceka_zaloha"); });
   await vCase("2027-03-05T12:00:00Z", async () => { await kontrola(); assert.equal(rez(stav.r.id).stav, "ceka_zaloha"); }); // pátek, převody ještě chodí
   await vCase("2027-03-06T07:00:00Z", async () => { await kontrola(); assert.equal(rez(stav.r.id).stav, "ceka_zaloha"); });
@@ -208,7 +208,7 @@ test("podvržený nebo nejednoznačný e-mail nic nepotvrdí, jen upozorní", as
 });
 test("e-maily: po lhůtě zruší bez předchozího varování; při výpadku a bez prvního e-mailu neruší", async () => {
   banka(); let r;
-  await vCase("2027-03-01T12:00:00Z", async () => { r = await potvrzena({ od: "2027-05-01", do: "2027-05-08" }); });
+  await vCase("2027-03-02T12:00:00Z", async () => { r = await potvrzena({ od: "2027-05-01", do: "2027-05-08" }); });
   await vCase("2027-03-04T12:00:00Z", async () => { await kontrola(); mail("x", text({ castka: "1,00", vs: "77000999" })); await kontrola(); await kontrola(); });
   assert.equal(stav.maily.length, 0); assert.equal(rez(r.id).stav, "ceka_zaloha");
   await vCase("2027-03-05T12:00:00Z", kontrola); await vCase("2027-03-06T07:00:00Z", kontrola); assert.equal(rez(r.id).stav, "ceka_zaloha");
