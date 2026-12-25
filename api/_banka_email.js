@@ -1,7 +1,7 @@
 // Příchozí platby z e-mailů České spořitelny (George → Informační zprávy → Příchozí platby).
 // Seznam přeposílá kopie na adresu BANKA_EMAIL u Resendu a web si je při kontrole plateb vyzvedne.
 //   BANKA_EMAIL     adresa pro přeposílání, např. banka-x7k2@abcd.resend.app
-//   RESEND_CTENI    (nepovinné) klíč Resend s oprávněním „Full access“, když RESEND_API_KEY umí jen odesílat
+//   RESEND_CTENI    (nepovinné) klíč Resend s oprávněním „Full access“, když RESEND_API_KEY umí jen odesílat (ve Vercelu je uložený jako RESEND_CTENTI, přejmenovat tajnou hodnotu nejde)
 // Z e-mailu se ukládá jen částka, variabilní symbol a výsledek ověření, nikdy text ani jména.
 const { db, env, dnes } = require("./_lib");
 
@@ -48,7 +48,7 @@ M.overOdesilatele = (m) => {
 };
 
 async function resend(cesta) {
-  const r = await fetch("https://api.resend.com/emails/receiving" + cesta, { headers: { authorization: "Bearer " + (env("RESEND_CTENI") || env("RESEND_API_KEY")) } });
+  const r = await fetch("https://api.resend.com/emails/receiving" + cesta, { headers: { authorization: "Bearer " + (env("RESEND_CTENI") || env("RESEND_CTENTI") || env("RESEND_API_KEY")) } });
   if (r.ok) return r.json();
   const j = await r.json().catch(() => ({}));
   throw new Error(r.status === 401 || r.status === 403 ? "E-maily z banky nejde číst: klíč Resend umí jen odesílat. Doplňte RESEND_CTENI (README, část Platby)." : "E-maily z banky se nepodařilo načíst (" + r.status + " " + (j.name || "") + ").");
