@@ -80,7 +80,7 @@ Nastavení ve Vercelu (Settings → Environment Variables, prostředí Productio
 
 Cesta zprávy: spořitelna → e-mail na Seznamu → kopie na adresu u Resendu → web si ji při kontrole plateb vyzvedne (`api/_banka_email.js`). Ukládá se jen částka, variabilní symbol a výsledek ověření. Celá zpráva zůstává v Resendu podle jeho doby uchování.
 
-1. **Resend:** Emails → Receiving → tři tečky → Receiving address ukáže doménu `….resend.app`. Před zavináč patří něco, co nejde uhodnout, např. `banka-` a pár náhodných znaků. Celou adresu uložit do `BANKA_EMAIL`.
+1. **Resend:** v Inboxes je schránka „Platby z banky“ (`banka@karavanyhelios.cz`, založená s přeposíláním, bez změny DNS). Její **Receiving address** na `….resend.app` patří do `BANKA_EMAIL` a do pravidla na Seznamu. Na `banka@karavanyhelios.cz` se přímo psát nedá.
 2. **George** (na počítači): ikona profilu → Informační zprávy → Příchozí platby → Aktivovat, vybrat účet a e-mail.
 3. **Seznam** (na počítači): ozubené kolečko → Pravidla → Vytvořit nové pravidlo. Podmínky: **Od** obsahuje adresa banky (opsat z jejího e-mailu), **Zpráva** obsahuje `77000`. Akce: **Pošli kopii** na `BANKA_EMAIL`. Druhá podmínka zařídí, že ven odejdou jen platby za rezervace.
 4. **Zkouška:** poslat si 1 Kč s variabilním symbolem `77000999`. Administrace do 10 minut ukáže, co web z e-mailu přečetl.
