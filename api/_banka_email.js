@@ -6,8 +6,9 @@
 const { db, env, dnes } = require("./_lib");
 
 const M = {
-  // Dokud není čtení ověřené na skutečném e-mailu ze spořitelny, web platby sám nepotvrzuje, jen píše majiteli.
-  VZOR_OVEREN: false
+  // Čtení je ověřené na skutečném přeposlaném e-mailu (25. 12. 2026). Kdyby spořitelna změnila podobu e-mailů,
+  // přepněte na false: web pak platby sám nepotvrzuje ani nic neruší, jen píše majiteli.
+  VZOR_OVEREN: true
 };
 
 const adresa = () => env("BANKA_EMAIL").trim();
