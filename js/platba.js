@@ -19,7 +19,7 @@
       '<div class="pl-castka"><strong>' + kc(d.castka) + "</strong><span>zaplaťte prosím do<b>" + cz(d.lhuta) + "</b></span></div>" +
       (d.karta ? '<button type="button" class="btn btn-brown" id="pl-karta">Zaplatit kartou online</button><p class="b-alert" id="pl-chyba" hidden></p>' : "") +
       (d.karta && d.ucet ? '<div class="pl-nebo">nebo převodem</div>' : "") +
-      (d.ucet ? '<div class="pl-prevod"><img src="/api/platba?qr=' + encodeURIComponent(kod) + '" alt="QR platba, naskenujte v bankovní aplikaci" width="170" height="170">' +
+      (d.ucet ? '<p>Zaplaťte prosím <strong>okamžitou platbou</strong>. Peníze dorazí hned, i o víkendu a ve svátek. Běžný převod může přijít až po lhůtě.</p><div class="pl-prevod"><img src="/api/platba?qr=' + encodeURIComponent(kod) + '" alt="QR platba, naskenujte v bankovní aplikaci" width="170" height="170">' +
         "<dl><dt>Číslo účtu</dt><dd>" + esc(d.ucet.cislo) + "</dd><dt>Částka</dt><dd>" + kc(d.castka) + "</dd><dt>Variabilní symbol</dt><dd>" + esc(d.vs) + "</dd></dl></div>" : "") +
       '<p class="pl-pozn">Jakmile platba dorazí, pošleme vám potvrzení e-mailem. Bez zaplacení do ' + cz(d.lhuta) + " se rezervace zruší a termín se uvolní.</p>";
     var b = document.querySelector("#pl-karta");

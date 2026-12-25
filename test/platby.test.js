@@ -44,7 +44,7 @@ test("potvrzení: čeká na zálohu, e-mail s QR, termín blokovaný, druhou nej
   assert.equal(p.data.mail, true); assert.equal(rez(a).splatnost, dnes(2)); assert.equal(rez(a).zaloha, cenik.zaloha(rez(a).cena));
   const m = stav.maily[0];
   assert.match(m.html, /cid:qr-platba/); assert.match(m.html, new RegExp(UCET)); assert.match(m.html, new RegExp(P.vs(rez(a)))); assert.match(m.html, new RegExp("https://web.test/platba.html\\?kod=" + rez(a).kod));
-  assert.equal(m.attachments[0].content_id, "qr-platba");
+  assert.equal(m.attachments[0].content_id, "qr-platba"); assert.match(m.html, /okamžitou platbou/);
   assert.deepEqual((await volej("obsazenost")).data.ceka, { knaus: [[dnes(40), dnes(47), dnes(2)]] });
   assert.equal((await admin("rezervace.stav", { id: b, stav: "ceka_zaloha" })).status, 409);
   assert.equal(rez(b).stav, "poptavka");

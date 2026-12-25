@@ -69,7 +69,8 @@ function qr(r) {
   const u = ucet();
   if (!u) return Promise.resolve(null);
   // formát „QR Platba“, který umí načíst všechny české bankovní aplikace
-  const spayd = "SPD*1.0*ACC:" + u.iban + "*AM:" + Number(r.zaloha).toFixed(2) + "*CC:CZK*X-VS:" + vs(r) + "*MSG:ZALOHA KARAVAN " + r.datum_od;
+  // PT:IP = okamžitá platba; banka, která ji neumí, pošle běžný převod
+  const spayd = "SPD*1.0*ACC:" + u.iban + "*AM:" + Number(r.zaloha).toFixed(2) + "*CC:CZK*PT:IP*X-VS:" + vs(r) + "*MSG:ZALOHA KARAVAN " + r.datum_od;
   return QRCode.toBuffer(spayd, { width: 320, margin: 2, errorCorrectionLevel: "M" });
 }
 

@@ -158,7 +158,8 @@ const sablony = {
         <p>rezervaci jsme potvrdili: <strong>${esc(k ? k.nazev : r.karavan)}</strong>, ${datum(r.datum_od)} až ${datum(r.datum_do)}${r.cena ? `, cena celkem ${cenik.kc(r.cena)}` : ""}.</p>
         <p style="background:#f3f9fd;border-radius:12px;padding:16px 18px;margin:18px 0">Záloha <strong style="font-size:20px;color:#8b5e34">${cenik.kc(p.castka)}</strong><br>zaplaťte prosím do <strong>${den(p.lhuta)}</strong></p>
         ${p.ucet ? `<p><strong>Převodem</strong></p>
-        ${obrazek ? '<p style="text-align:center"><img src="cid:qr-platba" width="200" height="200" alt="QR platba" style="width:200px;height:200px"><br><span style="font-size:13px;color:#6b7c8a">Naskenujte v bankovní aplikaci</span></p>' : ""}
+        <p>Zaplaťte prosím <strong>okamžitou platbou</strong>. Peníze dorazí hned, i o víkendu a ve svátek. Běžný převod může přijít až po lhůtě a rezervace by se mohla zrušit.</p>
+        ${obrazek ? '<p style="text-align:center"><img src="cid:qr-platba" width="200" height="200" alt="QR platba" style="width:200px;height:200px"><br><span style="font-size:13px;color:#6b7c8a">Naskenujte v bankovní aplikaci a před odesláním zkontrolujte, že je zapnutá okamžitá platba</span></p>' : ""}
         <table style="border-collapse:collapse;font-size:15px">${radek("Číslo účtu", p.ucet.cislo)}${radek("Částka", cenik.kc(p.castka))}${radek("Variabilní symbol", p.vs)}</table>` : ""}
         <p style="text-align:center;margin:26px 0"><a href="${p.odkaz}" style="background:#8b5e34;color:#fff;text-decoration:none;font-weight:bold;padding:13px 26px;border-radius:999px;display:inline-block">${p.karta ? "Zaplatit kartou online" : "Zobrazit platbu na webu"}</a></p>
         <p>Jakmile platba dorazí, pošleme vám potvrzení a termín je závazně váš. Když záloha do ${den(p.lhuta)} nepřijde, rezervace se zruší a termín uvolníme dalším zájemcům.</p>
