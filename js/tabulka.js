@@ -69,7 +69,7 @@
     var slova = (b.match(/\b(dobry den|karavan[ueyů]?\b|pujc|zapuj|pronaj|terminu?\b|zajem|dekuj|diky|prosim|dny|dni|mate|volny)/g) || []).length;
     var odkaz = /https?:|www\.|\[url|<a /i.test(t);
     if (cizi || /^(\S)\1{3,}$/.test(z.jmeno)) return true;
-    if (z.telefony.some(ceskyTelefon) || !z.telefony.length) return !slova && !/[ěščřžýůňťď]/i.test(t) && !KARAVANY.test(t) && (t.match(/[a-z]{3,}/gi) || []).length > 2;
+    if (z.telefony.some(ceskyTelefon) || !z.telefony.length) return !slova && !z.karavan && !/\d\s?\.\s?\d/.test(t) && !/[ěščřžýůňťď]/i.test(t) && !KARAVANY.test(t) && (t.match(/[a-z]{3,}/gi) || []).length > 2;
     // vymyšlené ruské číslo robotů (8 a deset číslic)
     if (z.telefony.every(function (x) { return /^8\d{10}$/.test(x.replace(/\D/g, "")); })) return true;
     return odkaz || !(slova > 1 || (!!z.karavan && t.length < 60) || /\b(rent|hire|mieten|location)\b[^.]*\b(caravan|wohnwagen)/i.test(t));
@@ -96,7 +96,7 @@
         else z.text = (z.text + " " + b.replace(/souhlasím se zpracováním osobních údajů|\s*půjčovna karavanů\s*$/gi, "")).trim();
       });
       if (z.karavan.length > 60) { z.text = (z.karavan + " " + z.text).trim(); z.karavan = ""; }
-      if (/karavan|\?/i.test(z.jmeno)) z.jmeno = ""; // místo jména dotaz
+      if (/karavan|nabídka|\?/i.test(z.jmeno)) z.jmeno = ""; // místo jména dotaz
       if (!jeMail(z.mail) && !z.telefony.some(ceskyTelefon)) { spam++; return; }
       if (jeSpam(z) || z.telefony.some(function (t) { return t.replace(/\D/g, "").slice(-9) === "602432232"; })) { spam++; return; } // i vlastní zkušební zprávy půjčovny
       lide.push([z.jmeno, z.mail, z.telefony.join(", "), poptavka(z)]);
