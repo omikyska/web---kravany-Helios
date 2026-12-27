@@ -368,3 +368,14 @@ test("e-maily říkají, kolik zbývá doplatit hotově", async () => {
   for (const m of [sablony.potvrzeno(r), sablony.start(r), sablony.zaloha(r, { castka: 4000, lhuta: "2027-06-01", odkaz: "https://x.cz" })]) assert.match(cisla(m.html), /6 888 Kč/);
   for (const m of [sablony.potvrzeno({ ...r, cena: null }), sablony.start({ ...r, cena: null }), sablony.start({ ...r, cena: 3000, zaloha: 3000 })]) assert.doesNotMatch(m.html, /doplat|NaN|undefined/);
 });
+
+test("připomínka: den v týdnu je ve správném pádě", () => {
+  const { sablony } = require("../api/_lib");
+  const dny = ["v pondělí 12", "v úterý 13", "ve středu 14", "ve čtvrtek 15", "v pátek 16", "v sobotu 17", "v neděli 18"]; // červenec 2027
+  dny.forEach((d, i) => {
+    const m = sablony.start({ jmeno: "Jan", karavan: "knaus", datum_od: "2027-07-" + (12 + i), datum_do: "2027-07-" + (19 + i) });
+    assert.equal(m.subject, "Připomínka: " + d + ". 7. 2027 si přebíráte karavan");
+    assert.ok(m.html.includes("si u nás <strong>" + d + ". 7. 2027</strong> přebíráte"));
+    assert.ok(m.html.includes("Vracíte ho " + d.replace(/\d+$/, 19 + i) + ". 7. 2027."));
+  });
+});

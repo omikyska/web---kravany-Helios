@@ -74,6 +74,12 @@ function datum(iso) {
   return dny[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] + " " + d + ". " + m + ". " + y;
 }
 
+// kdy se něco stane, ve správném pádě: „v sobotu 10. 7. 2027“, „ve středu 14. 7. 2027“
+function kdy(iso) {
+  const tvary = { neděle: "v neděli", pondělí: "v pondělí", úterý: "v úterý", středa: "ve středu", čtvrtek: "ve čtvrtek", pátek: "v pátek", sobota: "v sobotu" };
+  return datum(iso).replace(/^\S+/, (d) => tvary[d]);
+}
+
 // jen datum bez dne v týdnu: „28. 12. 2026“
 const den = (iso) => { const [y, m, d] = iso.split("-").map(Number); return d + ". " + m + ". " + y; };
 
@@ -218,10 +224,10 @@ const sablony = {
   // připomínka před převzetím
   start(r) {
     return {
-      subject: `Připomínka: ${datum(r.datum_od)} si přebíráte karavan`,
+      subject: `Připomínka: ${kdy(r.datum_od)} si přebíráte karavan`,
       html: obal("Brzy vyrážíte", `
         <p>Dobrý den, ${esc(r.jmeno)},</p>
-        <p>připomínáme, že si u nás <strong>${datum(r.datum_od)}</strong> přebíráte karavan <strong>${esc(cenik.CENIK.karavany[r.karavan] ? cenik.CENIK.karavany[r.karavan].nazev : r.karavan)}</strong>. Vracíte ho ${datum(r.datum_do)}. Těšíme se na vás. Pro jistotu shrnujeme, co se bude hodit:</p>
+        <p>připomínáme, že si u nás <strong>${kdy(r.datum_od)}</strong> přebíráte karavan <strong>${esc(cenik.CENIK.karavany[r.karavan] ? cenik.CENIK.karavany[r.karavan].nazev : r.karavan)}</strong>. Vracíte ho ${kdy(r.datum_do)}. Těšíme se na vás. Pro jistotu shrnujeme, co se bude hodit:</p>
         <ul style="padding-left:20px">
           <li><strong>Kde:</strong> ${r.pristaveni_km ? "karavan vám přivezeme na domluvené místo" : mistoPredani(r.karavan)}, v čase, na kterém jsme se domluvili. Kdyby se něco změnilo, zavolejte.</li>
           <li><strong>Na předání si vyhraďte asi 40 minut.</strong> Ukážeme vám obsluhu karavanu a podepíšeme smlouvu.</li>
