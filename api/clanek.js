@@ -3,6 +3,9 @@
 const { nastaveno, db, esc, WEB } = require("./_lib");
 const { naHtml } = require("../js/clanek-format.js");
 
+// Vyhledávače mají znát jen hlavní adresu webu, i když je web otevřený přes zkušební doménu (WEB_URL je pro odkazy v e-mailech).
+const HLAVNI = "https://www.karavanyhelios.cz";
+
 function datumCz(iso) { const [y, m, d] = String(iso).split("-").map(Number); return d + ". " + m + ". " + y; }
 
 module.exports = async (req, res) => {
@@ -33,13 +36,13 @@ module.exports = async (req, res) => {
       .replace(/__OBSAH__/g, () => '<p>Možná byl smazán nebo přejmenován. Podívejte se na <a href="tipy.html">další tipy, kam vyrazit</a>.</p>')
       .replace("<head>", '<head>\n  <meta name="robots" content="noindex">'));
   }
-  const adresa = WEB() + "/clanky/" + c.slug;
+  const adresa = HLAVNI + "/clanky/" + c.slug;
   const popis = c.perex || String(c.obsah).replace(/[#*!\[\]()]/g, "").replace(/\s+/g, " ").slice(0, 155);
   const foto = c.foto ? (/^https?:/.test(c.foto) ? c.foto : WEB() + "/" + c.foto.replace(/^\//, "")) : WEB() + "/images/uvod.jpg";
-  const firma = { "@type": "Organization", "@id": WEB() + "/#firma", name: "Karavany Helios", url: WEB() + "/", logo: { "@type": "ImageObject", url: WEB() + "/logo/logo-ikona.png" } };
+  const firma = { "@type": "Organization", "@id": HLAVNI + "/#firma", name: "Karavany Helios", url: HLAVNI + "/", logo: { "@type": "ImageObject", url: HLAVNI + "/logo/logo-ikona.png" } };
   const data = { "@context": "https://schema.org", "@graph": [
     { "@type": "Article", headline: c.nadpis, description: popis, image: [foto], datePublished: c.datum, dateModified: String(c.upraveno || c.datum), inLanguage: "cs", mainEntityOfPage: adresa, author: firma, publisher: firma },
-    { "@type": "BreadcrumbList", itemListElement: [["Úvod", "/"], ["Kam vyrazit s karavanem", "/tipy.html"], [c.nadpis, "/clanky/" + c.slug]].map(([name, u], i) => ({ "@type": "ListItem", position: i + 1, name, item: WEB() + u })) }
+    { "@type": "BreadcrumbList", itemListElement: [["Úvod", "/"], ["Kam vyrazit s karavanem", "/tipy.html"], [c.nadpis, "/clanky/" + c.slug]].map(([name, u], i) => ({ "@type": "ListItem", position: i + 1, name, item: HLAVNI + u })) }
   ] };
   const html = sablona
     // „<“ se v datech zapisuje kódem, aby text článku nemohl ukončit značku script

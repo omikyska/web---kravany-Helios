@@ -57,7 +57,7 @@ test("strukturovaná data sedí s tím, co je na stránce", () => {
 });
 test("mapa webu: všechny stránky, články a fotky", async () => {
   stav.tab.clanky.push({ slug: "lipno", upraveno: "2026-12-01T10:00:00Z", publikovano: true, datum: "2026-12-01" });
-  const { data: x } = await volej("sitemap"), u = [...x.matchAll(/<loc>https:\/\/web\.test\/([^<]*)/g)].map((m) => m[1]);
+  const { data: x } = await volej("sitemap"), u = [...x.matchAll(/<loc>https:\/\/www\.karavanyhelios\.cz\/([^<]*)/g)].map((m) => m[1]);
   assert.deepEqual(u.slice().sort(), STRANKY.map((f) => f.replace(/index\.html$/, "")).concat("clanky/lipno").sort());
   assert.equal((x.match(/<lastmod>/g) || []).length, 1); assert.ok(x.includes("<lastmod>2026-12-01</lastmod>")); assert.equal((x.match(/<image:image>/g) || []).length, Object.values(KARAVANY).reduce((s, k) => s + k.fotky.length, 0));
 });
@@ -66,7 +66,7 @@ test("článek: strukturovaná data a neexistující adresa", async () => {
   try {
     stav.tab.clanky.push({ slug: "lipno", nadpis: 'Lipno </script><b>"x"', perex: "Kam na Lipno.", obsah: "Text", foto: null, datum: "2026-12-01", upraveno: "2026-12-02T10:00:00Z", publikovano: true });
     const c = await volej("clanek", { query: { slug: "lipno" } }); assert.equal(c.status, 200); assert.ok(!/__[A-Z_]+__/.test(c.data));
-    const d = data(c.data); assert.equal(d[0]["@type"], "Article"); assert.equal(d[0].headline, 'Lipno </script><b>"x"'); assert.equal(d[1].itemListElement.length, 3);
+    const d = data(c.data); assert.equal(d[0]["@type"], "Article"); assert.equal(d[0].headline, 'Lipno </script><b>"x"'); assert.equal(d[1].itemListElement.length, 3); assert.equal(d[0].mainEntityOfPage, WEB + "clanky/lipno"); assert.equal(najdi(c.data, /rel="canonical" href="([^"]*)/), WEB + "clanky/lipno");
     const n = await volej("clanek", { query: { slug: "neni" } }); assert.equal(n.status, 404); assert.ok(/noindex/.test(n.data) && !/canonical/.test(n.data) && !/__[A-Z_]+__/.test(n.data));
   } finally { global.fetch = puvodni; }
 });

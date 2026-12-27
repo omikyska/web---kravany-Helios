@@ -1,7 +1,9 @@
 // GET /sitemap.xml (přesměrováno sem ve vercel.json) – mapa webu pro vyhledávače včetně článků z administrace a fotek karavanů.
-const { nastaveno, db, esc, WEB } = require("./_lib");
+const { nastaveno, db, esc } = require("./_lib");
 const { KARAVANY } = require("../js/karavany.js");
 
+// Vyhledávače mají znát jen hlavní adresu webu, i když je web otevřený přes zkušební doménu (WEB_URL je pro odkazy v e-mailech).
+const HLAVNI = "https://www.karavanyhelios.cz";
 const STRANKY = [
   ["", "1.0"], ["obsazenost.html", "0.9"], ["karavany.html", "0.9"],
   ["karavany/burstner-premio-495/", "0.8"], ["karavany/dethleffs-c-trend-505/", "0.8"], ["karavany/knaus-sport-500/", "0.8"],
@@ -10,7 +12,7 @@ const STRANKY = [
 ];
 
 module.exports = async (req, res) => {
-  const w = WEB();
+  const w = HLAVNI;
   // datum změny jen u článků, kde ho opravdu známe (vymyšlené datum vyhledávače přestanou brát vážně)
   const url = (loc, mod, pri, fotky) => `  <url><loc>${w}/${esc(loc)}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ""}<priority>${pri}</priority>${(fotky || []).map((f) => `<image:image><image:loc>${w}/images/${f}.jpg</image:loc></image:image>`).join("")}</url>`;
   const fotky = {};
