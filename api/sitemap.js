@@ -1,5 +1,6 @@
-// GET /sitemap.xml (přesměrováno sem ve vercel.json) – mapa webu pro Google včetně článků z administrace.
-const { nastaveno, db, dnes, WEB } = require("./_lib");
+// GET /sitemap.xml (přesměrováno sem ve vercel.json) – mapa webu pro vyhledávače včetně článků z administrace a fotek karavanů.
+const { nastaveno, db, esc, WEB } = require("./_lib");
+const { KARAVANY } = require("../js/karavany.js");
 
 const STRANKY = [
   ["", "1.0"], ["obsazenost.html", "0.9"], ["karavany.html", "0.9"],
@@ -10,13 +11,16 @@ const STRANKY = [
 
 module.exports = async (req, res) => {
   const w = WEB();
-  const url = (loc, mod, pri) => `  <url><loc>${w}/${loc}</loc><lastmod>${mod}</lastmod><priority>${pri}</priority></url>`;
-  const radky = STRANKY.map(([p, pri]) => url(p, dnes(), pri));
+  // datum změny jen u článků, kde ho opravdu známe (vymyšlené datum vyhledávače přestanou brát vážně)
+  const url = (loc, mod, pri, fotky) => `  <url><loc>${w}/${esc(loc)}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ""}<priority>${pri}</priority>${(fotky || []).map((f) => `<image:image><image:loc>${w}/images/${f}.jpg</image:loc></image:image>`).join("")}</url>`;
+  const fotky = {};
+  Object.values(KARAVANY).forEach((k) => { fotky[k.url] = k.fotky; });
+  const radky = STRANKY.map(([p, pri]) => url(p, "", pri, fotky[p]));
   if (nastaveno()) {
     const x = await db("clanky?select=slug,upraveno&publikovano=is.true&order=datum.desc");
     if (x.ok) x.data.forEach((c) => radky.push(url("clanky/" + c.slug, String(c.upraveno).slice(0, 10), "0.6")));
   }
   res.setHeader("content-type", "application/xml; charset=utf-8");
   res.setHeader("cache-control", "public, s-maxage=3600");
-  res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${radky.join("\n")}\n</urlset>\n`);
+  res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${radky.join("\n")}\n</urlset>\n`);
 };

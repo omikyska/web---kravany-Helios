@@ -1,6 +1,10 @@
 {
     "headers":  [
                     {
+                        "source":  "/images/(.*)",
+                        "headers":  [ { "key":  "Cache-Control", "value":  "public, max-age=604800, stale-while-revalidate=2592000" } ]
+                    },
+                    {
                         "source":  "/(.*)",
                         "has":  [ { "type":  "host", "value":  "webkravanyhelios.vercel.app" } ],
                         "headers":  [ { "key":  "X-Robots-Tag", "value":  "noindex" } ]
@@ -27,6 +31,11 @@
                      }
                  ],
     "redirects":  [
+                      {
+                          "source":  "/index.html",
+                          "destination":  "/",
+                          "permanent":  true
+                      },
                       {
                           "source":  "/pujcovna.html",
                           "destination":  "/karavany.html",

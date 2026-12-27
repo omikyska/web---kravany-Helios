@@ -289,6 +289,16 @@ async function hledaniGoogle(b) {
   catch (e) { return { status: 200, data: { nastaveno: true, chyba: e.message } }; }
 }
 
+// ---------- Seznam Webmaster ----------
+async function hledaniSeznam(b) {
+  const seznam = require("./_seznam");
+  if (!seznam.nastaveno()) return { status: 200, data: { nastaveno: false } };
+  const od = datumNeboNull(b.od), az = datumNeboNull(b.az);
+  if (!od || !az || az < od) return { status: 400, data: { chyba: "Neplatné období." } };
+  try { return { status: 200, data: Object.assign({ nastaveno: true }, await seznam.stav(od, az)) }; }
+  catch (e) { return { status: 200, data: { nastaveno: true, chyba: e.message } }; }
+}
+
 // ---------- fotky (Supabase Storage, složka „fotky“) ----------
 async function fotoNahraj(b) {
   const m = String(b.data || "").match(/^data:(image\/(jpeg|png|webp));base64,(.+)$/);
@@ -347,6 +357,7 @@ module.exports = async (req, res) => {
     case "foto.nahraj": out = await fotoNahraj(b); break;
     case "prehled": out = await prehled(b); break;
     case "hledani": out = await hledaniGoogle(b); break;
+    case "seznam": out = await hledaniSeznam(b); break;
     case "vybaveni.volne": { const od = datumNeboNull(b.od), az = datumNeboNull(b.az); if (!od || !az || az <= od) { out = { status: 400, data: { chyba: "Neplatný termín." } }; break; } const v = await volneVybaveni(od, az, b.bez); out = v ? { status: 200, data: { volne: v } } : { status: 500, data: { chyba: "Nepodařilo se načíst." } }; break; }
     default: out = { status: 400, data: { chyba: "Neznámá akce." } };
   }

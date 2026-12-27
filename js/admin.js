@@ -1008,12 +1008,15 @@
   function nactiGoogle(znovu) {
     var box = $("#g-obsah"), az = dnesIso(), od = isoPlus(az, -(gDni - 1));
     if (znovu) gVzhled = null;
-    var d = gData = { od: od, az: az, j: null, nav: undefined };
+    var d = gData = { od: od, az: az, j: null, nav: undefined, sez: null };
     box.innerHTML = '<p class="adm-muted">Načítám…</p>';
     api("hledani", { od: od, az: az, vzhled: !gVzhled }).then(function (j) {
       if (j.vzhled) gVzhled = j.vzhled;
       if (gData === d) { d.j = j; kresliGoogle(); }
     }).catch(function (e) { if (e.message !== "401" && gData === d) { d.j = { nastaveno: true, chyba: e.message }; kresliGoogle(); } });
+    api("seznam", { od: od, az: az }).then(function (j) {
+      if (gData === d) { d.sez = j; kresliGoogle(); }
+    }).catch(function (e) { if (e.message !== "401" && gData === d) { d.sez = { nastaveno: true, chyba: e.message }; kresliGoogle(); } });
     api("prehled", { od: od, az: az }).then(function (j) {
       if (gData === d) { d.nav = j.navstevy || null; kresliGoogle(); }
     }).catch(function (e) { if (e.message !== "401" && gData === d) { d.nav = { chyba: e.message }; kresliGoogle(); } });
@@ -1021,7 +1024,7 @@
   function kresliGoogle() {
     var box = $("#g-obsah"); if (!gData) return;
     var j = gData.j, K = kusy(gData.od, gData.az), h = "";
-    h += '<nav class="g-skoky"><a href="#g-s-vzhled">Jak vás vidí Google</a><a href="#g-s-hledani">Co lidé hledají</a><a href="#g-s-web">Návštěvnost webu</a></nav>';
+    h += '<nav class="g-skoky"><a href="#g-s-vzhled">Jak vás vidí Google</a><a href="#g-s-hledani">Co lidé hledají</a><a href="#g-s-seznam">Seznam</a><a href="#g-s-web">Návštěvnost webu</a></nav>';
 
     // 1) jak se web zobrazuje na Googlu
     h += '<h2 class="pr-h2" id="g-s-vzhled">Jak se web zobrazuje na Googlu</h2>';
@@ -1032,7 +1035,7 @@
 
     // 2) přes co lidé web na Googlu hledají
     h += '<h2 class="pr-h2" id="g-s-hledani">Co lidé hledají na Googlu</h2>' +
-      '<p class="adm-muted">Data z Google Search Console za doménu karavanyhelios.cz. Dokud doména vede na starý web (Webnode), jde o starý web. Google je dodává se zpožděním 2–3 dny, vyhledávání na Seznamu tu není.</p>';
+      '<p class="adm-muted">Data z Google Search Console za doménu karavanyhelios.cz. Dokud doména vede na starý web (Webnode), jde o starý web. Google je dodává se zpožděním 2–3 dny. Seznam má vlastní část níž.</p>';
     if (!j) h += '<p class="adm-muted">Načítám…</p>';
     else if (j.nastaveno && !j.chyba) {
       var c = j.celkem || {}, p = j.predtim || {}, kd = {}, zd = {};
@@ -1060,7 +1063,10 @@
         '<section class="pr-box"><h3>Z jaké země hledali</h3>' + pruhy((j.zeme || []).filter(function (x) { return x.kliky; }).map(function (x) { return { nazev: ZEME[x.k] || String(x.k).toUpperCase(), pocet: x.kliky }; }), cSum) + "</section></div>";
     }
 
-    // 3) návštěvnost webu (vlastní počítadlo)
+    // 3) Seznam: návštěvy z vlastního počítadla + stav stránek ze Seznam Webmasteru
+    h += '<h2 class="pr-h2" id="g-s-seznam">Web na Seznamu</h2>' + seznamHtml(gData.sez, gData.nav, K);
+
+    // 4) návštěvnost webu (vlastní počítadlo)
     h += '<h2 class="pr-h2" id="g-s-web">Návštěvnost webu</h2>' +
       '<p class="adm-muted">Vlastní počítadlo na novém webu: všichni návštěvníci bez ohledu na to, odkud přišli (Google, Seznam, Facebook, přímo…).</p>';
     if (gData.nav === undefined) h += '<p class="adm-muted">Načítám…</p>';
@@ -1072,6 +1078,33 @@
       kresliDotazy();
       $("#g-hledat").addEventListener("input", function (e) { gHledat = e.target.value; kresliDotazy(); });
     }
+  }
+  function seznamHtml(s, nav, K) {
+    var zdroj = ((nav && nav.zdroje) || []).filter(function (x) { return x.zdroj === "Seznam"; })[0];
+    var navstevy = nav === undefined ? "…" : !nav || nav.chyba ? "–" : cislo(zdroj ? zdroj.pocet : 0);
+    var dl = dlazdice("Návštěvy ze Seznamu", navstevy, "kolikrát někdo přišel na nový web ze Seznamu"), h = '<p class="adm-muted">Seznam na rozdíl od Googlu neprozradí, co lidé hledali. Dá jen přehled, které stránky zná. Návštěvy počítá náš web.</p>';
+    if (!s) return h + '<div class="pr-tiles">' + dl + '</div><p class="adm-muted">Načítám data ze Seznamu…</p>';
+    if (!s.nastaveno) return h + '<div class="pr-tiles">' + dl + '</div><p class="adm-muted">Přehled stránek ze Seznam Webmasteru zatím není propojený. Postup je v README v části „Seznam Webmaster“.</p>';
+    if (s.chyba) return h + '<div class="pr-tiles">' + dl + '</div><p class="adm-msg adm-msg--err">' + esc(s.chyba) + "</p>";
+    if (s.prazdne) return h + '<div class="pr-tiles">' + dl + '</div><p class="adm-muted">Seznam zatím nemá o webu žádná data. U nově přidaného webu se objeví do 24 hodin.</p>';
+    var p = s.pocty, vd = {}, mam = {}, radky = [];
+    h += '<div class="pr-tiles">' + dl + dlazdice("Stránky ve výsledcích", cislo(p.index), "tolik stránek Seznam ukazuje při hledání") +
+      dlazdice("Stránky s chybou", cislo(p.chyby), p.chyby ? "Seznam je nemohl načíst" : "všechno v pořádku") +
+      dlazdice("Přesměrované", cislo(p.presmerovani), "staré adresy, které vedou jinam") + "</div>";
+    if (s.uvod) {
+      radky.push(s.uvod.zna ? "✅ Úvodní stránka je na Seznamu zaindexovaná." : "⚠️ Úvodní stránku Seznam zatím ve výsledcích neukazuje.");
+      if (s.uvod.nadpis) radky.push("Nadpis, který Seznam zná: " + esc(s.uvod.nadpis));
+      if (s.uvod.stazeno) radky.push("Seznam ji naposledy prošel " + cz(s.uvod.stazeno) + ".");
+    }
+    if (radky.length) h += '<section class="pr-box"><h3>Úvodní stránka na Seznamu</h3><ul class="g-stav">' + radky.map(function (r) { return "<li>" + r + "</li>"; }).join("") + "</ul></section>";
+    // stav se nesčítá: za každý kousek období platí poslední známé číslo
+    s.vyvoj.forEach(function (x) { var k = klic(x.den, K.poDnech); vd[k] = x.index; mam[k] = true; });
+    if (s.vyvoj.length > 1) h += '<section class="pr-box"><h3>Stránky ve výsledcích Seznamu ' + (K.poDnech ? "po dnech" : "po měsících") + "</h3>" +
+      graf(K.seznam.filter(function (x) { return mam[x.k]; }), [{ nazev: "Stránky", barva: BARVY[0], hodnoty: K.seznam.filter(function (x) { return mam[x.k]; }).map(function (x) { return vd[x.k]; }) }], function (v) { return cislo(v); }) + "</section>";
+    var seznamAdres = function (a) { return a.length ? '<ul class="g-stav">' + a.map(function (u) { return '<li><a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\/(www\.)?/, "")) + "</a></li>"; }).join("") + "</ul>" : '<p class="adm-empty adm-empty--sm">Žádné.</p>'; };
+    if (s.chybne.length) h += rozbal("sez-chyby", "Stránky s chybou", s.chybne.length, "Seznam je nemohl načíst", seznamAdres(s.chybne));
+    h += rozbal("sez-stranky", "Které stránky Seznam ukazuje", s.stranky.length, s.stranky.length ? "nejvýš 50 adres" : "zatím žádná", seznamAdres(s.stranky));
+    return h;
   }
   function tabG(radky, nazev, fn, odkaz) {
     if (!radky.length) return '<p class="adm-empty adm-empty--sm">Zatím žádná data.</p>';

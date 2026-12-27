@@ -23,6 +23,8 @@ module.exports = async (req, res) => {
       .replace(/__KOTVA__/g, () => "#obsah")
       .replace(/__TITULEK__/g, () => "Článek nenalezen | Karavany Helios")
       .replace(/__POPIS__/g, () => "Tento článek už neexistuje.")
+      .replace(/\s*<link rel="canonical"[^>]*>/, "")
+      .replace(/__DATA__/g, () => "")
       .replace(/__ADRESA__/g, () => WEB() + "/tipy.html")
       .replace(/__FOTO__/g, () => WEB() + "/images/uvod.jpg")
       .replace(/__NADPIS__/g, () => "Článek jsme nenašli")
@@ -34,7 +36,14 @@ module.exports = async (req, res) => {
   const adresa = WEB() + "/clanky/" + c.slug;
   const popis = c.perex || String(c.obsah).replace(/[#*!\[\]()]/g, "").replace(/\s+/g, " ").slice(0, 155);
   const foto = c.foto ? (/^https?:/.test(c.foto) ? c.foto : WEB() + "/" + c.foto.replace(/^\//, "")) : WEB() + "/images/uvod.jpg";
+  const firma = { "@type": "Organization", "@id": WEB() + "/#firma", name: "Karavany Helios", url: WEB() + "/", logo: { "@type": "ImageObject", url: WEB() + "/logo/logo-ikona.png" } };
+  const data = { "@context": "https://schema.org", "@graph": [
+    { "@type": "Article", headline: c.nadpis, description: popis, image: [foto], datePublished: c.datum, dateModified: String(c.upraveno || c.datum), inLanguage: "cs", mainEntityOfPage: adresa, author: firma, publisher: firma },
+    { "@type": "BreadcrumbList", itemListElement: [["Úvod", "/"], ["Kam vyrazit s karavanem", "/tipy.html"], [c.nadpis, "/clanky/" + c.slug]].map(([name, u], i) => ({ "@type": "ListItem", position: i + 1, name, item: WEB() + u })) }
+  ] };
   const html = sablona
+    // „<“ se v datech zapisuje kódem, aby text článku nemohl ukončit značku script
+    .replace(/__DATA__/g, () => '<script type="application/ld+json">' + JSON.stringify(data).replace(/</g, "\\u003c") + "</script>")
     .replace(/__KOTVA__/g, () => "clanky/" + c.slug + "#obsah")
     .replace(/__TITULEK__/g, () => esc(c.nadpis) + " | Karavany Helios")
     .replace(/__POPIS__/g, () => esc(popis))

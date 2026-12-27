@@ -1,6 +1,6 @@
 // Data karavanů – fotky, videoprohlídky, půdorysy a ceny.
 // Ceny: [cena/den, cena od 6. dne a mimo prázdniny]
-window.KARAVANY = {
+(typeof window !== "undefined" ? window : module.exports).KARAVANY = {
   burstner: {
     url: "karavany/burstner-premio-495/",
     nazev: "Bürstner Premio 495 TK",

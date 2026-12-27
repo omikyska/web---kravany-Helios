@@ -5,7 +5,7 @@ const stav = { tab: {}, maily: [], fio: { pohyby: [], status: 200, dotazu: 0 }, 
 
 function vymaz() {
   stav.tab = { rezervace: [], platby: [], akce: [], clanky: [], recenze: [], stari_zakaznici: [], navstevy: [], kontrola: [{ klic: "platby", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }, { klic: "email", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }] };
-  stav.maily.length = 0; stav.fio = { pohyby: [], status: 200, dotazu: 0 }; stav.comgate = {}; stav.schranka = { zpravy: [], status: 200 }; stav.cislo = 1;
+  stav.maily.length = 0; stav.fio = { pohyby: [], status: 200, dotazu: 0 }; stav.comgate = {}; stav.schranka = { zpravy: [], status: 200 }; stav.seznam = { status: 200, web: { documents: { index: { count: 2, urls: ["https://www.karavanyhelios.cz/", "https://www.karavanyhelios.cz/cenik.html"] }, error: { count: 1, urls: ["https://www.karavanyhelios.cz/stara", "javascript:alert(1)"] }, redirect: { count: 3, urls: [] }, content: { count: 5, urls: [] } }, history: [{ date: "2026-12-20", counts: { indexed: 1 } }, { date: "2026-12-21", counts: { indexed: 2 } }, { date: "2020-01-01", counts: { indexed: 9 } }] }, uvod: { title: "Půjčovna", isIndexed: true, downloadTimestamp: 1766300000, meta: { desc: "Popis" } } }; stav.cislo = 1;
 }
 function podminka(k, v) {
   const neg = v.startsWith("not."); if (neg) v = v.slice(4);
@@ -66,6 +66,11 @@ global.fetch = async (adresa, o = {}) => {
     return odp(200, { data: s.zpravy.map(({ id, to, from, created_at, message_id }) => ({ id, to, from, created_at, message_id })).reverse() });
   }
   if (url.host === "api.resend.com") { stav.maily.push(JSON.parse(o.body)); return odp(200, { id: "x" }); }
+  if (url.host === "reporter.seznam.cz") {
+    const s = stav.seznam;
+    if (s.status !== 200) return odp(s.status, { title: "chyba", description: "key=" + url.searchParams.get("key") });
+    return odp(200, url.pathname.endsWith("/document") ? s.uvod : s.web);
+  }
   if (url.host === "fioapi.fio.cz") {
     stav.fio.dotazu++;
     if (stav.fio.status !== 200) return odp(stav.fio.status, {});

@@ -145,7 +145,7 @@
   // Náhledy fotek pod kartou karavanu se vygenerují z dat
   document.querySelectorAll(".thumbs[data-key]").forEach(function (box) {
     var k = K[box.dataset.key];
-    if (!k) return;
+    if (!k || box.children.length) return; // stránka karavanu má náhledy přímo v HTML (kvůli vyhledávačům)
     k.fotky.slice(0, +box.dataset.pocet || k.fotky.length).forEach(function (f, i) {
       var btn = document.createElement("button"), img = document.createElement("img");
       btn.type = "button";

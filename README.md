@@ -95,17 +95,19 @@ Párování je zapnuté od 25. 12. 2026, ověřené na skutečném přeposlaném
 
 Za zaplacenou se bere jen zpráva z domény `csas.cz` s platným ověřením odesílatele (DKIM nebo DMARC, počítá ho Resend), která je o platbě na účet z `BANKA_UCET` a má jasnou částku a symbol. Čte se podle popisků v části Informace o transakci; zpráva pro příjemce se bere jako nedůvěryhodná, píše ji plátce. Nezaplacená rezervace se zruší ráno po lhůtě (od 10:00), na víkendy a svátky se nečeká. Majitel o tom dostane e-mail; protože se e-mail z banky může ztratit, je v něm i postup, jak ji obnovit. Když je převzetí už další den, web rezervaci neruší a jen majitele upozorní.
 
-Testy: `npm install` a `node --test test/platby.test.js`. Nic neposílají ani se nepřipojují k databázi.
+Testy: `npm install` a `node --test test/platby.test.js test/seo.test.js`. Nic neposílají ani se nepřipojují k databázi.
 
 ## SEO
 
 - Každá stránka má titulek a popisek (`<title>`, `meta description`), kanonickou adresu na `https://www.karavanyhelios.cz/…` a náhled pro sdílení (Open Graph).
-- `index.html` a `kontakt.html` obsahují strukturovaná data o firmě (schema.org `LocalBusiness`).
+- Strukturovaná data (schema.org) má každá stránka: `index.html` a `kontakt.html` firmu, stránky karavanů cenu, rozměry a fotky, `cenik.html` časté otázky, články autora a datum. **Když změníte cenu, otázku nebo fotky, změňte je i v těchto datech** (`<script type="application/ld+json">` v hlavičce). Jestli to sedí, pozná `node --test test/seo.test.js`.
+- Každý karavan má vlastní stránku ve složce `karavany/`. Náhledy fotek jsou v ní napsané přímo v HTML, aby je viděl i Seznam.
+- `404.html` – stránka pro adresy, které neexistují.
 - `/sitemap.xml` – mapa webu pro vyhledávače; tvoří ji `api/sitemap.js` (pevné stránky + publikované články). Při přidání nové stránky ji dopsat do seznamu `STRANKY` v tomto souboru.
 - `robots.txt` – vyhledávače nechodí do `/api/` a do administrace.
 - Zkušební adresa `webkravanyhelios.vercel.app` posílá hlavičku `X-Robots-Tag: noindex` (vercel.json), aby ji Google neindexoval jako kopii webu. Na `www.karavanyhelios.cz` se to netýká.
 - Ve Vercelu nastavit `www.karavanyhelios.cz` jako hlavní doménu (Settings → Domains), `karavanyhelios.cz` na ni přesměrovat.
-- Po přepnutí domény: Google Search Console a Seznam Webmaster → přidat web a odeslat `https://www.karavanyhelios.cz/sitemap.xml`.
+- Po přepnutí domény: v Google Search Console odeslat `https://www.karavanyhelios.cz/sitemap.xml`. Seznam si mapu webu najde sám v `robots.txt`.
 
 ## Administrace
 
@@ -155,6 +157,12 @@ U publikovaného článku je tlačítko **Sdílet na Facebook**. Otevře okno Fa
 - Jednorázově je potřeba v Supabase (SQL Editor) spustit část „Recenze na úvodní stránce“ ze `supabase/schema.sql`. Vloží i tři původní recenze ze starého webu.
 - Dokud v databázi žádná recenze není, ukazují se recenze napsané přímo v `index.html`.
 - Když je ve Vercelu nastavené `GOOGLE_RECENZE_URL`, objeví se pod recenzemi tlačítko na Google a v e-mailu po pobytu tlačítko „Napsat recenzi na Googlu“.
+
+### Seznam Webmaster (záložka Návštěvnost v administraci)
+Ukazuje, kolik stránek Seznam zná a ukazuje ve výsledcích, které mají chybu a jak se to vyvíjí. Hledané výrazy ani kliknutí Seznam přes rozhraní nedává; návštěvy ze Seznamu počítá vlastní počítadlo webu.
+1. **reporter.seznam.cz/wm** → přihlásit se účtem na Seznamu → přidat web `https://www.karavanyhelios.cz` a ověřit ho podle návodu na stránce.
+2. U webu **API → Přístupové klíče** → vygenerovat klíč pro **čtení**.
+3. Ve Vercelu proměnná `SEZNAM_WM_KLIC` (Secret) → Redeploy. Data se u nového webu objeví do 24 hodin.
 
 ### Google Search Console (záložka Návštěvnost v administraci)
 V záložce **Návštěvnost** v administraci (spolu s vlastním počítadlem návštěv): co lidé hledali, kolikrát se web ukázal, kolikrát na něj klikli a na kolikáté pozici je. Data jdou z Google Search Console přes servisní účet (jen čtení):
