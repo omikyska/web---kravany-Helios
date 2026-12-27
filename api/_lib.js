@@ -85,6 +85,9 @@ function mistoPredani(karavan) {
     : "na letišti v Plané u Českých Budějovic";
 }
 
+// kolik zbývá doplatit hotově při převzetí (u ručně zapsaných rezervací bez ceny nic nepíšeme)
+const doplatek = (r) => (r.cena && r.zaloha != null && r.cena > r.zaloha ? cenik.kc(r.cena - r.zaloha) : "");
+
 // Jednotný vzhled e-mailů
 function obal(nadpis, obsah, bezPodpisu) {
   return `<!doctype html><html lang="cs"><body style="margin:0;background:#f3f9fd;font-family:Arial,Helvetica,sans-serif;color:#1f2d3a">
@@ -121,7 +124,7 @@ const sablony = {
         <ol style="padding-left:20px">
           <li>Rezervaci zkontrolujeme a do 24 hodin potvrdíme e-mailem. Od té chvíle vám termín držíme.</li>
           <li>V něm najdete údaje k platbě zálohy ${cenik.kc(v.zaloha)}. Zaplatit ji bude potřeba do 3 dnů <strong>okamžitou platbou</strong>.</li>
-          <li>Jakmile záloha přijde, termín je závazně váš.</li>
+          <li>Jakmile záloha přijde, termín je závazně váš.${v.celkem > v.zaloha ? ` Zbytek ${cenik.kc(v.celkem - v.zaloha)} doplatíte hotově při převzetí karavanu.` : ""}</li>
         </ol>
         <p>Zatím prosím nic neplaťte. Podmínky rezervace a storna najdete v <a href="${WEB()}/podminky.html" style="color:#1b659e">obchodních podmínkách</a>.</p>
         <p>Pokud se vám něco změnilo, stačí odpovědět na tento e-mail nebo zavolat.</p>`)
@@ -173,7 +176,7 @@ const sablony = {
         <table style="border-collapse:collapse;font-size:15px">${radek("Číslo účtu", p.ucet.cislo)}${radek("Částka", cenik.kc(p.castka))}${radek("Variabilní symbol", p.vs)}</table>` : ""}
         <p style="text-align:center;margin:26px 0"><a href="${p.odkaz}" style="background:#1b659e;color:#fff;text-decoration:none;font-weight:bold;padding:13px 26px;border-radius:9px;display:inline-block">${p.karta ? "Zaplatit kartou online" : "Zobrazit platbu na webu"}</a></p>
         <p>Jakmile platba dorazí, pošleme vám potvrzení a termín je závazně váš. <strong>Když záloha do ${den(p.lhuta)} nepřijde, rezervace se automaticky zruší</strong> a termín uvolníme dalším zájemcům.</p>
-        <p style="font-size:13px;color:#6b7c8a">Záloha je součástí ceny pronájmu. Při předání karavanu se skládá vratná kauce ${cenik.CENIK.kauce}. Zrušení rezervace a vrácení zálohy se řídí <a href="${WEB()}/podminky.html#storno" style="color:#1b659e">obchodními podmínkami</a>.</p>`)
+        <p style="font-size:13px;color:#6b7c8a">Záloha je součástí ceny pronájmu.${doplatek({ ...r, zaloha: p.castka }) ? ` Zbytek ${doplatek({ ...r, zaloha: p.castka })} doplatíte hotově při převzetí karavanu.` : ""} Při převzetí se skládá také vratná kauce ${cenik.CENIK.kauce}. Zrušení rezervace a vrácení zálohy se řídí <a href="${WEB()}/podminky.html#storno" style="color:#1b659e">obchodními podmínkami</a>.</p>`)
     };
   },
   // záloha nepřišla do lhůty, rezervace se sama zrušila
@@ -207,7 +210,8 @@ const sablony = {
       html: obal("Záloha přišla, termín je váš", `
         <p>Dobrý den, ${esc(r.jmeno)},</p>
         <p>děkujeme, zálohu${r.zaloha ? ` ${cenik.kc(r.zaloha)}` : ""} jsme přijali a rezervace <strong>závazně platí</strong>.</p>
-        <p><strong>${esc(k ? k.nazev : r.karavan)}</strong><br>převzetí ${datum(r.datum_od)}, vrácení ${datum(r.datum_do)}${r.cena ? `<br>cena celkem ${cenik.kc(r.cena)}` : ""}</p>
+        <p><strong>${esc(k ? k.nazev : r.karavan)}</strong><br>převzetí ${datum(r.datum_od)}, vrácení ${datum(r.datum_do)}${r.cena ? `<br>cena celkem ${cenik.kc(r.cena)}` : ""}${doplatek(r) ? `<br>zbývá doplatit <strong>${doplatek(r)}</strong> hotově při převzetí` : ""}</p>
+        <p>Při převzetí také složíte vratnou kauci ${cenik.CENIK.kauce}.</p>
         <p>Dva dny před převzetím vám pošleme připomínku s tím, co si vzít s sebou. Kdyby se cokoliv změnilo, stačí odpovědět na tento e-mail nebo zavolat.</p>`)
     };
   },
@@ -221,7 +225,7 @@ const sablony = {
         <ul style="padding-left:20px">
           <li><strong>Kde:</strong> ${r.pristaveni_km ? "karavan vám přivezeme na domluvené místo" : mistoPredani(r.karavan)}, v čase, na kterém jsme se domluvili. Kdyby se něco změnilo, zavolejte.</li>
           <li><strong>Na předání si vyhraďte asi 40 minut.</strong> Ukážeme vám obsluhu karavanu a podepíšeme smlouvu.</li>
-          <li><strong>S sebou:</strong> občanský a řidičský průkaz a vratnou kauci ${cenik.CENIK.kauce}.</li>
+          <li><strong>S sebou:</strong> občanský a řidičský průkaz, vratnou kauci ${cenik.CENIK.kauce}${doplatek(r) ? ` a doplatek <strong>${doplatek(r)}</strong> v hotovosti` : ""}.</li>
           <li><strong>Auto:</strong> aby lednička a světla fungovaly i za jízdy, musí mít funkční 13pólovou zásuvku.</li>
           <li><strong>Do karavanu si vezměte</strong> jen jídlo, oblečení a vlastní peřiny nebo spacáky. Nádobí, prostěradla i kabel na elektřinu v něm najdete.</li>
         </ul>

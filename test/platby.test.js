@@ -361,3 +361,10 @@ test("zpráva z kontaktu: dojde majiteli, robot a nesmysly ne, hromadné posíl�
   assert.equal((await posli({ ...z, email: "a@b.cz, c@d.cz" })).status, 400); assert.equal((await posli({ ...z, zprava: " " })).status, 400);
   await posli(z); await posli(z); assert.equal((await posli(z)).status, 429); assert.equal((await posli(z, "9.9.9.2")).status, 200);
 });
+
+test("e-maily říkají, kolik zbývá doplatit hotově", async () => {
+  const { sablony } = require("../api/_lib"), r = { jmeno: "Jan", karavan: "knaus", datum_od: "2027-06-14", datum_do: "2027-06-21", cena: 10888, zaloha: 4000, email: "jan@test.cz" };
+  const cisla = (h) => h.replace(/\u00a0/g, " ");
+  for (const m of [sablony.potvrzeno(r), sablony.start(r), sablony.zaloha(r, { castka: 4000, lhuta: "2027-06-01", odkaz: "https://x.cz" })]) assert.match(cisla(m.html), /6 888 Kč/);
+  for (const m of [sablony.potvrzeno({ ...r, cena: null }), sablony.start({ ...r, cena: null }), sablony.start({ ...r, cena: 3000, zaloha: 3000 })]) assert.doesNotMatch(m.html, /doplat|NaN|undefined/);
+});

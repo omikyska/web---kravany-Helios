@@ -200,7 +200,7 @@
       $("#s-perday").textContent = ceny.length ? "stojí nejlevnější volný karavan" : (st.od ? "v tomto termínu je vše obsazeno" : "");
       $(".b-big").hidden = !st.od;
       $("#s-legend").innerHTML = "";
-      $("#s-zaloha").textContent = st.od ? "podle ceny" : "od 3 000 Kč";
+      $("#s-zaloha").textContent = st.od ? "podle ceny" : "od 3 000 Kč"; $("#s-doplatek").textContent = "zbytek ceny";
       $("#m-popis").textContent = st.od && ceny.length ? "Volné od" : "Celkem";
       $("#b-mobile-dal").textContent = st.od ? "Vybrat karavan" : "Vybrat termín"; $("#b-mobile-dal").href = st.od ? "#krok-karavan" : "#rezervace";
       var min = ceny.length ? Math.min.apply(null, ceny) : 0;
@@ -213,7 +213,7 @@
     $("#s-car").textContent = v.karavan;
     $("#s-when").textContent = C.dny(v.dni) + ", " + kratce(st.od) + " až " + rok(end);
     $("#s-perday").textContent = "vychází na " + kc(v.celkem / v.dni) + " za den";
-    $("#s-zaloha").textContent = kc(v.zaloha);
+    $("#s-zaloha").textContent = kc(v.zaloha); $("#s-doplatek").textContent = kc(v.celkem - v.zaloha);
 
     // rozpis ceny celý, ať je hned vidět, z čeho se skládá
     $("#s-legend").innerHTML = v.radky.map(function (r) {
@@ -263,7 +263,7 @@
           var done = $("#b-hotovo");
           done.innerHTML = "<h2>Rezervaci máme, děkujeme</h2>" +
             "<p>" + esc(v.karavan) + ", " + kratce(st.od) + " až " + rok(doo()) + ", celkem <strong>" + kc(v.celkem) + "</strong>. Shrnutí jsme poslali na " + esc(data.email) + ".</p>" +
-            "<h3>Co bude dál</h3><ol><li>Do 24 hodin rezervaci potvrdíme e-mailem. Zatím nic neplaťte.</li><li>V e-mailu najdete údaje k záloze " + kc(v.zaloha) + ". Zaplaťte ji prosím do 3 dnů okamžitou platbou.</li><li>Jakmile záloha přijde, termín je závazně váš.</li></ol>" +
+            "<h3>Co bude dál</h3><ol><li>Do 24 hodin rezervaci potvrdíme e-mailem. Zatím nic neplaťte.</li><li>V e-mailu najdete údaje k záloze " + kc(v.zaloha) + ". Zaplaťte ji prosím do 3 dnů okamžitou platbou.</li><li>Jakmile záloha přijde, termín je závazně váš. Zbytek " + kc(v.celkem - v.zaloha) + " doplatíte hotově při převzetí a složíte vratnou kauci " + CENIK.kauce + ".</li></ol>" +
             "<p>E-mail nikde? Podívejte se do hromadné pošty, nebo zavolejte na <a href=\"tel:+420602432232\">602 432 232</a>.</p>" +
             '<button type="button" class="btn btn-light" id="b-znovu">Vybrat další termín</button>';
           form.hidden = true; $("#b-mobile-bar").hidden = true; done.hidden = false; done.focus();

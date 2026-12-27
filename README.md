@@ -8,7 +8,7 @@ Nasazuje se automaticky na Vercel při každém pushi na větev `main`.
 - `karavany/<nazev>/index.html` – samostatná stránka každého karavanu (např. `/karavany/knaus-sport-500/`), kvůli vyhledávání na konkrétní model. Při změně ceny nebo popisu upravit i tuto stránku
 - `prislusenstvi.html` – příslušenství k zapůjčení
 - `cenik.html` – ceník, co je v ceně, zálohy a storno ve zkratce, časté otázky
-- `podminky.html` – **obchodní podmínky**. Musí sedět s ceníkem (`js/cenik.js`) a stornem; při změně ceny zálohy, lhůty nebo storna upravit i tuto stránku a datum dole
+- `podminky.html` – **obchodní podmínky**. Musí sedět s ceníkem (`js/cenik.js`), stornem a platbou (záloha převodem, doplatek hotově při převzetí, kauce 10 000 Kč, škoda se hradí z kauce); při změně ceny zálohy, lhůty nebo storna upravit i tuto stránku a datum dole
 - `obsazenost.html` – **rezervace**: termín → volné karavany → výběr → cena → odeslání, a přehled obsazenosti všech karavanů. Termín se vybírá jen v kalendáři (první klik převzetí, druhý vrácení). Umí parametry `?od=RRRR-MM-DD&do=RRRR-MM-DD&karavan=knaus&prislusenstvi=stolek`
 - `platba.html` – platba zálohy; odkaz s tajným kódem dostane zákazník v e-mailu (stránka není v menu ani ve vyhledávačích)
 - `kontakt.html` – kontakt, formulář (posílá ho `api/zprava.js` majiteli na e-mail, nikam se neukládá), mapa, GDPR
@@ -19,7 +19,6 @@ Nasazuje se automaticky na Vercel při každém pushi na větev `main`.
 - `js/karavany.js` – fotky, videoprohlídky, půdorysy a ceny karavanů (pro galerii a kalendář)
 - `js/cenik.js` – **ceník** (ceny karavanů, příslušenství, příplatky). Používá ho kalkulačka i server, ceny se mění jen tady
 - `js/kalendar.js` – kalendář pro výběr termínu, společný pro úvod a rezervaci; `js/uvod.js` ho zapíná na úvodu
-- `js/auto.js` – „Utáhne ho moje auto?“ na stránce karavanů (hmotnosti jsou v `js/karavany.js`)
 - `js/rezervace.js` – rezervace a přehled obsazenosti na stránce `obsazenost.html`
 - `js/pristaveni.js` – přistavení karavanu: zákazník napíše, kam jede, a spočítá se vzdálenost po silnici z letiště Planá u Č. Budějovic (48.950555, 14.447668) a cena (mapa OpenStreetMap, hledání Nominatim, trasa OSRM, bez klíčů). Na úvodní stránce i v rezervaci; místo se připíše do poznámky rezervace. Počítá se vzdálenost jedním směrem × `zaKm` z ceníku
 - `js/akce.js` – **akční nabídky** na úvodní stránce. Přidat, upravit nebo smazat akci = upravit seznam v tomto souboru (`platiDo` = po tomto datu akce sama zmizí)

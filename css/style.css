@@ -196,17 +196,6 @@ p { margin: 0 0 1em; }
 .video-start:hover .video-play { background: var(--slunce-2); }
 .video-label { position: absolute; left: 16px; bottom: 12px; font-weight: 800; background: rgba(15, 51, 80, .86); padding: 5px 11px; border-radius: 7px; }
 
-/* utáhne to moje auto? */
-.auto { background: var(--obloha-2); border-radius: 16px; padding: 28px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 44px; }
-.auto h2 { font-size: 1.6rem; }
-.auto-pole { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; }
-.auto ul { list-style: none; margin: 0; padding: 0; }
-.auto li { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--linka); }
-.auto li strong { display: block; }
-.auto li span { text-align: right; font-weight: 700; }
-.auto .ano { color: #1c6a3c; } .auto .ne { color: var(--chyba); } .auto .mozna { color: #7a5000; }
-@media (max-width: 860px) { .auto { grid-template-columns: 1fr; padding: 20px 16px; } .auto-pole { grid-template-columns: 1fr; } }
-
 /* ---------- jak to probíhá ---------- */
 .steps { list-style: none; counter-reset: krok; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
 .steps li { counter-increment: krok; position: relative; padding-top: 58px; }
