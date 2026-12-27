@@ -326,3 +326,22 @@ test("zrušení s vlastním e-mailem: odejde přesně upravený text, prázdný 
   const m = stav.maily[0]; assert.equal(m.to[0], "jan@test.cz"); assert.equal(m.subject, "Zrušení rezervace"); assert.match(m.html, /<p>mrzí nás to\.<br>Zálohu &lt;b&gt;vrátíme&lt;\/b&gt;\.<\/p>/); assert.match(m.html, /Jaroslav Mikyška/);
   const b = await potvrzena({ karavan: "eriba" }); await admin("rezervace.stav", { id: b.id, stav: "zruseno", poslatMail: false }); assert.equal(stav.maily.length, 0);
 });
+
+test("export z Webnode: víc formulářů v jednom souboru, spam pryč, každý jednou", () => {
+  const T = require("../js/tabulka.js"), { spoj } = require("../api/_zakaznici.js");
+  const csv = [
+    '"Datum odeslání";"IP adresa";"Jméno a příjmení";"E-mail";"Mám zájem o";"Termín zápůjčky/dotaz";"Telefonní číslo"',
+    '"01.02.2024 10:00";"1.1.1.1";"Marie Stará";"marie@test.cz";"Pronájem karavanu Hobby de Luxe";"1.7. - 8.7.2024";"605111222"',
+    '"Datum odeslání";"IP adresa";"E-mail";"Jméno a příjmení";"Telefonní číslo";"";"Zpráva"',
+    '"01.02.2025 10:00";"1.1.1.1";"MARIE@test.cz";"Marie Stará";"+420605111222";"";"Dobrý den, máte volný karavan 2.8. - 9.8.2025? Děkuji"',
+    '"01.02.2025 10:00";"1.1.1.1";"robot@test.cz";"Robertvep";"82946180000";"Souhlasím se zpracováním osobních údajů";"Zdravo, htio sam znati vašu cijenu."',
+    '"01.02.2025 10:00";"1.1.1.1";"seo@test.cz";"Karen";"604111333";"";"Hi, I wanted to see if you would like more traffic for your website"',
+    '"01.02.2025 10:00";"1.1.1.1";"petr@test.sk";"Peter Skúšobný";"00421905111222";"";"mam zaujem o karavan Knaus, termin 1.6. - 5.6."'
+  ].join("\r\n");
+  const w = T.webnode(T.cti(csv)); assert.equal(w.spam, 2);
+  const o = T.odhad(w.radky); assert.deepEqual(o.sloupce, ["jmeno", "email", "telefon", "pujceni"]);
+  const lide = spoj(T.lide(w.radky, o).map((z) => ({ jmeno: z.jmeno, emaily: [z.email.toLowerCase()], telefony: [z.telefon], pujceni: [z.pujceni] })));
+  assert.deepEqual(lide.map((z) => z.jmeno), ["Marie Stará", "Peter Skúšobný"]);
+  assert.equal(lide[0].pujceni.length, 2); assert.match(lide[0].pujceni[0], /^Poptávka: Hobby de Luxe, 1\.7\. - 8\.7\.2024$/);
+  assert.equal(T.webnode(T.cti("Jméno;E-mail\nA B;a@b.cz")), null);
+});

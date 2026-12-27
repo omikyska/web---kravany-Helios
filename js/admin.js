@@ -646,7 +646,11 @@
     }).join("") + "</tbody>";
     zprava($("#stari-msg"), n ? "" : "Vyberte nahoře, ve kterém sloupci je jméno, e-mail nebo telefon.", true);
   }
-  function stariText(text) { stariRadky = T.cti(text); stariOdhad = T.odhad(stariRadky); zprava($("#stari-msg"), ""); stariNahled(); }
+  function stariText(text) {
+    stariRadky = T.cti(text); var w = T.webnode(stariRadky); if (w) stariRadky = w.radky;
+    stariOdhad = T.odhad(stariRadky); zprava($("#stari-msg"), ""); stariNahled();
+    if (w && w.spam) zprava($("#stari-msg"), "Vynechaný spam a zkušební zprávy: " + w.spam + ".");
+  }
   $("#zak-stari").addEventListener("click", function () { fStari.reset(); stariText(""); dStari.showModal(); });
   $("#stari-soubor").addEventListener("change", function () {
     var f = this.files[0]; if (!f) return;
