@@ -95,7 +95,7 @@ function obal(nadpis, obsah, bezPodpisu) {
   </div>
   <div style="background:#fff;border-radius:0 0 14px 14px;padding:26px 28px;line-height:1.6;font-size:15px">
     ${obsah}
-    ${bezPodpisu ? "" : `    <p style="margin-top:28px">S pozdravem<br><strong>Jaroslav Mikyška</strong><br>Karavany Helios · <a href="tel:+420602432232" style="color:#8b5e34">${TELEFON}</a></p>
+    ${bezPodpisu ? "" : `    <p style="margin-top:28px">S pozdravem<br><strong>Jaroslav Mikyška</strong><br>Karavany Helios · <a href="tel:+420602432232" style="color:#1b659e">${TELEFON}</a></p>
 `}
   </div>
   <p style="font-size:12px;color:#6b7c8a;text-align:center;margin-top:14px">Karavany Helios, Polní 360, 370 01 Litvínovice · <a href="${WEB()}" style="color:#6b7c8a">${WEB().replace(/^https?:\/\//, "")}</a></p>
@@ -105,7 +105,7 @@ function obal(nadpis, obsah, bezPodpisu) {
 function tabulkaCeny(v) {
   const radky = v.radky.map((r) => `<tr><td style="padding:4px 0">${esc(r.text)}</td><td style="padding:4px 0;text-align:right;white-space:nowrap">${r.castka < 0 ? "−" + cenik.kc(-r.castka) : cenik.kc(r.castka)}</td></tr>`).join("");
   return `<table style="width:100%;border-collapse:collapse;font-size:14px;margin:12px 0">${radky}
-    <tr><td style="padding:10px 0 0;border-top:1px solid #dbe9f4"><strong>Celkem</strong></td><td style="padding:10px 0 0;border-top:1px solid #dbe9f4;text-align:right"><strong style="font-size:18px;color:#8b5e34">${cenik.kc(v.celkem)}</strong></td></tr></table>`;
+    <tr><td style="padding:10px 0 0;border-top:1px solid #dbe9f4"><strong>Celkem</strong></td><td style="padding:10px 0 0;border-top:1px solid #dbe9f4;text-align:right"><strong style="font-size:18px;color:#1b659e">${cenik.kc(v.celkem)}</strong></td></tr></table>`;
 }
 
 const sablony = {
@@ -123,7 +123,7 @@ const sablony = {
           <li>V něm najdete údaje k platbě zálohy ${cenik.kc(v.zaloha)}. Zaplatit ji bude potřeba do 3 dnů <strong>okamžitou platbou</strong>.</li>
           <li>Jakmile záloha přijde, termín je závazně váš.</li>
         </ol>
-        <p>Zatím prosím nic neplaťte.</p>
+        <p>Zatím prosím nic neplaťte. Podmínky rezervace a storna najdete v <a href="${WEB()}/podminky.html" style="color:#1b659e">obchodních podmínkách</a>.</p>
         <p>Pokud se vám něco změnilo, stačí odpovědět na tento e-mail nebo zavolat.</p>`)
     };
   },
@@ -137,6 +137,16 @@ const sablony = {
         ${r.poznamka ? `<p><em>Poznámka:</em> ${esc(r.poznamka)}</p>` : ""}
         ${tabulkaCeny(v)}
         <p style="font-size:13px;color:#6b7c8a">Na webu je termín zatím volný. Když rezervaci potvrdíte v <a href="${WEB()}/admin.html">administraci</a>, zákazníkovi odejdou údaje k záloze a termín se zablokuje.</p>`, true)
+    };
+  },
+  // zpráva z formuláře na stránce Kontakt – majiteli
+  dotaz(z) {
+    return {
+      subject: `Dotaz z webu: ${z.jmeno}`,
+      html: obal("Dotaz z webu", `
+        <p>${esc(z.zprava).replace(/\n/g, "<br>")}</p>
+        <p>${esc(z.jmeno)}<br><a href="mailto:${esc(z.email)}">${esc(z.email)}</a>${z.telefon ? `<br><a href="tel:${esc(z.telefon)}">${esc(z.telefon)}</a>` : ""}</p>
+        <p style="font-size:13px;color:#6b7c8a">Odpovědí na tento e-mail napíšete přímo zákazníkovi.</p>`, true)
     };
   },
   // po zrušení rezervace v administraci: předmět i text píše majitel (administrace mu ho předvyplní)
@@ -156,14 +166,14 @@ const sablony = {
       html: obal("Termín vám držíme, zbývá záloha", `
         <p>Dobrý den, ${esc(r.jmeno)},</p>
         <p>rezervaci jsme potvrdili: <strong>${esc(k ? k.nazev : r.karavan)}</strong>, ${datum(r.datum_od)} až ${datum(r.datum_do)}${r.cena ? `, cena celkem ${cenik.kc(r.cena)}` : ""}.</p>
-        <p style="background:#f3f9fd;border-radius:12px;padding:16px 18px;margin:18px 0">Záloha <strong style="font-size:20px;color:#8b5e34">${cenik.kc(p.castka)}</strong><br>zaplaťte prosím do <strong>${den(p.lhuta)}</strong></p>
+        <p style="background:#f3f9fd;border-radius:12px;padding:16px 18px;margin:18px 0">Záloha <strong style="font-size:20px;color:#1b659e">${cenik.kc(p.castka)}</strong><br>zaplaťte prosím do <strong>${den(p.lhuta)}</strong></p>
         ${p.ucet ? `<p><strong>Převodem</strong></p>
         <div style="background:#fff3dc;border:2px solid #e8a33d;border-radius:12px;padding:16px 18px;margin:18px 0"><strong style="display:block;font-size:19px;color:#8a4b00;margin-bottom:6px">Plaťte prosím okamžitou platbou</strong>Peníze dorazí hned, i o víkendu a ve svátek. Běžný převod může jít i několik dní, a když nepřijde včas, <strong>o rezervaci přijdete</strong>.</div>
         ${obrazek ? '<p style="text-align:center"><img src="cid:qr-platba" width="200" height="200" alt="QR platba" style="width:200px;height:200px"><br><span style="font-size:13px;color:#6b7c8a">Naskenujte v bankovní aplikaci a před odesláním zkontrolujte, že je zapnutá okamžitá platba</span></p>' : ""}
         <table style="border-collapse:collapse;font-size:15px">${radek("Číslo účtu", p.ucet.cislo)}${radek("Částka", cenik.kc(p.castka))}${radek("Variabilní symbol", p.vs)}</table>` : ""}
-        <p style="text-align:center;margin:26px 0"><a href="${p.odkaz}" style="background:#8b5e34;color:#fff;text-decoration:none;font-weight:bold;padding:13px 26px;border-radius:999px;display:inline-block">${p.karta ? "Zaplatit kartou online" : "Zobrazit platbu na webu"}</a></p>
+        <p style="text-align:center;margin:26px 0"><a href="${p.odkaz}" style="background:#1b659e;color:#fff;text-decoration:none;font-weight:bold;padding:13px 26px;border-radius:9px;display:inline-block">${p.karta ? "Zaplatit kartou online" : "Zobrazit platbu na webu"}</a></p>
         <p>Jakmile platba dorazí, pošleme vám potvrzení a termín je závazně váš. <strong>Když záloha do ${den(p.lhuta)} nepřijde, rezervace se automaticky zruší</strong> a termín uvolníme dalším zájemcům.</p>
-        <p style="font-size:13px;color:#6b7c8a">Záloha je součástí ceny pronájmu. Při předání karavanu se skládá vratná kauce ${cenik.CENIK.kauce}.</p>`)
+        <p style="font-size:13px;color:#6b7c8a">Záloha je součástí ceny pronájmu. Při předání karavanu se skládá vratná kauce ${cenik.CENIK.kauce}. Zrušení rezervace a vrácení zálohy se řídí <a href="${WEB()}/podminky.html#storno" style="color:#1b659e">obchodními podmínkami</a>.</p>`)
     };
   },
   // záloha nepřišla do lhůty, rezervace se sama zrušila
@@ -215,7 +225,7 @@ const sablony = {
           <li><strong>Auto:</strong> aby lednička a světla fungovaly i za jízdy, musí mít funkční 13pólovou zásuvku.</li>
           <li><strong>Do karavanu si vezměte</strong> jen jídlo, oblečení a vlastní peřiny nebo spacáky. Nádobí, prostěradla i kabel na elektřinu v něm najdete.</li>
         </ul>
-        <p>Tipy, kam vyrazit, najdete na <a href="${WEB()}/tipy.html" style="color:#8b5e34">našem webu</a>. Kdyby cokoliv, volejte na ${TELEFON}.</p>`)
+        <p>Tipy, kam vyrazit, najdete na <a href="${WEB()}/tipy.html" style="color:#1b659e">našem webu</a>. Kdyby cokoliv, volejte na ${TELEFON}.</p>`)
     };
   },
   // den po vrácení
@@ -226,7 +236,7 @@ const sablony = {
         <p>Dobrý den, ${esc(r.jmeno)},</p>
         <p>děkujeme, že jste vyrazili s naším karavanem. Doufáme, že se vám dovolená vydařila.</p>
         ${env("GOOGLE_RECENZE_URL") ? `<p>Moc by nám pomohlo, kdybyste o nás napsali pár slov na Googlu. Ostatním to usnadní výběr a nám udělá radost.</p>
-        <p style="text-align:center;margin:24px 0"><a href="${env("GOOGLE_RECENZE_URL")}" style="background:#8b5e34;color:#fff;text-decoration:none;font-weight:bold;padding:13px 26px;border-radius:999px;display:inline-block">Napsat recenzi na Googlu</a></p>
+        <p style="text-align:center;margin:24px 0"><a href="${env("GOOGLE_RECENZE_URL")}" style="background:#1b659e;color:#fff;text-decoration:none;font-weight:bold;padding:13px 26px;border-radius:9px;display:inline-block">Napsat recenzi na Googlu</a></p>
         <p>Připomínky, co bychom mohli zlepšit, nám klidně napište i v odpovědi na tento e-mail.</p>` : `<p>Moc by nám pomohlo, kdybyste nám napsali, jak jste byli spokojení a co bychom mohli zlepšit. Stačí <strong>odpovědět na tento e-mail</strong>.</p>`}
         <p>Budeme rádi, když s námi zase někdy vyrazíte.</p>`)
     };

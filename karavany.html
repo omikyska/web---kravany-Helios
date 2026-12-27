@@ -14,36 +14,28 @@
   <meta property="og:url" content="https://www.karavanyhelios.cz/karavany.html">
   <meta property="og:image" content="https://www.karavanyhelios.cz/images/burstner-1.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#1d4a6d">
+  <meta name="theme-color" content="#0f3350">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400..900&display=swap" rel="stylesheet">
   <link rel="icon" href="images/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-<div class="topbar">
-  <div class="container topbar-in">
-    <span class="topbar-text">Půjčovna karavanů · České Budějovice</span>
-    <span class="topbar-links">
-      <a href="tel:+420602432232" class="topbar-tel">Volejte <strong>602 432 232</strong></a>
-      <a href="mailto:karavanyhelios@seznam.cz" class="topbar-mail">karavanyhelios@seznam.cz</a>
-    </span>
-  </div>
-</div>
+<a class="preskocit" href="#obsah">Přeskočit na obsah</a>
 <header class="site-header">
-  <nav class="container nav">
+  <nav class="container nav" aria-label="Hlavní menu">
     <a href="index.html" class="logo">
-      <img src="images/logo.svg" alt="" class="logo-mark" width="48" height="48">
-      <span class="logo-text">Karavany Helios<small>půjčovna karavanů</small></span>
+      <img src="images/logo.svg" alt="" class="logo-mark" width="46" height="46">
+      <span class="logo-text">Karavany Helios<small>půjčovna, České Budějovice</small></span>
     </a>
     <a href="tel:+420602432232" class="nav-tel" aria-label="Zavolat 602 432 232">602 432 232</a>
-    <button class="nav-toggle" aria-label="Otevřít menu" aria-expanded="false">☰</button>
-    <ul class="menu">
-      <li><a href="karavany.html" data-page="karavany">Naše karavany</a></li>
-      <li><a href="prislusenstvi.html" data-page="prislusenstvi">Příslušenství</a></li>
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="menu" id="menu">
+      <li><a href="karavany.html" data-page="karavany">Karavany</a></li>
       <li><a href="cenik.html" data-page="cenik">Ceník</a></li>
+      <li><a href="prislusenstvi.html" data-page="prislusenstvi">Příslušenství</a></li>
       <li><a href="tipy.html" data-page="tipy">Kam vyrazit</a></li>
       <li><a href="kontakt.html" data-page="kontakt">Kontakt</a></li>
       <li><a href="obsazenost.html" data-page="obsazenost" class="menu-cta">Volný termín a cena</a></li>
@@ -51,187 +43,195 @@
   </nav>
 </header>
 
-<main>
-  <section class="hero page-hero" style="background-image:url('https://images.unsplash.com/photo-1622814133990-a117be8618ac?auto=format&fit=crop&w=2000&q=80')">
-    <div class="container">
-      <span class="hero-badge">Naše karavany</span>
-      <h1>Vyberte si svůj karavan</h1>
-      <p>Pět plně vybavených karavanů pro 3 až 6 osob. Každý si prohlédnete na fotkách, ve videoprohlídce i na půdorysu.</p>
-      <div class="btn-row">
-        <a href="obsazenost.html#rezervace" class="btn btn-brown">Volný termín a cena</a>
-        <a href="tel:+420602432232" class="btn btn-outline">602 432 232</a>
+<main id="obsah">
+  <section class="page-head">
+    <div class="container page-head-in">
+      <div class="page-head-text">
+        <h1>Naše karavany</h1>
+        <p>Čtyři rodinné karavany až pro 6 osob a jeden lehký pro dva až tři. Všechny mají nádobí, plyn i vodu v ceně.</p>
+        <div class="btn-row"><a href="obsazenost.html#rezervace" class="btn btn-brown">Vybrat termín</a><a href="#auto" class="btn btn-outline">Utáhne ho moje auto?</a></div>
       </div>
+      <div class="page-head-foto"><img src="images/web/camper-6.webp" alt="Sezení v karavanu Dethleffs Camper Life" fetchpriority="high"></div>
     </div>
   </section>
 
   <section class="section" id="karavany">
     <div class="container">
-      <div class="center reveal">
-        <span class="eyebrow">Naše karavany</span>
-        <h2>Nabídka karavanů k zapůjčení</h2>
-        <p class="lead">Všechny karavany jsou připravené k okamžitému odjezdu, včetně nádobí, lůžkovin, plynu a vody. Na přání je přistavíme na dohodnuté místo.</p>
-      </div>
-
-      <div class="grid" style="margin-top:44px">
-        <article class="card caravan reveal" id="burstner">
+      <div class="karavany">
+        <article class="caravan" id="burstner">
           <div class="caravan-media">
-            <img class="main-photo" src="images/burstner-1.jpg" alt="Karavan Bürstner Premio 495 TK" loading="lazy" data-tour="burstner" data-tab="foto">
+            <img class="main-photo" src="images/web/burstner-1.webp" alt="Karavan Bürstner Premio 495 TK" width="800" height="600" loading="lazy" data-tour="burstner" data-tab="foto">
             <span class="photo-count">8 fotek</span>
-            <div class="thumbs" data-key="burstner"></div>
+            <div class="thumbs" data-key="burstner" data-pocet="5"></div>
           </div>
-          <div class="card-body">
+          <div>
             <div class="caravan-head">
-              <h3><a href="karavany/burstner-premio-495/">Bürstner Premio 495 TK</a></h3>
-              <div class="price-tag"><strong>1 600 Kč / den</strong><small>od 6. dne a mimo prázdniny 1 500 Kč</small></div>
+              <h2><a href="karavany/burstner-premio-495/">Bürstner Premio 495 TK</a></h2>
+              <div class="price-tag"><strong>1 500 Kč / den</strong><small>o prázdninách prvních 5 dní 1 600 Kč</small></div>
             </div>
-            <ul class="specs"><li>až 6 osob</li><li>model 2019</li><li>pevná dvoupostel</li><li>2 palandy</li></ul>
-            <div class="dims">
-              <div><small>Celková délka</small><strong>cca 715 cm</strong></div>
-              <div><small>Šířka</small><strong>cca 232 cm</strong></div>
-              <div><small>Výška v interiéru</small><strong>cca 198 cm</strong></div>
-              <div><small>Celková hmotnost</small><strong>1 700 kg</strong></div>
-            </div>
-            <p>Prostorný rodinný karavan německé značky Bürstner. Dvě palandy, prostřední sezení přestavitelné na dvoulůžko a pevná dvoupostel. Vybavení: vařič, sprcha, WC, teplá voda, topení s rozfukem, velká lednice s mrazákem, 45 l nádrž na vodu, venkovní garáž, držák na TV, konektor pro venkovní anténu, USB nabíječky a ukazatel stavu nádrží.</p>
+            <p>Prostorný rodinný karavan s pevnou dvoupostelí a dvěma palandami. Sezení uprostřed se přestaví na další dvoulůžko.</p>
+            <dl class="dims">
+              <div><dt>Míst na spaní</dt><dd>6</dd></div>
+              <div><dt>Rok</dt><dd>2019</dd></div>
+              <div><dt>Celková hmotnost</dt><dd>1 700 kg</dd></div>
+              <div><dt>Celková délka</dt><dd>asi 715 cm</dd></div>
+              <div><dt>Šířka</dt><dd>asi 232 cm</dd></div>
+              <div><dt>Výška uvnitř</dt><dd>asi 198 cm</dd></div>
+            </dl>
+            <p><strong>Vybavení:</strong> Vařič, sprcha, WC, teplá voda, topení s rozfukem, velká lednice s mrazákem, nádrž na vodu 45 l, venkovní garáž, držák na TV, přípojka na venkovní anténu, USB nabíječky a ukazatel stavu nádrží.</p>
             <div class="tour-btns">
-              <a href="obsazenost.html?karavan=burstner#rezervace" class="btn btn-primary btn-sm">Ověřit termín a cenu</a>
-              <a href="karavany/burstner-premio-495/" class="btn btn-light btn-sm">Detail karavanu</a>
-              <button class="btn btn-light btn-sm" data-tour="burstner" data-tab="foto">Fotogalerie</button>
-              <button class="btn badge-3d btn-sm" data-tour="burstner" data-tab="video">Videoprohlídka</button>
-              <button class="btn btn-light btn-sm" data-tour="burstner" data-tab="pudorys">Půdorys</button>
+              <a href="obsazenost.html?karavan=burstner#rezervace" class="btn btn-brown">Kdy je volný a kolik stojí</a>
+              <a href="karavany/burstner-premio-495/" class="btn btn-light">Video, půdorys a detail</a>
             </div>
           </div>
         </article>
 
-        <article class="card caravan reveal" id="ctrend">
+        <article class="caravan" id="ctrend">
           <div class="caravan-media">
-            <img class="main-photo" src="images/ctrend-2.jpg" alt="Karavan Dethleffs C'Trend 505 FSK" loading="lazy" data-tour="ctrend" data-tab="foto">
+            <img class="main-photo" src="images/web/ctrend-2.webp" alt="Karavan Dethleffs C'Trend 505 FSK" width="800" height="600" loading="lazy" data-tour="ctrend" data-tab="foto">
             <span class="photo-count">7 fotek</span>
-            <div class="thumbs" data-key="ctrend"></div>
+            <div class="thumbs" data-key="ctrend" data-pocet="5"></div>
           </div>
-          <div class="card-body">
+          <div>
             <div class="caravan-head">
-              <h3><a href="karavany/dethleffs-c-trend-505/">Dethleffs C'Trend 505 FSK</a></h3>
-              <div class="price-tag"><strong>1 600 Kč / den</strong><small>od 6. dne a mimo prázdniny 1 500 Kč</small></div>
+              <h2><a href="karavany/dethleffs-c-trend-505/">Dethleffs C'Trend 505 FSK</a></h2>
+              <div class="price-tag"><strong>1 500 Kč / den</strong><small>o prázdninách prvních 5 dní 1 600 Kč</small></div>
             </div>
-            <ul class="specs"><li>až 6 osob</li><li>model 2015</li><li>pevná dvoupostel</li><li>2 palandy</li></ul>
-            <div class="dims">
-              <div><small>Celková délka</small><strong>cca 726 cm</strong></div>
-              <div><small>Šířka</small><strong>cca 230 cm</strong></div>
-              <div><small>Výška</small><strong>cca 260 cm</strong></div>
-              <div><small>Celková hmotnost</small><strong>1 500 kg</strong></div>
-            </div>
-            <p>Oblíbený rodinný karavan Dethleffs s praktickým půdorysem: dvě palandy vzadu, prostřední sezení přestavitelné na dvoulůžko a pevná dvoupostel vpředu. Vybavení: vařič, sprcha, WC, teplá voda, topení s rozfukem, lednice s mrazákem, 45 l nádrž na vodu a venkovní garáž.</p>
+            <p>Oblíbený rodinný karavan s praktickým uspořádáním: pevná dvoupostel vpředu, dvě palandy vzadu a uprostřed sezení, které se přestaví na dvoulůžko.</p>
+            <dl class="dims">
+              <div><dt>Míst na spaní</dt><dd>6</dd></div>
+              <div><dt>Rok</dt><dd>2015</dd></div>
+              <div><dt>Celková hmotnost</dt><dd>1 500 kg</dd></div>
+              <div><dt>Celková délka</dt><dd>asi 726 cm</dd></div>
+              <div><dt>Šířka</dt><dd>asi 230 cm</dd></div>
+              <div><dt>Výška</dt><dd>asi 260 cm</dd></div>
+            </dl>
+            <p><strong>Vybavení:</strong> Vařič, sprcha, WC, teplá voda, topení s rozfukem, lednice s mrazákem, nádrž na vodu 45 l a venkovní garáž.</p>
             <div class="tour-btns">
-              <a href="obsazenost.html?karavan=ctrend#rezervace" class="btn btn-primary btn-sm">Ověřit termín a cenu</a>
-              <a href="karavany/dethleffs-c-trend-505/" class="btn btn-light btn-sm">Detail karavanu</a>
-              <button class="btn btn-light btn-sm" data-tour="ctrend" data-tab="foto">Fotogalerie</button>
-              <button class="btn badge-3d btn-sm" data-tour="ctrend" data-tab="video">Videoprohlídka</button>
-              <button class="btn btn-light btn-sm" data-tour="ctrend" data-tab="pudorys">Půdorys</button>
+              <a href="obsazenost.html?karavan=ctrend#rezervace" class="btn btn-brown">Kdy je volný a kolik stojí</a>
+              <a href="karavany/dethleffs-c-trend-505/" class="btn btn-light">Video, půdorys a detail</a>
             </div>
           </div>
         </article>
 
-        <article class="card caravan reveal" id="knaus">
+        <article class="caravan" id="knaus">
           <div class="caravan-media">
-            <img class="main-photo" src="images/knaus-1.jpg" alt="Karavan Knaus Sport 500 FDK" loading="lazy" data-tour="knaus" data-tab="foto">
+            <img class="main-photo" src="images/web/knaus-1.webp" alt="Karavan Knaus Sport 500 FDK" width="800" height="600" loading="lazy" data-tour="knaus" data-tab="foto">
             <span class="photo-count">11 fotek</span>
-            <div class="thumbs" data-key="knaus"></div>
+            <div class="thumbs" data-key="knaus" data-pocet="5"></div>
           </div>
-          <div class="card-body">
+          <div>
             <div class="caravan-head">
-              <h3><a href="karavany/knaus-sport-500/">Knaus Sport 500 FDK</a></h3>
-              <div class="price-tag"><strong>1 500 Kč / den</strong><small>od 6. dne a mimo prázdniny 1 400 Kč</small></div>
+              <h2><a href="karavany/knaus-sport-500/">Knaus Sport 500 FDK</a></h2>
+              <div class="price-tag"><strong>1 400 Kč / den</strong><small>o prázdninách prvních 5 dní 1 500 Kč</small></div>
             </div>
-            <ul class="specs"><li>až 6 osob</li><li>r. v. 2013</li><li>solární panel</li><li>trezor</li></ul>
-            <div class="dims">
-              <div><small>Celková délka</small><strong>cca 728 cm</strong></div>
-              <div><small>Šířka</small><strong>cca 232 cm</strong></div>
-              <div><small>Výška</small><strong>cca 257 cm</strong></div>
-              <div><small>Celková hmotnost</small><strong>1 400 kg</strong></div>
-            </div>
-            <p>Velký karavan s oblíbeným rodinným půdorysem: francouzská postel, sezení a palandy. Díky trakční baterii, solárnímu panelu a plynu zvládne i provoz bez přípojky elektřiny. Vybavení: vařič, sprcha, WC, teplá voda, topení, lednice, 45 l nádrž na vodu, markýza Fiamma a trezor.</p>
+            <p>Velký karavan s francouzskou postelí, sezením a palandami. Díky baterii, solárnímu panelu a plynu zvládne i místa bez přípojky elektřiny.</p>
+            <dl class="dims">
+              <div><dt>Míst na spaní</dt><dd>6</dd></div>
+              <div><dt>Rok</dt><dd>2013</dd></div>
+              <div><dt>Celková hmotnost</dt><dd>1 400 kg</dd></div>
+              <div><dt>Celková délka</dt><dd>asi 728 cm</dd></div>
+              <div><dt>Šířka</dt><dd>asi 232 cm</dd></div>
+              <div><dt>Výška</dt><dd>asi 257 cm</dd></div>
+            </dl>
+            <p><strong>Vybavení:</strong> Vařič, sprcha, WC, teplá voda, topení, lednice, nádrž na vodu 45 l, markýza Fiamma a trezor.</p>
             <div class="tour-btns">
-              <a href="obsazenost.html?karavan=knaus#rezervace" class="btn btn-primary btn-sm">Ověřit termín a cenu</a>
-              <a href="karavany/knaus-sport-500/" class="btn btn-light btn-sm">Detail karavanu</a>
-              <button class="btn btn-light btn-sm" data-tour="knaus" data-tab="foto">Fotogalerie</button>
-              <button class="btn badge-3d btn-sm" data-tour="knaus" data-tab="video">Videoprohlídka</button>
-              <button class="btn btn-light btn-sm" data-tour="knaus" data-tab="pudorys">Půdorys</button>
+              <a href="obsazenost.html?karavan=knaus#rezervace" class="btn btn-brown">Kdy je volný a kolik stojí</a>
+              <a href="karavany/knaus-sport-500/" class="btn btn-light">Video, půdorys a detail</a>
             </div>
           </div>
         </article>
 
-        <article class="card caravan reveal" id="camper">
+        <article class="caravan" id="camper">
           <div class="caravan-media">
-            <img class="main-photo" src="images/camper-2.jpg" alt="Karavan Dethleffs Camper Life 510 TK" loading="lazy" data-tour="camper" data-tab="foto">
+            <img class="main-photo" src="images/web/camper-2.webp" alt="Karavan Dethleffs Camper Life 510 TK" width="800" height="600" loading="lazy" data-tour="camper" data-tab="foto">
             <span class="photo-count">10 fotek</span>
-            <div class="thumbs" data-key="camper"></div>
+            <div class="thumbs" data-key="camper" data-pocet="5"></div>
           </div>
-          <div class="card-body">
+          <div>
             <div class="caravan-head">
-              <h3><a href="karavany/dethleffs-camper-life-510/">Dethleffs Camper Life 510 TK</a></h3>
-              <div class="price-tag"><strong>1 600 Kč / den</strong><small>od 6. dne a mimo prázdniny 1 500 Kč</small></div>
+              <h2><a href="karavany/dethleffs-camper-life-510/">Dethleffs Camper Life 510 TK</a></h2>
+              <div class="price-tag"><strong>1 500 Kč / den</strong><small>o prázdninách prvních 5 dní 1 600 Kč</small></div>
             </div>
-            <ul class="specs"><li>až 6 osob</li><li>r. v. 2011</li><li>mover</li><li>solární panel</li></ul>
-            <div class="dims">
-              <div><small>Šířka</small><strong>cca 230 cm</strong></div>
-              <div><small>Nádrž na vodu</small><strong>50 l</strong></div>
-              <div><small>Max. rychlost</small><strong>100 km/h</strong></div>
-              <div><small>Celková hmotnost</small><strong>1 350 kg</strong></div>
-            </div>
-            <p>Moderně vybavený karavan s pojezdem (moverem), takže ho na místo zaparkujete bez námahy. Díky solárnímu panelu a trakční baterii je soběstačný i mimo kemp. Vybavení: markýza, vařič, sprcha, WC, teplá voda, topení, lednice a 50 l nádrž na vodu.</p>
+            <p>Rodinný karavan s pojezdem (moverem), takže ho na místě zaparkujete bez námahy. Se solárním panelem a baterií je soběstačný i mimo kemp.</p>
+            <dl class="dims">
+              <div><dt>Míst na spaní</dt><dd>6</dd></div>
+              <div><dt>Rok</dt><dd>2011</dd></div>
+              <div><dt>Celková hmotnost</dt><dd>1 350 kg</dd></div>
+              <div><dt>Nádrž na vodu</dt><dd>50 l</dd></div>
+              <div><dt>Šířka</dt><dd>asi 230 cm</dd></div>
+              <div><dt>Nejvyšší rychlost</dt><dd>100 km/h</dd></div>
+            </dl>
+            <p><strong>Vybavení:</strong> Markýza, vařič, sprcha, WC, teplá voda, topení, lednice a nádrž na vodu 50 l.</p>
             <p class="note">Tento karavan předáváme v Jindřichově Hradci.</p>
             <div class="tour-btns">
-              <a href="obsazenost.html?karavan=camper#rezervace" class="btn btn-primary btn-sm">Ověřit termín a cenu</a>
-              <a href="karavany/dethleffs-camper-life-510/" class="btn btn-light btn-sm">Detail karavanu</a>
-              <button class="btn btn-light btn-sm" data-tour="camper" data-tab="foto">Fotogalerie</button>
-              <button class="btn badge-3d btn-sm" data-tour="camper" data-tab="video">Videoprohlídka</button>
-              <button class="btn btn-light btn-sm" data-tour="camper" data-tab="pudorys">Půdorys</button>
+              <a href="obsazenost.html?karavan=camper#rezervace" class="btn btn-brown">Kdy je volný a kolik stojí</a>
+              <a href="karavany/dethleffs-camper-life-510/" class="btn btn-light">Video, půdorys a detail</a>
             </div>
           </div>
         </article>
 
-        <article class="card caravan reveal" id="eriba">
+        <article class="caravan" id="eriba">
           <div class="caravan-media">
-            <img class="main-photo" src="images/eriba-1.jpg" alt="Minikaravan Eriba Touring 310 GT Chilli" loading="lazy" data-tour="eriba" data-tab="foto">
+            <img class="main-photo" src="images/web/eriba-1.webp" alt="Karavan Eriba Touring 310 GT Chilli" width="800" height="600" loading="lazy" data-tour="eriba" data-tab="foto">
             <span class="photo-count">7 fotek</span>
-            <div class="thumbs" data-key="eriba"></div>
+            <div class="thumbs" data-key="eriba" data-pocet="5"></div>
           </div>
-          <div class="card-body">
+          <div>
             <div class="caravan-head">
-              <h3><a href="karavany/eriba-touring-310/">Eriba Touring 310 GT Chilli</a></h3>
-              <div class="price-tag"><strong>1 400 Kč / den</strong><small>od 6. dne a mimo prázdniny 1 300 Kč</small></div>
+              <h2><a href="karavany/eriba-touring-310/">Eriba Touring 310 GT Chilli</a></h2>
+              <div class="price-tag"><strong>1 300 Kč / den</strong><small>o prázdninách prvních 5 dní 1 400 Kč</small></div>
             </div>
-            <ul class="specs"><li>až 3 osoby</li><li>r. v. 2008</li><li>vysouvací střecha</li><li>kultovní design</li></ul>
-            <div class="dims">
-              <div><small>Celková délka</small><strong>cca 506 cm</strong></div>
-              <div><small>Šířka</small><strong>204 cm</strong></div>
-              <div><small>Výška (střecha dole)</small><strong>cca 227 cm</strong></div>
-              <div><small>Celková hmotnost</small><strong>jen 900 kg</strong></div>
-            </div>
-            <p>Legendární německý minikaravan Eriba s typickým tvarem a vysouvací střechou, pod kterou se pohodlně postavíte. Je lehký a úzký, takže ho utáhne téměř každé auto. Vybavení: vařič, topení, lednice, nádrž na vodu a nasouvací markýza. Max. rychlost 100 km/h.</p>
+            <p>Legendární německý minikaravan s vysouvací střechou, pod kterou se pohodlně postavíte. Váží jen 900 kg, takže ho utáhne téměř každé auto.</p>
+            <dl class="dims">
+              <div><dt>Míst na spaní</dt><dd>3</dd></div>
+              <div><dt>Rok</dt><dd>2008</dd></div>
+              <div><dt>Celková hmotnost</dt><dd>jen 900 kg</dd></div>
+              <div><dt>Celková délka</dt><dd>asi 506 cm</dd></div>
+              <div><dt>Šířka</dt><dd>204 cm</dd></div>
+              <div><dt>Výška (střecha dole)</dt><dd>asi 227 cm</dd></div>
+            </dl>
+            <p><strong>Vybavení:</strong> Vařič, topení, lednice, nádrž na vodu a nasouvací markýza. Nejvyšší rychlost 100 km/h.</p>
             <div class="tour-btns">
-              <a href="obsazenost.html?karavan=eriba#rezervace" class="btn btn-primary btn-sm">Ověřit termín a cenu</a>
-              <a href="karavany/eriba-touring-310/" class="btn btn-light btn-sm">Detail karavanu</a>
-              <button class="btn btn-light btn-sm" data-tour="eriba" data-tab="foto">Fotogalerie</button>
-              <button class="btn badge-3d btn-sm" data-tour="eriba" data-tab="video">Videoprohlídka</button>
+              <a href="obsazenost.html?karavan=eriba#rezervace" class="btn btn-brown">Kdy je volný a kolik stojí</a>
+              <a href="karavany/eriba-touring-310/" class="btn btn-light">Video a detail</a>
             </div>
           </div>
         </article>
       </div>
-      <p class="center" style="color:var(--muted);font-size:.88rem;margin-top:22px">Rozměry jsou přibližné údaje výrobce pro daný model. Videoprohlídka ukazuje stejný typ karavanu. Výbava se může mírně lišit.</p>
+      <p class="muted" style="margin-top:40px">Rozměry jsou přibližné údaje výrobce pro daný model. Video ukazuje stejný typ karavanu, výbava se může mírně lišit.</p>
     </div>
   </section>
 
-  <section class="section" style="padding-top:0">
+  <section class="section section--tight">
     <div class="container">
-      <div class="cta-band reveal">
+      <div class="auto" id="auto">
         <div>
-          <h2>Zjistěte volný termín a cenu</h2>
-          <p>Zadejte termín, vyberte si z volných karavanů a cenu uvidíte hned. Raději voláte? Rádi poradíme.</p>
+          <h2>Utáhne ho moje auto?</h2>
+          <p>Opište dvě čísla z technického průkazu. Ukážeme, které karavany můžete vézt a jaký řidičák k tomu stačí.</p>
+          <div class="auto-pole">
+            <div><label for="a-hmotnost">Nejvyšší povolená hmotnost auta <small>(kolonka F.2, kg)</small></label><input id="a-hmotnost" type="number" inputmode="numeric" min="500" max="3500" placeholder="např. 1950"></div>
+            <div><label for="a-prives">Nejvyšší hmotnost brzděného přívěsu <small>(kolonka O.1, kg)</small></label><input id="a-prives" type="number" inputmode="numeric" min="0" max="3500" placeholder="např. 1500"></div>
+          </div>
+        </div>
+        <div aria-live="polite">
+          <ul id="a-vysledek"></ul>
+          <p class="muted" style="margin:14px 0 0">Výsledek je orientační. Když vyjde těsně nebo nevíte, zavolejte: <a href="tel:+420602432232">602 432 232</a>. Karavan vám také můžeme přivézt.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="container">
+      <div class="cta-band">
+        <div>
+          <h2>Který je ve vašem termínu volný?</h2>
+          <p>Vyberte dny v kalendáři a uvidíte volné karavany i s cenou.</p>
         </div>
         <div class="btn-row">
-          <a href="obsazenost.html#rezervace" class="btn btn-brown">Volný termín a cena</a>
-          <a href="tel:+420602432232" class="btn btn-outline">602 432 232</a>
+          <a href="obsazenost.html#rezervace" class="btn btn-brown">Vybrat termín</a>
+          <a href="tel:+420602432232" class="btn btn-outline">Zavolat 602 432 232</a>
         </div>
       </div>
     </div>
@@ -242,38 +242,47 @@
   <div class="container">
     <div class="footer-grid">
       <div>
-        <h4>Karavany Helios</h4>
-        <p>Rodinná půjčovna karavanů v Českých Budějovicích. Karavan vám připravíme, vysvětlíme obsluhu a na přání přistavíme až na místo.</p>
-        <p><a href="https://www.facebook.com/Karavany-Helios-p%C5%AFj%C4%8Dovna-a-prodej-karavan%C5%AF-415442535659956/" target="_blank" rel="noopener">Facebook →</a></p>
+        <h2>Karavany Helios</h2>
+        <p>Rodinná půjčovna karavanů. Karavan připravíme, ukážeme vám obsluhu a na přání ho přivezeme až na místo.</p>
+        <a href="tel:+420602432232" class="footer-tel">602 432 232</a>
       </div>
       <div>
-        <h4>Půjčovna</h4>
+        <h2>Půjčovna</h2>
         <ul>
-          <li><a href="karavany.html">Naše karavany</a></li>
-          <li><a href="prislusenstvi.html">Příslušenství</a></li>
-          <li><a href="cenik.html">Ceník a co je v ceně</a></li>
           <li><a href="obsazenost.html">Volný termín a cena</a></li>
+          <li><a href="karavany.html">Naše karavany</a></li>
+          <li><a href="cenik.html">Ceník a co je v ceně</a></li>
+          <li><a href="prislusenstvi.html">Příslušenství</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Než vyrazíte</h2>
+        <ul>
+          <li><a href="index.html#jak-to-probiha">Jak půjčení probíhá</a></li>
+          <li><a href="cenik.html#otazky">Časté otázky</a></li>
+          <li><a href="podminky.html">Obchodní podmínky</a></li>
           <li><a href="tipy.html">Kam vyrazit</a></li>
         </ul>
       </div>
       <div>
-        <h4>Kontakt</h4>
+        <h2>Kontakt</h2>
         <ul>
-          <li><a href="tel:+420602432232">+420 602 432 232</a></li>
           <li><a href="mailto:karavanyhelios@seznam.cz">karavanyhelios@seznam.cz</a></li>
-          <li>Polní 360, 370 01 Litvínovice</li>
+          <li>Předání: letiště Planá u Českých Budějovic</li>
+          <li>Sídlo: Polní 360, 370 01 Litvínovice</li>
+          <li><a href="https://www.facebook.com/Karavany-Helios-p%C5%AFj%C4%8Dovna-a-prodej-karavan%C5%AF-415442535659956/" target="_blank" rel="noopener">Facebook</a></li>
         </ul>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© <span id="year">2026</span> Karavany Helios · Jaroslav Mikyška · IČO 04887450</span>
-      <span class="footer-links"><a href="kontakt.html#gdpr">Ochrana osobních údajů</a> <a href="admin.html" class="footer-admin" rel="nofollow">Administrace</a></span>
+      <span>© <span id="year">2026</span> Jaroslav Mikyška, IČO 04887450</span>
+      <span><a href="kontakt.html#gdpr">Ochrana osobních údajů</a>, <a href="admin.html" rel="nofollow">administrace</a></span>
     </div>
   </div>
 </footer>
 
-<button class="to-top" aria-label="Nahoru">↑</button>
 <script src="js/karavany.js"></script>
+<script src="js/auto.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

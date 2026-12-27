@@ -10,8 +10,20 @@
       return '<a class="post" href="clanky/' + esc(c.slug) + '">' +
         (c.foto ? '<img src="' + esc(c.foto) + '" alt="" loading="lazy">' : '<span class="post-nofoto"></span>') +
         '<span class="post-body"><small>' + dat + "</small><strong>" + esc(c.nadpis) + "</strong>" +
-        (c.perex ? "<span>" + esc(c.perex) + "</span>" : "") + '<em>Číst článek →</em></span></a>';
+        (c.perex ? "<span>" + esc(c.perex) + "</span>" : "") + '<em>Číst článek</em></span></a>';
     }).join("");
     box.closest("section").hidden = false;
   }).catch(function () {});
+})();
+
+// Filtr oblíbených míst (v zimě, v létě, Česko, zahraničí)
+(function () {
+  var btns = document.querySelectorAll(".filter button"), mista = document.querySelectorAll(".place");
+  btns.forEach(function (b) {
+    b.setAttribute("aria-pressed", b.classList.contains("active"));
+    b.addEventListener("click", function () {
+      btns.forEach(function (x) { x.classList.toggle("active", x === b); x.setAttribute("aria-pressed", x === b); });
+      mista.forEach(function (p) { p.hidden = b.dataset.filter !== "vse" && p.dataset.tags.split(" ").indexOf(b.dataset.filter) < 0; });
+    });
+  });
 })();

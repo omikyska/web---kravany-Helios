@@ -156,7 +156,7 @@
     if (r.k_vraceni) {
       var zrusena = r.stav === "zruseno";
       return '<div class="adm-msg adm-msg--info adm-vratit"><strong>' + (zrusena ? "Vrátit zálohu " : "Zálohu už máte: ") + C.kc(r.k_vraceni) + "</strong><p>" +
-        (zrusena ? "Web peníze sám neposílá. Pošlete je z banky na účet, ze kterého přišly" + (r.zaplaceno_jak === "rucne" ? "" : " (platba s variabilním symbolem " + (77000000 + r.id) + ")") + ", a pak klikněte sem."
+        (zrusena ? "Web peníze sám neposílá. Pošlete je z banky na účet, ze kterého přišly" + (r.zaplaceno_jak === "rucne" ? "" : " (platba s variabilním symbolem " + (77000000 + r.id) + ")") + ", a pak klikněte sem. Když rušil zákazník, podle podmínek se mu vrací polovina, nebo nic, pokud do začátku zbýval méně než měsíc. I potom klikněte sem, ať je to uzavřené."
           : "Když rezervace platí, klikněte na „Záloha zaplacena“. Když jste peníze vrátili, klikněte sem.") +
         '</p><button type="button" class="btn btn-light btn-sm" data-vraceno="' + r.id + '">Záloha vrácena</button></div>';
     }
@@ -227,10 +227,10 @@
         var dni = C.dniMezi(C.parse(r.datum_od), C.parse(r.datum_do));
         return '<article class="adm-nova">' +
           '<div class="adm-nova-info">' +
-          '<p class="adm-nova-kdo"><strong>' + esc(r.jmeno) + '</strong> · <a href="tel:' + esc(r.telefon) + '">' + esc(r.telefon) + "</a>" + (r.email ? ' · <a href="mailto:' + esc(r.email) + '">' + esc(r.email) + "</a>" : "") + "</p>" +
-          "<p>" + esc(nazev(r.karavan)) + ", <strong>" + czKratce(r.datum_od) + " – " + cz(r.datum_do) + "</strong> (" + dni + (dni === 1 ? " den" : dni < 5 ? " dny" : " dní") + ")" + (r.cena ? " · " + C.kc(r.cena) : "") + "</p>" +
+          '<p class="adm-nova-kdo"><strong>' + esc(r.jmeno) + '</strong>, <a href="tel:' + esc(r.telefon) + '">' + esc(r.telefon) + "</a>" + (r.email ? ', <a href="mailto:' + esc(r.email) + '">' + esc(r.email) + "</a>" : "") + "</p>" +
+          "<p>" + esc(nazev(r.karavan)) + ", <strong>" + czKratce(r.datum_od) + " – " + cz(r.datum_do) + "</strong> (" + dni + (dni === 1 ? " den" : dni < 5 ? " dny" : " dní") + ")" + (r.cena ? ", " + C.kc(r.cena) : "") + "</p>" +
           (r.poznamka ? '<p class="adm-note">„' + esc(r.poznamka) + "“</p>" : "") + kolizeText(r) +
-          '<p class="adm-muted">Rezervace č. ' + r.id + (r.vytvoreno ? " · přišla " + kdyPrislo(r.vytvoreno) : "") + "</p></div>" +
+          '<p class="adm-muted">Rezervace č. ' + r.id + (r.vytvoreno ? ", přišla " + kdyPrislo(r.vytvoreno) : "") + "</p></div>" +
           '<div class="adm-rez-btns">' +
           '<button type="button" class="btn btn-primary btn-sm" data-n-potvrdit="' + r.id + '">Potvrdit</button>' +
           '<button type="button" class="btn btn-light btn-sm" data-n-kalendar="' + r.id + '">Zobrazit v kalendáři</button>' +
@@ -280,8 +280,8 @@
     var dni = C.dniMezi(C.parse(r.datum_od), C.parse(r.datum_do)), dnes = dnesIso();
     var bezi = r.datum_od <= dnes && r.datum_do > dnes;
     return '<div class="kal-radek kal-radek--' + r.stav + '">' +
-      '<div class="kal-radek-kdy"><strong>' + czKratce(r.datum_od) + " – " + cz(r.datum_do) + "</strong><small>" + dni + (dni === 1 ? " den" : dni < 5 ? " dny" : " dní") + (bezi ? " · právě probíhá" : "") + "</small></div>" +
-      '<div class="kal-radek-co"><strong>' + esc(r.jmeno) + '</strong> · <a href="tel:' + esc(r.telefon) + '">' + esc(r.telefon) + "</a><br><small>" + esc(nazev(r.karavan)) + (r.cena ? " · " + C.kc(r.cena) : "") + " · č. " + r.id + (r.stav === "ceka_zaloha" ? " · záloha " + C.kc(r.zaloha) + ", " + lhutaText(r) : "") + (r.kolize ? " · termín už drží jiná rezervace" : "") + "</small></div>" +
+      '<div class="kal-radek-kdy"><strong>' + czKratce(r.datum_od) + " – " + cz(r.datum_do) + "</strong><small>" + dni + (dni === 1 ? " den" : dni < 5 ? " dny" : " dní") + (bezi ? ", právě probíhá" : "") + "</small></div>" +
+      '<div class="kal-radek-co"><strong>' + esc(r.jmeno) + '</strong>, <a href="tel:' + esc(r.telefon) + '">' + esc(r.telefon) + "</a><br><small>" + esc(nazev(r.karavan)) + (r.cena ? ", " + C.kc(r.cena) : "") + ", č. " + r.id + (r.stav === "ceka_zaloha" ? ", záloha " + C.kc(r.zaloha) + ", " + lhutaText(r) : "") + (r.kolize ? ", termín už drží jiná rezervace" : "") + "</small></div>" +
       '<div class="adm-rez-btns">' +
       (r.stav === "poptavka" ? '<button type="button" class="btn btn-primary btn-sm" data-s-potvrdit="' + r.id + '">Potvrdit</button>' : "") +
       (r.stav === "ceka_zaloha" ? '<button type="button" class="btn btn-primary btn-sm" data-s-zaplaceno="' + r.id + '">Záloha zaplacena</button>' : "") +
@@ -344,13 +344,13 @@
       if (r.stav !== "zruseno") tl.push('<button type="button" class="btn btn-ghost btn-sm" data-stav="zruseno" data-id="' + r.id + '">' + (r.stav === "blokace" ? "Uvolnit termín" : "Zrušit") + "</button>");
       else tl.push('<button type="button" class="btn-link adm-danger" data-smazat="' + r.id + '">Smazat</button>');
       return '<article class="adm-rez adm-rez--' + r.stav + '">' +
-        '<div class="adm-rez-when"><strong>' + czKratce(r.datum_od) + " – " + cz(r.datum_do) + "</strong><small>" + dni + (dni === 1 ? " den" : dni < 5 ? " dny" : " dní") + (bezi ? " · právě probíhá" : "") + "</small></div>" +
+        '<div class="adm-rez-when"><strong>' + czKratce(r.datum_od) + " – " + cz(r.datum_do) + "</strong><small>" + dni + (dni === 1 ? " den" : dni < 5 ? " dny" : " dní") + (bezi ? ", právě probíhá" : "") + "</small></div>" +
         '<div class="adm-rez-main"><div class="adm-rez-head"><strong>' + esc(nazev(r.karavan)) + '</strong><span class="adm-badge adm-badge--' + r.stav + '">' + STAV[r.stav] + "</span></div>" + kolizeText(r) +
         (r.stav === "ceka_zaloha" ? '<p class="' + (r.splatnost < dnes ? "adm-danger" : "adm-muted") + '">Záloha ' + C.kc(r.zaloha) + ", " + lhutaText(r) + "</p>" : "") +
         (r.zruseno_proc === "nezaplaceno" && r.stav === "zruseno" ? '<p class="adm-muted">Zrušeno automaticky, záloha nepřišla včas.</p>' : "") + vratitBox(r) +
         (r.stav === "blokace" ? "<p>" + esc(r.jmeno) + "</p>" :
-          "<p>" + esc(r.jmeno) + ' · <a href="tel:' + esc(r.telefon) + '">' + esc(r.telefon) + "</a>" + (r.email ? ' · <a href="mailto:' + esc(r.email) + '">' + esc(r.email) + "</a>" : "") + "</p>") +
-        (info.length ? '<p class="adm-muted">' + esc(info.join(" · ")) + "</p>" : "") +
+          "<p>" + esc(r.jmeno) + ', <a href="tel:' + esc(r.telefon) + '">' + esc(r.telefon) + "</a>" + (r.email ? ', <a href="mailto:' + esc(r.email) + '">' + esc(r.email) + "</a>" : "") + "</p>") +
+        (info.length ? '<p class="adm-muted">' + esc(info.join(", ")) + "</p>" : "") +
         (r.poznamka ? '<p class="adm-note">„' + esc(r.poznamka) + "“</p>" : "") +
         "</div>" +
         '<div class="adm-rez-side">' + (r.cena ? '<strong class="adm-cena">' + C.kc(r.cena) + "</strong>" + (r.zaloha ? "<small>záloha " + C.kc(r.zaloha) + "</small>" : "") : "") +
@@ -393,13 +393,17 @@
     var zaloha = "";
     if (r.stav === "potvrzeno") {
       var kolik = "Zaplacenou zálohu" + (r.zaloha ? " " + C.kc(r.zaloha) : "");
-      zaloha = duvod === "zakaznik" ? "Ohledně zaplacené zálohy se vám ozveme." : kolik + " vám vrátíme v plné výši" + (r.zaplaceno_jak === "banka" ? " na účet, ze kterého přišla." : ".");
+      var pul = C.storno(r.zaloha, r.datum_od, dnesIso());
+      zaloha = duvod === "zakaznik" ? (pul ? "Podle obchodních podmínek vám vrátíme polovinu zálohy, " + C.kc(pul) + "." : "Do začátku pronájmu zbývá méně než měsíc, zaplacená záloha proto podle obchodních podmínek propadá.") : kolik + " vám vrátíme v plné výši" + (r.zaplaceno_jak === "banka" ? " na účet, ze kterého přišla." : ".");
     } else if (r.stav === "ceka_zaloha") zaloha = "Zálohu už prosím neplaťte. Pokud jste ji mezitím poslali, dejte nám vědět a vrátíme vám ji.";
     var zaver = duvod === "zakaznik" ? "Budeme rádi, když s námi vyrazíte někdy jindy. Volné termíny najdete na našem webu."
       : "Omlouváme se za komplikace. Jestli budete chtít, rádi vám najdeme jiný termín nebo jiný karavan. Stačí odpovědět na tento e-mail nebo zavolat.";
     return ["Dobrý den,", uvod, zaloha, zaver].filter(Boolean).join("\n\n");
   }
-  function zrusPredvypln() { zrusVzor = fZrus.text.value = zrusText(zrusR, fZrus.duvod.value); }
+  function zrusPredvypln() {
+    var pul = C.storno(zrusR.zaloha, zrusR.datum_od, dnesIso());
+    $("#zrus-zaloha").textContent = "Záloha" + (zrusR.zaloha ? " " + C.kc(zrusR.zaloha) : "") + " je zaplacená. " + (fZrus.duvod.value === "zakaznik" ? "Ruší zákazník, podle podmínek se mu vrací " + (pul ? "polovina, " + C.kc(pul) + "." : "0 Kč, do začátku zbývá méně než měsíc.") : "Zákazníkovi se vrací celá.") + " Web peníze neposílá, pošlete je z banky a potom v Seznam → Zrušené klikněte na „Záloha vrácena“.";
+    zrusVzor = fZrus.text.value = zrusText(zrusR, fZrus.duvod.value); }
   function zrusTlacitko() {
     var posle = !$("#zrus-mail-box").hidden && fZrus.poslat.checked;
     $("#zrus-mail").hidden = !posle; fZrus.predmet.required = fZrus.text.required = posle;
@@ -416,7 +420,6 @@
     $("#zrus-tel-cislo").textContent = r.telefon || ""; $("#zrus-tel-cislo").href = "tel:" + String(r.telefon || "").replace(/[^\d+]/g, "");
     var sMailem = !blok && !!r.email;
     $("#zrus-zaloha").hidden = r.stav !== "potvrzeno";
-    $("#zrus-zaloha").textContent = "Záloha" + (r.zaloha ? " " + C.kc(r.zaloha) : "") + " je zaplacená. Web ji sám nevrátí, peníze pošlete z banky. Po zrušení ji najdete v Seznam → Zrušené jako „Vrátit zálohu“.";
     $("#zrus-mail-box").hidden = !sMailem;
     $("#zrus-bez-mailu").hidden = sMailem || blok;
     fZrus.poslat.checked = sMailem;
@@ -611,7 +614,7 @@
       '<div class="pr-box"><div class="pr-tab-wrap"><table class="pr-tab zak-tab"><thead><tr>' + ZAK_SLOUPCE.map(function (s) { return "<th>" + s + "</th>"; }).join("") + "</tr></thead><tbody>" +
       lide.map(function (l) {
         var z = l.z, jenStary = z.stare.length && z.pujceni.every(function (p) { return typeof p === "string"; });
-        return "<tr><td>" + (esc(z.jmeno) || "–") + (jenStary ? '<br><small class="adm-muted">ze starého webu · <button type="button" class="btn-link adm-danger" data-smaz-zak="' + zakaznici.indexOf(z) + '">Smazat</button></small>' : "") + "</td><td>" +
+        return "<tr><td>" + (esc(z.jmeno) || "–") + (jenStary ? '<br><small class="adm-muted">ze starého webu, <button type="button" class="btn-link adm-danger" data-smaz-zak="' + zakaznici.indexOf(z) + '">Smazat</button></small>' : "") + "</td><td>" +
           (z.emaily.map(function (m) { return '<a href="mailto:' + esc(m) + '">' + esc(m) + "</a>"; }).join("<br>") || "–") + "</td><td>" + (z.telefony.map(esc).join("<br>") || "–") + '</td><td class="zak-pujceni">' + (l.pujceni.map(esc).join("<br>") || "–") + "</td><td>" + (l.cena ? C.kc(l.cena) : "–") + "</td></tr>";
       }).join("") + '</tbody></table></div></div><p class="adm-muted">Každý zákazník je tu jen jednou, pozná se podle e-mailu nebo telefonu. Noví se přidají sami, jakmile mají zaplacenou zálohu.</p>';
   }
@@ -772,7 +775,7 @@
       box.innerHTML = clanky.length ? clanky.map(function (c) {
         return '<article class="adm-cl">' +
           (c.foto ? '<img src="' + esc(c.foto) + '" alt="">' : '<span class="adm-cl-nofoto"></span>') +
-          '<div><strong>' + esc(c.nadpis) + '</strong><small>' + cz(c.datum) + " · " +
+          '<div><strong>' + esc(c.nadpis) + '</strong><small>' + cz(c.datum) + ", " +
           (c.publikovano ? '<span class="adm-badge adm-badge--potvrzeno">Na webu</span>' : '<span class="adm-badge">Koncept</span>') + "</small>" +
           (c.perex ? '<p class="adm-muted">' + esc(c.perex) + "</p>" : "") + "</div>" +
           '<div class="adm-rez-btns"><button type="button" class="btn btn-light btn-sm" data-upravit="' + c.id + '">Upravit</button>' +
@@ -890,7 +893,7 @@
   var MES_CELE = ["leden", "únor", "březen", "duben", "květen", "červen", "červenec", "srpen", "září", "říjen", "listopad", "prosinec"];
   var KARAVANY = Object.keys(C.CENIK.karavany);
   var STRANKY = { "/": "Úvod", "/karavany.html": "Naše karavany", "/prislusenstvi.html": "Příslušenství", "/cenik.html": "Ceník",
-    "/obsazenost.html": "Rezervace a obsazenost", "/tipy.html": "Kam vyrazit", "/kontakt.html": "Kontakt" };
+    "/obsazenost.html": "Rezervace a obsazenost", "/tipy.html": "Kam vyrazit", "/kontakt.html": "Kontakt", "/podminky.html": "Obchodní podmínky" };
   var obdobi = "rok", prData = null, prMetrika = "dni";
   $("#pr-karavan").innerHTML += KARAVANY.map(function (k) { return '<option value="' + k + '">' + esc(nazev(k)) + "</option>"; }).join("");
 

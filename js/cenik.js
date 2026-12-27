@@ -77,6 +77,15 @@
   // Záloha: do 10 000 Kč 3 000 Kč, nad 10 000 Kč 4 000 Kč (nikdy víc než celá cena).
   function zaloha(celkem) { return celkem > 0 ? Math.min(celkem, celkem > 10000 ? 4000 : 3000) : 0; }
 
+  // Nejnižší cena za den: mimo prázdniny, aspoň na 6 dní, tedy se slevou. Na webu jako „od … Kč“.
+  // storno zákazníkem podle obchodních podmínek: měsíc a víc před začátkem se vrací polovina zálohy, později nic
+  function storno(zaloha, od, dnesIso) {
+    var p = dnesIso.split("-").map(Number), posledni = new Date(Date.UTC(p[0], p[1] + 1, 0)).getUTCDate();
+    var zaMesic = new Date(Date.UTC(p[0], p[1], Math.min(p[2], posledni))).toISOString().slice(0, 10);
+    return od >= zaMesic ? Math.round((zaloha || 0) / 2) : 0;
+  }
+  function cenaOd(karavan) { return Math.round(CENIK.karavany[karavan].ceny[1] * (1 - CENIK.slevaMimoPrazdniny)); }
+
   function isoDen(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 
   // Kolik kusů příslušenství zbývá v termínu od–do (den vrácení se nepočítá).
@@ -95,7 +104,7 @@
     return out;
   }
 
-  var api = { CENIK: CENIK, spocitej: spocitej, zaloha: zaloha, kc: kc, dny: dny, parse: parse, dniMezi: dniMezi, volneVybaveni: volneVybaveni };
+  var api = { CENIK: CENIK, spocitej: spocitej, zaloha: zaloha, cenaOd: cenaOd, storno: storno, kc: kc, dny: dny, parse: parse, dniMezi: dniMezi, volneVybaveni: volneVybaveni };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.HeliosCenik = api;
 })(this);

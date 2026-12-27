@@ -20,6 +20,7 @@ module.exports = async (req, res) => {
   if (!c) {
     res.setHeader("cache-control", "no-store");
     return res.status(404).send(sablona
+      .replace(/__KOTVA__/g, () => "#obsah")
       .replace(/__TITULEK__/g, () => "Článek nenalezen | Karavany Helios")
       .replace(/__POPIS__/g, () => "Tento článek už neexistuje.")
       .replace(/__ADRESA__/g, () => WEB() + "/tipy.html")
@@ -34,6 +35,7 @@ module.exports = async (req, res) => {
   const popis = c.perex || String(c.obsah).replace(/[#*!\[\]()]/g, "").replace(/\s+/g, " ").slice(0, 155);
   const foto = c.foto ? (/^https?:/.test(c.foto) ? c.foto : WEB() + "/" + c.foto.replace(/^\//, "")) : WEB() + "/images/uvod.jpg";
   const html = sablona
+    .replace(/__KOTVA__/g, () => "clanky/" + c.slug + "#obsah")
     .replace(/__TITULEK__/g, () => esc(c.nadpis) + " | Karavany Helios")
     .replace(/__POPIS__/g, () => esc(popis))
     .replace(/__ADRESA__/g, () => esc(adresa))

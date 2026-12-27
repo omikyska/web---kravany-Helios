@@ -5,7 +5,7 @@ const STRANKY = [
   ["", "1.0"], ["obsazenost.html", "0.9"], ["karavany.html", "0.9"],
   ["karavany/burstner-premio-495/", "0.8"], ["karavany/dethleffs-c-trend-505/", "0.8"], ["karavany/knaus-sport-500/", "0.8"],
   ["karavany/dethleffs-camper-life-510/", "0.8"], ["karavany/eriba-touring-310/", "0.8"],
-  ["cenik.html", "0.8"], ["prislusenstvi.html", "0.7"], ["tipy.html", "0.6"], ["kontakt.html", "0.6"]
+  ["cenik.html", "0.8"], ["prislusenstvi.html", "0.7"], ["tipy.html", "0.6"], ["kontakt.html", "0.6"], ["podminky.html", "0.4"]
 ];
 
 module.exports = async (req, res) => {

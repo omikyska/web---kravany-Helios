@@ -35,7 +35,7 @@
     var obec = a.village || a.town || a.city || a.municipality;
     var casti = [hlavni];
     if (obec && obec !== hlavni) casti.push(obec);
-    var okres = a.county || a.state_district;
+    var okres = a.county || a.state_district || a.state;
     if (okres && casti.indexOf(okres) < 0) casti.push(okres);
     if (a.country) casti.push(a.country);
     return casti.filter(Boolean).join(", ");
@@ -46,8 +46,8 @@
     root.classList.add("pr");
     root.innerHTML =
       '<div class="pr-hledat" role="search">' +
-        '<input type="search" class="pr-input" placeholder="Kam jedete? Např. Lipno, kemp Frymburk, Chorvatsko…" aria-label="Kam karavan přivézt" autocomplete="off">' +
-        '<button type="button" class="btn btn-brown pr-btn">Spočítat</button>' +
+        '<input type="search" class="pr-input" placeholder="Obec nebo kemp, třeba Frymburk" aria-label="Kam karavan přivézt" autocomplete="off">' +
+        '<button type="button" class="btn btn-primary pr-btn">Spočítat</button>' +
       "</div>" +
       '<p class="pr-stav" aria-live="polite"></p>' +
       '<ul class="pr-nabidka" hidden></ul>' +
@@ -70,15 +70,15 @@
     function kresliStart() {
       if (!mapa) return;
       vrstva.clearLayers();
-      window.L.circleMarker([START.lat, START.lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#1d4a6d", fillOpacity: 1 })
+      window.L.circleMarker([START.lat, START.lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#0f3350", fillOpacity: 1 })
         .bindTooltip("Odtud karavan vezeme: letiště Planá u Č. Budějovic", { permanent: !aktualni, direction: "top" }).addTo(vrstva);
     }
     function kresliTrasu(v) {
       if (!mapa) return;
       kresliStart();
       var L = window.L;
-      var cara = L.geoJSON(v.trasa, { style: { color: "#8b5e34", weight: 4, opacity: .9 } }).addTo(vrstva);
-      L.circleMarker([v.lat, v.lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#8b5e34", fillOpacity: 1 }).bindTooltip(esc(v.misto), { direction: "top" }).addTo(vrstva);
+      var cara = L.geoJSON(v.trasa, { style: { color: "#1b659e", weight: 4, opacity: .9 } }).addTo(vrstva);
+      L.circleMarker([v.lat, v.lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#1b659e", fillOpacity: 1 }).bindTooltip(esc(v.misto), { direction: "top" }).addTo(vrstva);
       mapa.fitBounds(cara.getBounds(), { padding: [24, 24] });
     }
 
@@ -88,8 +88,7 @@
       vysl.hidden = !v;
       if (v) {
         vysl.innerHTML =
-          '<div class="pr-cisla"><div><small>Vzdálenost po silnici</small><strong>' + v.km + ' km</strong></div>' +
-          '<div><small>Přistavení karavanu</small><strong>' + kc(v.cena) + "</strong></div></div>" +
+          '<div class="cedule"><ul><li>' + esc(v.misto.split(",")[0]) + " <span>" + v.km + " km</span> <span>" + kc(v.cena) + "</span></li></ul></div>" +
           '<p class="pr-pozn">Z letiště Planá u Českých Budějovic do místa ' + esc(v.misto) + ", " + zaKm() + " Kč za km. Účtujeme jen cestu tam, po pobytu karavan odvezeme bez příplatku.</p>" +
           (o.odkaz ? '<a class="btn btn-primary" href="obsazenost.html?misto=' + encodeURIComponent(v.misto) + "&lat=" + v.lat + "&lon=" + v.lon + '#rezervace">Zjistit volný termín s přistavením</a>' : "");
         kresliTrasu(v);

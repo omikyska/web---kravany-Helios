@@ -9,7 +9,7 @@
     toggle.addEventListener("click", function () {
       var open = menu.classList.toggle("open");
       toggle.setAttribute("aria-expanded", open);
-      toggle.textContent = open ? "✕" : "☰";
+      toggle.textContent = open ? "Zavřít" : "Menu";
     });
   }
 
@@ -42,51 +42,24 @@
     if (a) pocitej(a.getAttribute("href").indexOf("tel:") === 0 ? "telefon" : "email");
   });
 
-  // Stín hlavičky a tlačítko nahoru
-  var header = document.querySelector(".site-header");
-  var toTop = document.querySelector(".to-top");
-  function onScroll() {
-    var y = window.scrollY;
-    if (header) header.classList.toggle("scrolled", y > 10);
-    if (toTop) toTop.classList.toggle("show", y > 600);
+  // Odkaz na konkrétní otázku (třeba cenik.html#zima) ji rovnou otevře
+  function otevriOtazku() {
+    var el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView(); }
   }
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-  if (toTop) toTop.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
-
-  // Jemné objevování sekcí při scrollu
-  var reveals = document.querySelectorAll(".reveal");
-  if ("IntersectionObserver" in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { e.target.classList.add("visible"); io.unobserve(e.target); }
-      });
-    }, { threshold: 0.12 });
-    reveals.forEach(function (el) { io.observe(el); });
-  } else {
-    reveals.forEach(function (el) { el.classList.add("visible"); });
-  }
-
-  // Akordeon (podmínky, časté dotazy)
-  document.querySelectorAll(".acc-btn").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var item = btn.parentElement;
-      var panel = item.querySelector(".acc-panel");
-      var open = item.classList.toggle("open");
-      btn.setAttribute("aria-expanded", open);
-      panel.style.maxHeight = open ? panel.scrollHeight + "px" : null;
-    });
-  });
+  window.addEventListener("hashchange", otevriOtazku);
+  otevriOtazku();
 
   /* ---------- Prohlídka karavanu: fotky / video / půdorys ---------- */
   var K = window.KARAVANY || {};
-  var modal, state = { key: null, tab: "foto", i: 0 };
+  var modal, zpetNa, state = { key: null, tab: "foto", i: 0 };
 
   function buildModal() {
     modal = document.createElement("div");
     modal.className = "modal";
     modal.setAttribute("role", "dialog");
     modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-label", "Fotky a video karavanu");
     modal.innerHTML =
       '<div class="modal-inner">' +
       '<div class="modal-tabs"></div>' +
@@ -104,6 +77,11 @@
     document.addEventListener("keydown", function (e) {
       if (!modal.classList.contains("open")) return;
       if (e.key === "Escape") closeModal();
+      if (e.key === "Tab") { // tabulátor zůstává v okně
+        var f = modal.querySelectorAll("button, iframe"), prvni = f[0], posledni = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === prvni) { e.preventDefault(); posledni.focus(); }
+        else if (!e.shiftKey && document.activeElement === posledni) { e.preventDefault(); prvni.focus(); }
+      }
       if (state.tab === "foto" && e.key === "ArrowLeft") step(-1);
       if (state.tab === "foto" && e.key === "ArrowRight") step(1);
     });
@@ -129,7 +107,7 @@
       stage.innerHTML =
         '<img class="modal-img" src="images/' + k.fotky[state.i] + '.jpg" alt="' + k.nazev + " – " + (k.popisky[state.i] || "") + '">' +
         '<button class="modal-prev" aria-label="Předchozí">‹</button><button class="modal-next" aria-label="Další">›</button>';
-      cap.textContent = k.nazev + " · " + (k.popisky[state.i] || "") + " · " + (state.i + 1) + " / " + k.fotky.length;
+      cap.textContent = (k.popisky[state.i] || k.nazev) + " (" + (state.i + 1) + " z " + k.fotky.length + ")";
     } else if (state.tab === "video") {
       stage.innerHTML = '<iframe class="modal-video" src="https://www.youtube-nocookie.com/embed/' + k.video +
         '?autoplay=1&rel=0" title="Video prohlídka ' + k.nazev + '" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>';
@@ -143,15 +121,18 @@
   function openModal(key, tab, i) {
     if (!K[key]) return;
     if (!modal) buildModal();
+    zpetNa = document.activeElement;
     state = { key: key, tab: tab || "foto", i: i || 0 };
     render();
     modal.classList.add("open");
     document.body.style.overflow = "hidden";
+    modal.querySelector(".modal-close").focus();
   }
   function closeModal() {
     modal.classList.remove("open");
     modal.querySelector(".modal-stage").innerHTML = "";
     document.body.style.overflow = "";
+    if (zpetNa && zpetNa.focus) zpetNa.focus();
   }
 
   document.querySelectorAll("[data-tour]").forEach(function (el) {
@@ -165,30 +146,40 @@
   document.querySelectorAll(".thumbs[data-key]").forEach(function (box) {
     var k = K[box.dataset.key];
     if (!k) return;
-    k.fotky.forEach(function (f, i) {
-      var img = document.createElement("img");
+    k.fotky.slice(0, +box.dataset.pocet || k.fotky.length).forEach(function (f, i) {
+      var btn = document.createElement("button"), img = document.createElement("img");
+      btn.type = "button";
       img.src = "images/thumb/" + f + ".jpg";
-      img.alt = k.nazev + " – " + (k.popisky[i] || "");
-      img.loading = "lazy";
-      img.addEventListener("click", function () { openModal(box.dataset.key, "foto", i); });
-      box.appendChild(img);
+      img.alt = "Zvětšit fotku: " + (k.popisky[i] || k.nazev);
+      img.loading = "lazy"; img.width = 160; img.height = 120;
+      btn.addEventListener("click", function () { openModal(box.dataset.key, "foto", i); });
+      btn.appendChild(img);
+      box.appendChild(btn);
     });
   });
 
-  // Formuláře – web je statický, zpráva se otevře v e-mailovém programu
-  document.querySelectorAll("form[data-mail]").forEach(function (form) {
-    form.addEventListener("submit", function (ev) {
-      ev.preventDefault();
-      var lines = [];
-      Array.prototype.forEach.call(form.elements, function (el) {
-        if (!el.name || !el.value) return;
-        var v = el.tagName === "SELECT" ? el.options[el.selectedIndex].text : el.value;
-        lines.push(el.name + ": " + v);
-      });
-      var subject = form.dataset.mail;
-      location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent(subject) +
-        "&body=" + encodeURIComponent(lines.join("\n"));
-    });
+  // Zpráva z kontaktu: odešle ji server (api/zprava.js), při výpadku se otevře e-mailový program
+  var fZprava = document.querySelector("#f-zprava");
+  if (fZprava) fZprava.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var msg = fZprava.querySelector(".form-msg"), btn = fZprava.querySelector("button[type=submit]"), d = {};
+    ["jmeno", "telefon", "email", "zprava", "web"].forEach(function (n) { d[n] = fZprava.elements[n].value.trim(); });
+    function hlaska(t, ok) { msg.hidden = false; msg.className = "form-msg " + (ok ? "ok" : "err"); msg.textContent = t; }
+    var chybi = !d.jmeno ? "jmeno" : !/^\S+@\S+\.\S+$/.test(d.email) ? "email" : !d.zprava ? "zprava" : "";
+    if (chybi) { fZprava.elements[chybi].focus(); return hlaska("Vyplňte prosím jméno, platný e-mail a zprávu."); }
+    btn.disabled = true; btn.textContent = "Odesílám…";
+    fetch("/api/zprava", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(d) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, j: j }; }); })
+      .then(function (x) {
+        if (x.status === 200 && x.j.ok) { fZprava.reset(); return hlaska("Zpráva odešla, děkujeme. Odpovíme vám na e-mail.", true); }
+        if (x.status === 400 || x.status === 429) return hlaska(x.j.chyba);
+        throw new Error("server");
+      })
+      .catch(function () {
+        hlaska("Zprávu se nepodařilo odeslat z webu. Otevíráme ji ve vašem e-mailu, nebo zavolejte na 602 432 232.");
+        location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Dotaz z webu") + "&body=" + encodeURIComponent(d.zprava + "\n\n" + d.jmeno + "\n" + d.telefon);
+      })
+      .then(function () { btn.disabled = false; btn.textContent = "Odeslat zprávu"; });
   });
 
   // Videoprohlídka u karavanu: vlastní náhled s tlačítkem, přehrávač se načte až po kliknutí
@@ -206,34 +197,13 @@
     });
   });
 
-  // Obrázek s fotkou na pozadí (Kam vyrazit): zobrazí se, až se načte
-  document.querySelectorAll(".owner-photo[data-foto]").forEach(function (el) {
-    var img = new Image();
-    img.onload = function () { el.style.backgroundImage = "url('" + el.dataset.foto + "')"; el.classList.add("has-photo"); };
-    img.src = el.dataset.foto;
-  });
-
   // Příslušenství: dlaždice z ceníku (js/cenik.js), ať ceny sedí s kalkulačkou
   var accGrid = document.querySelector("#acc-grid");
   if (accGrid && window.HeliosCenik) {
     accGrid.innerHTML = window.HeliosCenik.CENIK.prislusenstvi.map(function (p) {
-      return '<article class="acc-card"><h3>' + p.nazev + '</h3><p class="acc-price"><strong>' + window.HeliosCenik.kc(p.cena) + "</strong> / den</p>" +
-        '<a class="card-link" href="obsazenost.html#rezervace">Přidat k rezervaci</a></article>';
+      return '<article class="acc-card"><h2>' + p.nazev + "</h2><p><strong>" + window.HeliosCenik.kc(p.cena) + "</strong> za den</p>" +
+        '<a class="btn btn-light btn-sm" href="obsazenost.html?prislusenstvi=' + p.id + '#rezervace" aria-label="Přidat do rezervace: ' + p.nazev + '">Přidat do rezervace</a></article>';
     }).join("");
-  }
-
-  // Rychlé hledání termínu na úvodu
-  var qOd = document.querySelector("#q-od"), qDo = document.querySelector("#q-do");
-  if (qOd && qDo) {
-    var isoD = function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-    var t = new Date(); t.setDate(t.getDate() + 1);
-    qOd.min = qDo.min = isoD(t);
-    qOd.addEventListener("change", function () {
-      if (!qOd.value) return;
-      var p = qOd.value.split("-"), d = new Date(+p[0], p[1] - 1, +p[2] + 1);
-      qDo.min = isoD(d);
-      if (!qDo.value || qDo.value <= qOd.value) { d.setDate(d.getDate() + 6); qDo.value = isoD(d); }
-    });
   }
 
   // Rok v patičce

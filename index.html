@@ -14,10 +14,10 @@
   <meta property="og:url" content="https://www.karavanyhelios.cz/">
   <meta property="og:image" content="https://www.karavanyhelios.cz/images/uvod.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#1d4a6d">
+  <meta name="theme-color" content="#0f3350">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400..900&display=swap" rel="stylesheet">
   <link rel="icon" href="images/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
   <script type="application/ld+json">
@@ -50,27 +50,19 @@
 </head>
 <body>
 
-<div class="topbar">
-  <div class="container topbar-in">
-    <span class="topbar-text">Půjčovna karavanů · České Budějovice</span>
-    <span class="topbar-links">
-      <a href="tel:+420602432232" class="topbar-tel">Volejte <strong>602 432 232</strong></a>
-      <a href="mailto:karavanyhelios@seznam.cz" class="topbar-mail">karavanyhelios@seznam.cz</a>
-    </span>
-  </div>
-</div>
+<a class="preskocit" href="#obsah">Přeskočit na obsah</a>
 <header class="site-header">
-  <nav class="container nav">
+  <nav class="container nav" aria-label="Hlavní menu">
     <a href="index.html" class="logo">
-      <img src="images/logo.svg" alt="" class="logo-mark" width="48" height="48">
-      <span class="logo-text">Karavany Helios<small>půjčovna karavanů</small></span>
+      <img src="images/logo.svg" alt="" class="logo-mark" width="46" height="46">
+      <span class="logo-text">Karavany Helios<small>půjčovna, České Budějovice</small></span>
     </a>
     <a href="tel:+420602432232" class="nav-tel" aria-label="Zavolat 602 432 232">602 432 232</a>
-    <button class="nav-toggle" aria-label="Otevřít menu" aria-expanded="false">☰</button>
-    <ul class="menu">
-      <li><a href="karavany.html" data-page="karavany">Naše karavany</a></li>
-      <li><a href="prislusenstvi.html" data-page="prislusenstvi">Příslušenství</a></li>
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
+    <ul class="menu" id="menu">
+      <li><a href="karavany.html" data-page="karavany">Karavany</a></li>
       <li><a href="cenik.html" data-page="cenik">Ceník</a></li>
+      <li><a href="prislusenstvi.html" data-page="prislusenstvi">Příslušenství</a></li>
       <li><a href="tipy.html" data-page="tipy">Kam vyrazit</a></li>
       <li><a href="kontakt.html" data-page="kontakt">Kontakt</a></li>
       <li><a href="obsazenost.html" data-page="obsazenost" class="menu-cta">Volný termín a cena</a></li>
@@ -78,122 +70,154 @@
   </nav>
 </header>
 
-<main>
-  <section class="hero hero--home" style="background-image:url('https://images.unsplash.com/photo-1527542902003-a675625fb1eb?auto=format&fit=crop&w=2000&q=80')">
-    <div class="container hero-grid">
-      <div>
-        <span class="hero-badge">Půjčovna karavanů · České Budějovice</span>
-        <h1>Dovolená na kolech, bez starostí</h1>
-        <p>Pět plně vybavených karavanů až pro 6 osob. Rodinná půjčovna z Českých Budějovic: karavan vám připravíme, ukážeme obsluhu a na přání přivezeme až na místo.</p>
-        <div class="btn-row">
-          <a href="tel:+420602432232" class="btn btn-outline">Zavolat 602 432 232</a>
-        </div>
+<main id="obsah">
+  <section class="uvod">
+    <div class="container uvod-in">
+      <div class="uvod-text">
+        <h1>Půjčovna karavanů v Českých Budějovicích</h1>
+        <p>Pět vybavených karavanů až pro 6 osob, od 1 170 Kč za den. Nemáte tažné zařízení? Přivezeme vám karavan až na místo.</p>
       </div>
-      <form class="quick" action="obsazenost.html" method="get">
-        <p class="quick-title">Kdy chcete jet?</p>
-        <label>Převzetí<input type="date" name="od" id="q-od" required></label>
-        <label>Vrácení<input type="date" name="do" id="q-do" required></label>
-        <button class="btn btn-brown" type="submit">Najít volné karavany</button>
-        <p class="quick-hint">Hned uvidíte, které karavany jsou volné a kolik to bude stát.</p>
-      </form>
+      <div class="uvod-termin">
+        <h2>Kdy chcete jet?</h2>
+        <div id="uvod-kalendar" class="calendar"></div>
+        <a href="obsazenost.html#rezervace" class="btn btn-brown btn--ceka" id="uvod-hledat">Zobrazit volné karavany</a>
+        <p class="muted">Raději po telefonu? <a href="tel:+420602432232">602 432 232</a></p>
+      </div>
+      <div class="uvod-foto"><img src="images/web/uvod.webp" srcset="images/web/uvod-maly.webp 700w, images/web/uvod.webp 1100w" sizes="(max-width: 980px) 100vw, 60vw" alt="Minikaravan Eriba Touring s vysunutou střechou" width="1100" height="825" fetchpriority="high"></div>
+    </div>
+  </section>
+
+  <section class="fakta-pas" aria-label="Důležité údaje">
+    <div class="container">
+      <dl class="fakta">
+        <div><dt>Od 1 170 Kč za den</dt><dd>s pojištěním, plynem, vodou i nádobím</dd></div>
+        <div><dt>Záloha 3 000 Kč</dt><dd>při ceně nad 10 000 Kč 4 000 Kč, odečte se z ceny</dd></div>
+        <div><dt>Vratná kauce 10 000 Kč</dt><dd>skládá se až při předání karavanu</dd></div>
+        <div><dt>Předání na letišti v Plané</dt><dd>u Českých Budějovic, nebo vám karavan přivezeme</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2>Vyberte si karavan</h2>
+      <p class="lead">U každého najdete fotky, video, rozměry a kalendář, kdy je volný.</p>
+      <div class="fleet">
+        <a href="karavany/burstner-premio-495/"><img src="images/web/burstner-1.webp" alt="Karavan Bürstner Premio 495 TK" loading="lazy" width="800" height="600"><span class="fleet-h"><strong>Bürstner Premio 495</strong><b>od 1 350 Kč / den</b></span><small>Až 6 osob. Nejnovější a nejprostornější. Pevná dvoupostel a palandy.</small></a>
+        <a href="karavany/dethleffs-c-trend-505/"><img src="images/web/ctrend-2.webp" alt="Karavan Dethleffs C'Trend 505 FSK" loading="lazy" width="800" height="600"><span class="fleet-h"><strong>Dethleffs C'Trend 505</strong><b>od 1 350 Kč / den</b></span><small>Až 6 osob. Rodinný půdorys: rodiče vpředu, děti na palandách vzadu.</small></a>
+        <a href="karavany/knaus-sport-500/"><img src="images/web/knaus-1.webp" alt="Karavan Knaus Sport 500 FDK" loading="lazy" width="800" height="600"><span class="fleet-h"><strong>Knaus Sport 500</strong><b>od 1 260 Kč / den</b></span><small>Až 6 osob. Solární panel a baterie, obejde se i bez přípojky.</small></a>
+        <a href="karavany/dethleffs-camper-life-510/"><img src="images/web/camper-2.webp" alt="Karavan Dethleffs Camper Life 510 TK" loading="lazy" width="800" height="600"><span class="fleet-h"><strong>Dethleffs Camper Life 510</strong><b>od 1 350 Kč / den</b></span><small>Až 6 osob. Má vlastní pojezd, na místě ho nemusíte tlačit.</small></a>
+        <a href="karavany/eriba-touring-310/"><img src="images/web/eriba-1.webp" alt="Karavan Eriba Touring 310 GT Chilli" loading="lazy" width="800" height="600"><span class="fleet-h"><strong>Eriba Touring 310 GT</strong><b>od 1 170 Kč / den</b></span><small>Až 3 osoby. Lehký a úzký pro dva až tři, utáhne ho skoro každé auto.</small></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--blue" id="jak-to-probiha">
+    <div class="container">
+      <h2>Jak půjčení probíhá</h2>
+      <ol class="steps">
+        <li><h3>Vyberete termín</h3><p>V kalendáři kliknete na den převzetí a vrácení. Hned vidíte, co je volné a kolik to stojí.</p></li>
+        <li><h3>Do 24 hodin potvrdíme</h3><p>Přijde vám e-mail s údaji k záloze. Do té doby nic neplatíte.</p></li>
+        <li><h3>Zaplatíte zálohu</h3><p>Do 3 dnů, 3 000 nebo 4 000 Kč podle ceny. Tím je termín závazně váš.</p></li>
+        <li><h3>Převezmete karavan</h3><p>Asi za 40 minut vám vše ukážeme a podepíšeme smlouvu. Vezměte si občanku, řidičák a kauci 10 000 Kč.</p></li>
+      </ol>
+      <p style="margin:30px 0 0"><a href="podminky.html">Obchodní podmínky a storno</a></p>
     </div>
   </section>
 
   <section class="section" id="akce" hidden>
     <div class="container">
-      <div class="center reveal">
-        <span class="eyebrow">Akční nabídky</span>
-        <h2>Výhodné nabídky a slevy</h2>
-      </div>
+      <h2>Kdy vyjde karavan levněji</h2>
       <div class="offers" id="offers"></div>
     </div>
   </section>
 
-  <section class="section">
+  <section class="section" id="v-cene">
     <div class="container">
-      <div class="center reveal">
-        <span class="eyebrow">Naše karavany</span>
-        <h2>Vyberte si karavan</h2>
-        <p class="lead">U každého najdete fotky, videoprohlídku a půdorys.</p>
-      </div>
-      <div class="fleet reveal" style="margin-top:36px">
-        <a href="karavany/burstner-premio-495/"><img src="images/thumb/burstner-1.jpg" alt="Bürstner Premio 495 TK" loading="lazy"><span>Bürstner Premio 495 TK</span><small>až 6 osob · od 1 350 Kč</small></a>
-        <a href="karavany/dethleffs-c-trend-505/"><img src="images/thumb/ctrend-2.jpg" alt="Dethleffs C'Trend 505 FSK" loading="lazy"><span>Dethleffs C'Trend 505</span><small>až 6 osob · od 1 350 Kč</small></a>
-        <a href="karavany/knaus-sport-500/"><img src="images/thumb/knaus-1.jpg" alt="Knaus Sport 500 FDK" loading="lazy"><span>Knaus Sport 500 FDK</span><small>až 6 osob · od 1 260 Kč</small></a>
-        <a href="karavany/dethleffs-camper-life-510/"><img src="images/thumb/camper-2.jpg" alt="Dethleffs Camper Life 510 TK" loading="lazy"><span>Dethleffs Camper Life</span><small>až 6 osob · od 1 350 Kč</small></a>
-        <a href="karavany/eriba-touring-310/"><img src="images/thumb/eriba-1.jpg" alt="Eriba Touring 310 GT" loading="lazy"><span>Eriba Touring 310 GT</span><small>až 3 osoby · od 1 170 Kč</small></a>
+      <h2>Co je v ceně a co se platí zvlášť</h2>
+      <div class="cena-dva">
+        <div>
+          <h3>V ceně máte</h3>
+          <ul class="vcene">
+            <li>Havarijní pojištění <span>po celou dobu pronájmu</span></li>
+            <li>Plyn na vaření a teplou vodu, voda a chemie do WC</li>
+            <li>Nádobí, hrnce a příbory</li>
+            <li>Prostěradla na lůžkách <span>(peřiny nebo spacáky si vezměte vlastní)</span></li>
+            <li>Kabel na elektřinu do kempu</li>
+            <li>Sluneční střecha 3 × 4 m nebo markýza</li>
+            <li>Zaškolení při předání, asi 40 minut</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Připlatíte si jen za</h3>
+          <dl class="navic">
+            <div><dt>Topení<small>jen od října do května</small></dt><dd>150 Kč / den</dd></div>
+            <div><dt>Půjčení na méně než 3 dny<small>jednorázově</small></dt><dd>800 Kč</dd></div>
+            <div><dt>Přivezení karavanu na místo<small>jen cesta tam, odvoz je zdarma</small></dt><dd>18 Kč / km</dd></div>
+            <div><dt>Příslušenství podle výběru<small>stolek, nosiče kol, předstan…</small></dt><dd>100 až 300 Kč / den</dd></div>
+          </dl>
+          <p class="muted" style="margin-top:14px">Všechno se započítá už v kalkulaci na webu, na místě vás nic nepřekvapí. Vratná kauce při předání je 10 000 Kč.</p>
+        </div>
       </div>
     </div>
   </section>
 
   <section class="section section--blue" id="pristaveni">
-    <div class="container split" style="align-items:start">
-      <div class="reveal">
-        <span class="eyebrow">Přistavení karavanu</span>
+    <div class="container split split--top">
+      <div>
         <h2>Nemáte tažné zařízení? Karavan vám přivezeme.</h2>
-        <p class="lead">Do kempu, k chatě nebo v zimě pod sjezdovku. Po pobytu ho zase odvezeme. Napište, kam jedete, a hned uvidíte vzdálenost i cenu.</p>
+        <p class="lead">Do kempu, k chatě nebo v zimě pod sjezdovku. Po pobytu ho zase odvezeme. Platíte jen cestu tam, 18 Kč za kilometr.</p>
+        <div class="cedule" role="group" aria-label="Příklady cen přivezení">
+          <ul>
+            <li>Český Krumlov <span>22 km</span> <span>396 Kč</span></li>
+            <li>Třeboň <span>30 km</span> <span>540 Kč</span></li>
+            <li>Horní Planá <span>49 km</span> <span>882 Kč</span></li>
+            <li>Lackenhäuser <span>75 km</span> <span>1 350 Kč</span></li>
+            <li>Praha <span>155 km</span> <span>2 790 Kč</span></li>
+          </ul>
+        </div>
       </div>
-      <div class="reveal" id="home-pristaveni"></div>
-    </div>
-  </section>
-
-  <section class="section section--sand" id="v-cene">
-    <div class="container">
-      <div class="center reveal">
-        <span class="eyebrow">Co je v ceně</span>
-        <h2>Cena je konečná, nic se nedoplácí</h2>
-        <p class="lead">Do karavanu si přinesete jen jídlo, oblečení a peřiny nebo spacáky. Všechno ostatní na vás čeká.</p>
-      </div>
-      <div class="included reveal">
-        <div><strong>Havarijní pojištění</strong><span>po celou dobu pronájmu</span></div>
-        <div><strong>Plyn, voda a chemie do WC</strong><span>vaříte, topíte i sprchujete bez doplatků</span></div>
-        <div><strong>Nádobí a kuchyňské vybavení</strong><span>talíře, hrnce, příbory</span></div>
-        <div><strong>Prostěradla na lůžkách</strong><span>vezmete si jen peřiny nebo spacáky</span></div>
-        <div><strong>Kabel na elektřinu</strong><span>připojíte se v každém kempu</span></div>
-        <div><strong>Sluneční střecha 3 × 4 m nebo markýza</strong><span>stín a místo na sezení před karavanem</span></div>
-        <div><strong>Zaškolení při předání</strong><span>asi 40 minut, všechno vám ukážeme</span></div>
+      <div>
+        <h3>Spočítejte si cestu k vám</h3>
+        <div id="home-pristaveni"></div>
       </div>
     </div>
   </section>
 
   <section class="section">
     <div class="container">
-      <div class="center reveal">
-        <span class="eyebrow">Napsali o nás</span>
-        <h2>Spokojení zákazníci</h2>
-        <p class="lead">Největší radost nám dělají lidé, kteří se k nám rádi vracejí.</p>
-      </div>
-      <div class="grid grid-3" id="recenze-seznam" style="margin-top:44px">
-        <blockquote class="review reveal">
-          <div class="stars">★★★★★</div>
+      <h2>Co o nás píšou zákazníci</h2>
+      <div class="recenze" id="recenze-seznam">
+        <blockquote class="review">
+          <div class="stars" role="img" aria-label="5 z 5 hvězdiček">★★★★★</div>
           <p>„Krásný a čisťoučký karavan, výborně vybavený a super vstřícné a profesionální jednání majitelů. Můžeme maximálně doporučit a určitě v budoucnu ještě využijeme.“</p>
           <cite>Kateřina Pražáková</cite>
         </blockquote>
-        <blockquote class="review reveal">
-          <div class="stars">★★★★★</div>
+        <blockquote class="review">
+          <div class="stars" role="img" aria-label="5 z 5 hvězdiček">★★★★★</div>
           <p>„Zapůjčený karavan byl funkční, čistý a vybavený. Výborné jednání. Skvělá dovolená!“</p>
           <cite>David Martin</cite>
         </blockquote>
-        <blockquote class="review reveal">
-          <div class="stars">★★★★★</div>
+        <blockquote class="review">
+          <div class="stars" role="img" aria-label="5 z 5 hvězdiček">★★★★★</div>
           <p>„Karavan Cristal Samoa, úplná paráda! Rozumná cena a skvělý přístup majitelů.“</p>
           <cite>Dáša Rychtaříková</cite>
         </blockquote>
       </div>
-      <p class="reviews-more" id="recenze-google" hidden><a class="btn btn-ghost" href="#" target="_blank" rel="noopener">Všechny recenze a napsat recenzi na Googlu</a></p>
+      <p class="reviews-more" id="recenze-google" hidden><a class="btn btn-ghost" href="#" target="_blank" rel="noopener">Všechny recenze na Googlu</a></p>
     </div>
   </section>
 
-  <section class="section" style="padding-top:0">
+  <section class="section section--tight">
     <div class="container">
-      <div class="cta-band reveal">
+      <div class="cta-band">
         <div>
-          <h2>Zjistěte volný termín a cenu</h2>
-          <p>Zadejte termín, vyberte si z volných karavanů a cenu uvidíte hned. Raději voláte? Rádi poradíme.</p>
+          <h2>Máte vybráno?</h2>
+          <p>V kalendáři hned uvidíte, co je volné a kolik to stojí. Odesláním rezervace ještě nic neplatíte.</p>
         </div>
         <div class="btn-row">
-          <a href="obsazenost.html#rezervace" class="btn btn-brown">Volný termín a cena</a>
-          <a href="tel:+420602432232" class="btn btn-outline">602 432 232</a>
+          <a href="obsazenost.html#rezervace" class="btn btn-brown">Vybrat termín</a>
+          <a href="tel:+420602432232" class="btn btn-outline">Zavolat 602 432 232</a>
         </div>
       </div>
     </div>
@@ -204,41 +228,52 @@
   <div class="container">
     <div class="footer-grid">
       <div>
-        <h4>Karavany Helios</h4>
-        <p>Rodinná půjčovna karavanů v Českých Budějovicích. Karavan vám připravíme, vysvětlíme obsluhu a na přání přistavíme až na místo.</p>
-        <p><a href="https://www.facebook.com/Karavany-Helios-p%C5%AFj%C4%8Dovna-a-prodej-karavan%C5%AF-415442535659956/" target="_blank" rel="noopener">Facebook →</a></p>
+        <h2>Karavany Helios</h2>
+        <p>Rodinná půjčovna karavanů. Karavan připravíme, ukážeme vám obsluhu a na přání ho přivezeme až na místo.</p>
+        <a href="tel:+420602432232" class="footer-tel">602 432 232</a>
       </div>
       <div>
-        <h4>Půjčovna</h4>
+        <h2>Půjčovna</h2>
         <ul>
-          <li><a href="karavany.html">Naše karavany</a></li>
-          <li><a href="prislusenstvi.html">Příslušenství</a></li>
-          <li><a href="cenik.html">Ceník a co je v ceně</a></li>
           <li><a href="obsazenost.html">Volný termín a cena</a></li>
+          <li><a href="karavany.html">Naše karavany</a></li>
+          <li><a href="cenik.html">Ceník a co je v ceně</a></li>
+          <li><a href="prislusenstvi.html">Příslušenství</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Než vyrazíte</h2>
+        <ul>
+          <li><a href="index.html#jak-to-probiha">Jak půjčení probíhá</a></li>
+          <li><a href="cenik.html#otazky">Časté otázky</a></li>
+          <li><a href="podminky.html">Obchodní podmínky</a></li>
           <li><a href="tipy.html">Kam vyrazit</a></li>
         </ul>
       </div>
       <div>
-        <h4>Kontakt</h4>
+        <h2>Kontakt</h2>
         <ul>
-          <li><a href="tel:+420602432232">+420 602 432 232</a></li>
           <li><a href="mailto:karavanyhelios@seznam.cz">karavanyhelios@seznam.cz</a></li>
-          <li>Polní 360, 370 01 Litvínovice</li>
+          <li>Předání: letiště Planá u Českých Budějovic</li>
+          <li>Sídlo: Polní 360, 370 01 Litvínovice</li>
+          <li><a href="https://www.facebook.com/Karavany-Helios-p%C5%AFj%C4%8Dovna-a-prodej-karavan%C5%AF-415442535659956/" target="_blank" rel="noopener">Facebook</a></li>
         </ul>
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© <span id="year">2026</span> Karavany Helios · Jaroslav Mikyška · IČO 04887450</span>
-      <span class="footer-links"><a href="kontakt.html#gdpr">Ochrana osobních údajů</a> <a href="admin.html" class="footer-admin" rel="nofollow">Administrace</a></span>
+      <span>© <span id="year">2026</span> Jaroslav Mikyška, IČO 04887450</span>
+      <span><a href="kontakt.html#gdpr">Ochrana osobních údajů</a>, <a href="admin.html" rel="nofollow">administrace</a></span>
     </div>
   </div>
 </footer>
 
-<button class="to-top" aria-label="Nahoru">↑</button>
 <script src="js/akce.js"></script>
 <script src="js/recenze.js"></script>
 <script src="js/cenik.js"></script>
+<script src="js/obsazenost.js"></script>
+<script src="js/kalendar.js"></script>
 <script src="js/pristaveni.js"></script>
+<script src="js/uvod.js"></script>
 <script src="js/main.js"></script>
 <script>
   if (window.HeliosPristaveni) HeliosPristaveni.vytvor(document.getElementById("home-pristaveni"), { odkaz: true });

@@ -345,3 +345,19 @@ test("export z Webnode: víc formulářů v jednom souboru, spam pryč, každý 
   assert.equal(lide[0].pujceni.length, 2); assert.match(lide[0].pujceni[0], /^Poptávka: Hobby de Luxe, 1\.7\. - 8\.7\.2024$/);
   assert.equal(T.webnode(T.cti("Jméno;E-mail\nA B;a@b.cz")), null);
 });
+
+test("storno zákazníkem: měsíc předem polovina zálohy, později nic", () => {
+  const { storno } = require("../js/cenik.js");
+  assert.equal(storno(4000, "2027-07-10", "2027-06-10"), 2000); assert.equal(storno(4000, "2027-07-09", "2027-06-10"), 0);
+  assert.equal(storno(3000, "2027-02-28", "2027-01-31"), 1500); assert.equal(storno(3000, "2028-01-15", "2027-12-15"), 1500); assert.equal(storno(null, "2027-07-10", "2027-01-01"), 0);
+});
+
+test("zpráva z kontaktu: dojde majiteli, robot a nesmysly ne, hromadné posílání se zastaví", async () => {
+  const posli = (b, ip) => volej("zprava", { method: "POST", body: b, headers: { "x-forwarded-for": ip || "9.9.9.1" } });
+  const z = { jmeno: "Jana <b>", email: "jana@test.cz", telefon: "777", zprava: "Dobrý den,\nje volno?" };
+  assert.equal((await posli(z)).status, 200); assert.equal(stav.maily.length, 1);
+  assert.match(stav.maily[0].html, /Jana &lt;b&gt;/); assert.match(stav.maily[0].html, /Dobrý den,<br>je volno\?/); assert.equal(stav.maily[0].reply_to, "jana@test.cz");
+  assert.equal((await posli({ ...z, web: "x" })).status, 200); assert.equal(stav.maily.length, 1);
+  assert.equal((await posli({ ...z, email: "a@b.cz, c@d.cz" })).status, 400); assert.equal((await posli({ ...z, zprava: " " })).status, 400);
+  await posli(z); await posli(z); assert.equal((await posli(z)).status, 429); assert.equal((await posli(z, "9.9.9.2")).status, 200);
+});
