@@ -42,7 +42,7 @@
     if (a) pocitej(a.getAttribute("href").indexOf("tel:") === 0 ? "telefon" : "email");
   });
 
-  // Odkaz na konkrétní otázku (třeba cenik.html#zima) ji rovnou otevře
+  // Odkaz na konkrétní otázku (<details> s id) ji rovnou otevře
   function otevriOtazku() {
     var el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
     if (el && el.tagName === "DETAILS") { el.open = true; el.scrollIntoView(); }
