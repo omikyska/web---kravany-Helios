@@ -115,6 +115,7 @@
       <div class="adm-bar">
         <div class="adm-chips" id="zak-roky"></div>
         <div class="adm-actions">
+          <button type="button" class="btn btn-light btn-sm" id="zak-stari">Nahrát staré zákazníky</button>
           <button type="button" class="btn btn-light btn-sm" id="zak-kopie">Zkopírovat e-maily</button>
           <button type="button" class="btn btn-primary btn-sm" id="zak-excel">Stáhnout Excel</button>
         </div>
@@ -389,12 +390,31 @@
   </form>
 </dialog>
 
+<dialog id="d-stari" class="adm-dialog adm-dialog--siroky">
+  <form class="adm-form">
+    <h2>Nahrát staré zákazníky</h2>
+    <p class="adm-muted">Ve Webnode otevřete <strong>Data z formulářů</strong>, vyberte formuláře a klikněte na <strong>Více → Export dat</strong>. Stažený soubor pak vyberte tady. Kdo už v tabulce je, znovu se nepřidá.</p>
+    <label>Soubor z Webnode (.csv)<input type="file" id="stari-soubor" accept=".csv,.txt,.xls,.xlsx,text/csv"></label>
+    <label>Nebo sem vložte řádky zkopírované z Excelu (i s názvy sloupců)<textarea name="text" rows="4"></textarea></label>
+    <div id="stari-nahled" hidden>
+      <p class="adm-muted">Zkontrolujte, co je ve kterém sloupci. Ukázka prvních řádků:</p>
+      <div class="pr-tab-wrap"><table class="pr-tab stari-tab" id="stari-tab"></table></div>
+    </div>
+    <p class="adm-msg" id="stari-msg" hidden></p>
+    <div class="adm-dialog-btns">
+      <button type="button" class="btn btn-ghost btn-sm" data-zavrit>Zavřít</button>
+      <button type="submit" class="btn btn-primary btn-sm" id="stari-ok" disabled>Uložit</button>
+    </div>
+  </form>
+</dialog>
+
 <div class="adm-toast" id="toast" hidden></div>
 <input type="file" accept="image/*" id="foto-input" hidden>
 
 <script src="js/cenik.js"></script>
 <script src="js/clanek-format.js"></script>
 <script src="js/excel.js"></script>
+<script src="js/tabulka.js"></script>
 <script src="js/admin.js"></script>
 </body>
 </html>

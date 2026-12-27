@@ -580,48 +580,91 @@
   });
 
   // ---------- zákazníci po letech ----------
-  var zakaznici = {}, zakRok = "";
+  var zakaznici = [], zakRok = "";
   var ZAK_SLOUPCE = ["Jméno", "E-mail", "Telefon", "Půjčení", "Celkem Kč"];
-  // jeden řádek = jeden člověk v daném roce (podle e-mailu), i když jel víckrát
-  function poLetech(seznam) {
-    var roky = {};
-    seznam.forEach(function (r) {
-      var rok = r.datum_od.slice(0, 4), lide = (roky[rok] = roky[rok] || {}), k = (r.email || r.telefon || r.jmeno).toLowerCase();
-      var z = (lide[k] = lide[k] || { jmeno: r.jmeno, email: r.email || "", telefon: r.telefon || "", pujceni: [], cena: 0 });
-      z.pujceni.push(nazev(r.karavan) + " " + czKratce(r.datum_od) + " – " + czKratce(r.datum_do)); z.cena += r.cena || 0;
-    });
-    Object.keys(roky).forEach(function (rok) { roky[rok] = Object.keys(roky[rok]).map(function (k) { return roky[rok][k]; }).sort(function (a, b) { return a.jmeno.localeCompare(b.jmeno, "cs"); }); });
-    return roky;
+  // půjčení z webu je { karavan, od, do, cena }, ze staré tabulky jen text
+  function pujceniRoky(p) { return typeof p === "string" ? (p.match(/(^|\D)20[0-3]\d(?!\d)/g) || []).map(function (x) { return x.slice(-4); }) : [p.od.slice(0, 4)]; }
+  function pujceniText(p) { return typeof p === "string" ? p : nazev(p.karavan) + " " + czKratce(p.od) + " – " + cz(p.do); }
+  // jeden řádek = jeden člověk; při zvoleném roce jen to, co si půjčil v tom roce
+  function zakRadky() {
+    return zakaznici.map(function (z) {
+      var p = z.pujceni.filter(function (x) { return !zakRok || pujceniRoky(x).indexOf(zakRok) >= 0; });
+      return zakRok && !p.length ? null : { z: z, pujceni: p.map(pujceniText), cena: p.reduce(function (s, x) { return s + (x.cena || 0); }, 0) };
+    }).filter(Boolean);
   }
   function nactiZakazniky() {
     var box = $("#zak-tabulka");
     box.innerHTML = '<p class="adm-muted">Načítám…</p>';
-    api("zakaznici.seznam").then(function (j) {
-      zakaznici = poLetech(j.zakaznici || []);
-      var roky = Object.keys(zakaznici).sort().reverse();
-      if (roky.indexOf(zakRok) < 0) zakRok = roky.indexOf(dnesIso().slice(0, 4)) >= 0 ? dnesIso().slice(0, 4) : roky[0] || "";
+    return api("zakaznici.seznam").then(function (j) {
+      zakaznici = (j.zakaznici || []).sort(function (a, b) { return a.jmeno.localeCompare(b.jmeno, "cs"); });
       kresliZakazniky();
     }).catch(function (e) { if (e.message !== "401") box.innerHTML = '<p class="adm-msg adm-msg--err">' + esc(e.message) + "</p>"; });
   }
   function kresliZakazniky() {
-    var roky = Object.keys(zakaznici).sort().reverse(), lide = zakaznici[zakRok] || [];
-    $("#zak-roky").innerHTML = roky.map(function (r) { return '<button type="button" data-rok="' + r + '"' + (r === zakRok ? ' class="active"' : "") + ">" + r + " (" + zakaznici[r].length + ")</button>"; }).join("");
+    var roky = {};
+    zakaznici.forEach(function (z) { var j = {}; z.pujceni.forEach(function (p) { pujceniRoky(p).forEach(function (r) { j[r] = 1; }); }); Object.keys(j).forEach(function (r) { roky[r] = (roky[r] || 0) + 1; }); });
+    if (!roky[zakRok]) zakRok = "";
+    var lide = zakRadky();
+    $("#zak-roky").innerHTML = [""].concat(Object.keys(roky).sort().reverse()).map(function (r) { return '<button type="button" data-rok="' + r + '"' + (r === zakRok ? ' class="active"' : "") + ">" + (r || "Všichni") + " (" + (r ? roky[r] : zakaznici.length) + ")</button>"; }).join("");
     $("#zak-excel").disabled = $("#zak-kopie").disabled = !lide.length;
-    $("#zak-tabulka").innerHTML = !lide.length ? '<p class="adm-empty">Zatím tu nikdo není. Zákazník se objeví, jakmile má zaplacenou zálohu.</p>' :
+    $("#zak-tabulka").innerHTML = !lide.length ? '<p class="adm-empty">Zatím tu nikdo není. Nový zákazník se přidá sám, jakmile má zaplacenou zálohu. Staré nahrajete tlačítkem nahoře.</p>' :
       '<div class="pr-box"><div class="pr-tab-wrap"><table class="pr-tab zak-tab"><thead><tr>' + ZAK_SLOUPCE.map(function (s) { return "<th>" + s + "</th>"; }).join("") + "</tr></thead><tbody>" +
-      lide.map(function (z) {
-        return "<tr><td>" + esc(z.jmeno) + "</td><td>" + (z.email ? '<a href="mailto:' + esc(z.email) + '">' + esc(z.email) + "</a>" : "–") + "</td><td>" + esc(z.telefon) + "</td><td>" + z.pujceni.map(esc).join("<br>") + "</td><td>" + (z.cena ? C.kc(z.cena) : "–") + "</td></tr>";
-      }).join("") + '</tbody></table></div></div><p class="adm-muted">Rok se počítá podle dne převzetí. V Excelu je každý rok na vlastním listu.</p>';
+      lide.map(function (l) {
+        var z = l.z, jenStary = z.stare.length && z.pujceni.every(function (p) { return typeof p === "string"; });
+        return "<tr><td>" + (esc(z.jmeno) || "–") + (jenStary ? '<br><small class="adm-muted">ze starého webu · <button type="button" class="btn-link adm-danger" data-smaz-zak="' + zakaznici.indexOf(z) + '">Smazat</button></small>' : "") + "</td><td>" +
+          (z.emaily.map(function (m) { return '<a href="mailto:' + esc(m) + '">' + esc(m) + "</a>"; }).join("<br>") || "–") + "</td><td>" + (z.telefony.map(esc).join("<br>") || "–") + '</td><td class="zak-pujceni">' + (l.pujceni.map(esc).join("<br>") || "–") + "</td><td>" + (l.cena ? C.kc(l.cena) : "–") + "</td></tr>";
+      }).join("") + '</tbody></table></div></div><p class="adm-muted">Každý zákazník je tu jen jednou, pozná se podle e-mailu nebo telefonu. Noví se přidají sami, jakmile mají zaplacenou zálohu.</p>';
   }
   $("#zak-roky").addEventListener("click", function (e) { var b = e.target.closest("[data-rok]"); if (b) { zakRok = b.dataset.rok; kresliZakazniky(); } });
+  $("#zak-tabulka").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-smaz-zak]"), z = b && zakaznici[b.dataset.smazZak]; if (!z) return;
+    if (!confirm("Smazat z tabulky zákazníka " + (z.jmeno || z.emaily[0] || z.telefony[0]) + "? Nejde to vzít zpět.")) return;
+    b.disabled = true;
+    api("zakaznici.smaz", { ids: z.stare }).then(function () { toast("Smazáno."); return nactiZakazniky(); }).catch(function (x) { b.disabled = false; if (x.message !== "401") toast(x.message, true); });
+  });
   $("#zak-kopie").addEventListener("click", function () {
-    var maily = (zakaznici[zakRok] || []).map(function (z) { return z.email; }).filter(Boolean);
-    navigator.clipboard.writeText(maily.join(", ")).then(function () { toast("Zkopírováno e-mailů: " + maily.length + " (rok " + zakRok + ")."); }, function () { toast("Kopírování se nepovedlo.", true); });
+    var maily = zakRadky().reduce(function (s, l) { return s.concat(l.z.emaily); }, []);
+    navigator.clipboard.writeText(maily.join(", ")).then(function () { toast("Zkopírováno e-mailů: " + maily.length + (zakRok ? " (rok " + zakRok + ")." : ".")); }, function () { toast("Kopírování se nepovedlo.", true); });
   });
   $("#zak-excel").addEventListener("click", function () {
-    window.HeliosExcel.stahni("zakaznici-karavany-helios.xlsx", Object.keys(zakaznici).sort().reverse().map(function (rok) {
-      return { nazev: rok, sirky: [26, 32, 18, 48, 12], radky: [ZAK_SLOUPCE].concat(zakaznici[rok].map(function (z) { return [z.jmeno, z.email, z.telefon, z.pujceni.join("; "), z.cena]; })) };
-    }));
+    window.HeliosExcel.stahni("zakaznici-karavany-helios" + (zakRok ? "-" + zakRok : "") + ".xlsx", [{ nazev: zakRok || "Zákazníci", sirky: [26, 32, 18, 48, 12], radky: [ZAK_SLOUPCE].concat(zakRadky().map(function (l) { return [l.z.jmeno, l.z.emaily.join("; "), l.z.telefony.join("; "), l.pujceni.join("; "), l.cena || ""]; })) }]);
+  });
+
+  // nahrání starých zákazníků: soubor z Webnode nebo vložené řádky → náhled → uložit
+  var T = window.HeliosTabulka, dStari = $("#d-stari"), fStari = $("form", dStari), stariRadky = [], stariOdhad = null;
+  var STARI_TYPY = [["", "Nepoužít"], ["jmeno", "Jméno"], ["prijmeni", "Příjmení"], ["email", "E-mail"], ["telefon", "Telefon"], ["pujceni", "Půjčení"]];
+  function stariNahled() {
+    var lide = stariOdhad ? T.lide(stariRadky, stariOdhad) : [], n = lide.length;
+    $("#stari-nahled").hidden = !stariRadky.length; $("#stari-ok").disabled = !n;
+    $("#stari-ok").textContent = n ? "Uložit (řádků: " + n + ")" : "Uložit";
+    if (!stariRadky.length) return;
+    var od = stariOdhad.hlavicka ? 1 : 0;
+    $("#stari-tab").innerHTML = "<thead><tr>" + stariOdhad.sloupce.map(function (t, i) {
+      return "<th>" + (od ? esc(stariRadky[0][i]) || "&nbsp;" : "Sloupec " + (i + 1)) + '<br><select data-sl="' + i + '" aria-label="Co je ve sloupci ' + (i + 1) + '">' + STARI_TYPY.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === t ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + "</select></th>";
+    }).join("") + "</tr></thead><tbody>" + stariRadky.slice(od, od + 5).map(function (r) {
+      return "<tr>" + r.map(function (b, i) { return "<td" + (stariOdhad.sloupce[i] ? "" : ' class="stari-ne"') + ">" + esc(b.length > 60 ? b.slice(0, 60) + "…" : b) + "</td>"; }).join("") + "</tr>";
+    }).join("") + "</tbody>";
+    zprava($("#stari-msg"), n ? "" : "Vyberte nahoře, ve kterém sloupci je jméno, e-mail nebo telefon.", true);
+  }
+  function stariText(text) { stariRadky = T.cti(text); stariOdhad = T.odhad(stariRadky); zprava($("#stari-msg"), ""); stariNahled(); }
+  $("#zak-stari").addEventListener("click", function () { fStari.reset(); stariText(""); dStari.showModal(); });
+  $("#stari-soubor").addEventListener("change", function () {
+    var f = this.files[0]; if (!f) return;
+    fStari.elements.text.value = "";
+    if (/\.xlsx?$/i.test(f.name)) { stariText(""); return zprava($("#stari-msg"), "Tohle je soubor Excelu. Otevřete ho, označte celou tabulku, zkopírujte ji a vložte do pole níže.", true); }
+    f.arrayBuffer().then(function (b) { stariText(T.dekoduj(b)); if (!stariRadky.length) zprava($("#stari-msg"), "Soubor je prázdný.", true); }).catch(function () { zprava($("#stari-msg"), "Soubor se nepovedlo přečíst.", true); });
+  });
+  fStari.elements.text.addEventListener("input", function () { $("#stari-soubor").value = ""; stariText(this.value); });
+  $("#stari-tab").addEventListener("change", function (e) { var i = e.target.dataset.sl; if (i != null) { stariOdhad.sloupce[i] = e.target.value; stariNahled(); } });
+  fStari.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var ok = $("#stari-ok"), radky = T.lide(stariRadky, stariOdhad); if (ok.disabled || !radky.length) return;
+    ok.disabled = true; ok.textContent = "Ukládám…"; zprava($("#stari-msg"), "");
+    api("zakaznici.nahraj", { radky: radky }).then(function (j) {
+      dStari.close();
+      toast("Nově přidaných zákazníků: " + j.pridano + "." + (j.navic ? " Opakovaných řádků, které se spojily: " + j.navic + "." : "") + (j.prazdne ? " Přeskočeno bez údajů: " + j.prazdne + "." : ""));
+      zakRok = ""; return nactiZakazniky();
+    }).catch(function (x) { stariNahled(); if (x.message !== "401") zprava($("#stari-msg"), x.message, true); });
   });
 
   // ---------- akce ----------

@@ -104,6 +104,20 @@ insert into public.kontrola (klic) values ('platby'), ('email') on conflict do n
 grant select, insert, update, delete on public.platby, public.kontrola to service_role;
 
 -- ============================================================
+-- Staří zákazníci nahraní z Webnode (noví se berou z rezervací, tabulku v administraci skládá api/_zakaznici.js)
+-- ============================================================
+create table if not exists public.stari_zakaznici (
+  id uuid primary key default gen_random_uuid(),
+  jmeno text not null default '',
+  emaily text[] not null default '{}',
+  telefony text[] not null default '{}',
+  pujceni text[] not null default '{}',   -- co a kdy si půjčil, tak jak to bylo ve staré tabulce
+  vytvoreno timestamptz not null default now()
+);
+alter table public.stari_zakaznici enable row level security;
+grant select, insert, update, delete on public.stari_zakaznici to service_role;
+
+-- ============================================================
 -- Akční nabídky na úvodní stránce (spravují se v administraci)
 -- ============================================================
 create table if not exists public.akce (

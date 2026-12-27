@@ -311,3 +311,11 @@ main.adm-wrap { padding: 28px 0 80px; }
 /* zákazníci */
 .pr-tab.zak-tab th:not(:last-child), .pr-tab.zak-tab td:not(:last-child) { text-align: left; }
 .zak-tab td { vertical-align: top; }
+.zak-tab .zak-pujceni { white-space: normal; min-width: 220px; }
+.zak-tab small .btn-link { font-size: inherit; }
+.adm-dialog--siroky { width: min(920px, 100% - 24px); }
+.adm-dialog--siroky form > * { min-width: 0; }
+.pr-tab.stari-tab th, .pr-tab.stari-tab td { text-align: left; }
+.adm-form .stari-tab select { min-width: 130px; margin-top: 4px; padding: 6px 8px; font-size: .85rem; }
+.stari-ne { color: #b0b7be; }
+#d-stari textarea { min-height: 0; height: 76px; }

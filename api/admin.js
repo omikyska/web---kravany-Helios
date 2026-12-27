@@ -5,6 +5,7 @@
 const { cenik, nastaveno, db, posliMail, dnes, sablony, env, overAdmina, volneVybaveni, chybiVybaveni } = require("./_lib");
 const P = require("./_platby");
 const BE = require("./_banka_email");
+const Z = require("./_zakaznici");
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const STAVY = ["poptavka", "ceka_zaloha", "potvrzeno", "zruseno", "blokace"];
@@ -169,16 +170,22 @@ async function zalohaVracena(b) {
   catch (e) { console.error(e.message); return { status: 500, data: { chyba: "Uložení se nepovedlo. Zkuste to prosím znovu." } }; }
 }
 
-// ---------- zákazníci (tabulka po letech, export do Excelu) ----------
-// Kdo má zaplacenou rezervaci, ten si karavan půjčil. Zrušené a nezaplacené se nepočítají.
-async function zakaznici() {
-  let vse = [];
-  for (let i = 0; ; i += 1000) {
-    const x = await db("rezervace?select=jmeno,email,telefon,karavan,datum_od,datum_do,cena&stav=eq.potvrzeno&order=datum_od.asc,id.asc&limit=1000&offset=" + i);
-    if (!x.ok) return { status: 500, data: { chyba: "Načtení zákazníků se nepovedlo." } };
-    vse = vse.concat(x.data);
-    if (x.data.length < 1000) return { status: 200, data: { zakaznici: vse } };
-  }
+// ---------- zákazníci (každý jednou: noví z rezervací + staří nahraní z Webnode) ----------
+async function zakaznici(b) {
+  try {
+    if (b.akce === "zakaznici.nahraj") {
+      if (!Array.isArray(b.radky) || !b.radky.length) return { status: 400, data: { chyba: "V tabulce nejsou žádní zákazníci." } };
+      if (b.radky.length > 5000) return { status: 400, data: { chyba: "Najednou jde nahrát nejvýš 5000 řádků. Rozdělte tabulku na víc částí." } };
+      return { status: 200, data: { ok: true, ...(await Z.nahraj(b.radky)) } };
+    }
+    if (b.akce === "zakaznici.smaz") {
+      const ids = Array.isArray(b.ids) ? b.ids.map(String) : [];
+      if (!ids.length || !ids.every((i) => /^[0-9a-f-]{36}$/i.test(i))) return { status: 400, data: { chyba: "Chybí zákazník." } };
+      await Z.smaz(ids);
+      return { status: 200, data: { ok: true } };
+    }
+    return { status: 200, data: { zakaznici: await Z.seznam() } };
+  } catch (e) { console.error(e.message); return { status: 500, data: { chyba: "Tabulka zákazníků se nepovedla načíst nebo uložit. Zkuste to prosím znovu." } }; }
 }
 
 // Jak je nastavené placení záloh (jen ano/ne, žádné tajné údaje).
@@ -325,7 +332,7 @@ module.exports = async (req, res) => {
     case "rezervace.uloz": out = await rezervaceUloz(b, web); break;
     case "rezervace.stav": out = await rezervaceStav(b, web); break;
     case "rezervace.vraceno": out = await zalohaVracena(b); break;
-    case "zakaznici.seznam": out = await zakaznici(); break;
+    case "zakaznici.seznam": case "zakaznici.nahraj": case "zakaznici.smaz": out = await zakaznici(b); break;
     case "platby.stav": out = await platbyStav(); break;
     case "rezervace.smaz": { const x = await db("rezervace?id=eq." + id, { method: "DELETE" }); out = { status: x.ok ? 200 : 500, data: { ok: x.ok } }; break; }
     case "akce.seznam": { const x = await db("akce?select=*&order=poradi.asc,id.asc"); out = { status: x.ok ? 200 : 500, data: { akce: x.data } }; break; }

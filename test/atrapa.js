@@ -4,7 +4,7 @@ const DRZI = ["ceka_zaloha", "potvrzeno", "blokace"];
 const stav = { tab: {}, maily: [], fio: { pohyby: [], status: 200, dotazu: 0 }, comgate: {}, cislo: 1 };
 
 function vymaz() {
-  stav.tab = { rezervace: [], platby: [], akce: [], clanky: [], recenze: [], navstevy: [], kontrola: [{ klic: "platby", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }, { klic: "email", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }] };
+  stav.tab = { rezervace: [], platby: [], akce: [], clanky: [], recenze: [], stari_zakaznici: [], navstevy: [], kontrola: [{ klic: "platby", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }, { klic: "email", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }] };
   stav.maily.length = 0; stav.fio = { pohyby: [], status: 200, dotazu: 0 }; stav.comgate = {}; stav.schranka = { zpravy: [], status: 200 }; stav.cislo = 1;
 }
 function podminka(k, v) {
@@ -28,6 +28,10 @@ function rest(url, o) {
   if (!tab) return [404, { code: "chybí tabulka " + t }];
   const filtry = [...url.searchParams].filter(([k]) => !["select", "order", "limit", "offset", "on_conflict", "or"].includes(k)).map(([k, v]) => podminka(k, v));
   const sedi = tab.filter((r) => filtry.every((f) => f(r)));
+  if (o.method === "POST" && Array.isArray(JSON.parse(o.body))) { // hromadné uložení (upsert podle id)
+    for (const b of JSON.parse(o.body)) { const p = tab.find((r) => r.id === b.id); if (p) Object.assign(p, b); else tab.push(b); }
+    return [201, null];
+  }
   if (o.method === "POST") {
     const r = Object.assign({ id: stav.cislo++ }, VYCHOZI[t] ? VYCHOZI[t]() : {}, JSON.parse(o.body));
     if (t === "rezervace" && kolize(r)) return [409, { code: "23P01" }];

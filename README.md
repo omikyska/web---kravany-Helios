@@ -111,7 +111,7 @@ Pustí jen účty, jejichž e-mail je v proměnné `ADMIN_EMAILY`. Ostatním se 
 
 Co v ní jde dělat:
 - **Rezervace** – přehled nadcházejících, čekajících, proběhlých a zrušených; potvrdit (zákazníkovi odejde e-mail s údaji k záloze), označit zálohu jako zaplacenou, zrušit, upravit, přidat rezervaci z telefonu, zablokovat termín (servis). Vše se hned propíše do kalendáře na webu.
-- **Zákazníci** – kdo si půjčil karavan, po kalendářních rocích (rok převzetí, jen rezervace se zaplacenou zálohou). E-maily jde zkopírovat, celou tabulku stáhnout do Excelu (každý rok na vlastním listu).
+- **Zákazníci** – jedna tabulka, každý člověk v ní je jednou. Noví se berou sami z rezervací se zaplacenou zálohou, staří se nahrají tlačítkem **Nahrát staré zákazníky** (CSV z Webnode: Data z formulářů → Více → Export dat, nebo řádky zkopírované z Excelu) a ukládají se do tabulky `stari_zakaznici`. Za stejného člověka se bere stejný e-mail, nebo stejný telefon a podobné jméno (`api/_zakaznici.js`). Jde filtrovat podle roku, kopírovat e-maily a stáhnout Excel.
 - **Akce** – akční nabídky na úvodní stránce: přidat, upravit, skrýt, smazat, nastavit „platí do“.
 - **Články** – napsat článek s fotkami, náhled vedle, uložit jako koncept nebo publikovat. Publikovaný článek je na stránce Kam vyrazit a na vlastní adrese `/clanky/<adresa>`, kterou najde i Google (je i v mapě webu).
 

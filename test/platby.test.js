@@ -157,7 +157,52 @@ test("formulář v administraci: nová čekající pošle údaje, úprava zaplac
 });
 test("zákazníci: jen zaplacené", async () => {
   await objednej({ karavan: "eriba" }); const r = await potvrzena(); assert.equal((await admin("zakaznici.seznam")).data.zakaznici.length, 0);
-  await admin("rezervace.stav", { id: r.id, stav: "potvrzeno" }); assert.deepEqual((await admin("zakaznici.seznam")).data.zakaznici.map((z) => z.email), ["jan@test.cz"]);
+  await admin("rezervace.stav", { id: r.id, stav: "potvrzeno" }); assert.deepEqual((await admin("zakaznici.seznam")).data.zakaznici.map((z) => z.emaily), [["jan@test.cz"]]);
+});
+
+// ---------- tabulka zákazníků ----------
+const T = require("../js/tabulka.js");
+const zak = async () => (await admin("zakaznici.seznam")).data.zakaznici;
+const nahraj = async (radky) => { const x = await admin("zakaznici.nahraj", { radky }); assert.equal(x.status, 200); return x.data; };
+test("zákazníci: každý jednou, noví i staří, i při opakovaném nahrání", async () => {
+  for (const [od, d] of [[40, 47], [60, 65]]) { const r = await potvrzena({ od: dnes(od), do: dnes(d) }); await admin("rezervace.stav", { id: r.id, stav: "potvrzeno" }); }
+  assert.equal((await zak()).length, 1); assert.equal((await zak())[0].pujceni.length, 2);
+  const soubor = [
+    { jmeno: "Jan Starší", email: " JAN@test.cz ", telefon: "", pujceni: "Knaus 2024" },          // stejný e-mail jako rezervace
+    { jmeno: "Petra Nováková", email: "petra@test.cz", telefon: "+420 605 111 222", pujceni: "Eriba 2023" },
+    { jmeno: "Petra Novakova", email: "petra.nova@test.cz", telefon: "605111222", pujceni: "Eriba 2024" }, // jiný e-mail, stejný telefon
+    { jmeno: "Karel Dvořák", email: "karel@test.cz", telefon: "605 111 222" },                     // stejný telefon, jiný člověk
+    { jmeno: "Petra Nováková", email: "PETRA@test.cz" }, { jmeno: "Petra Nováková" },
+    { jmeno: "", email: "", telefon: "x" }
+  ];
+  assert.deepEqual(await nahraj(soubor), { ok: true, pridano: 2, navic: 4, prazdne: 1 });
+  const po = await zak(), petra = po.find((z) => z.jmeno === "Petra Nováková"), jan = po.find((z) => z.emaily[0] === "jan@test.cz");
+  assert.equal(po.length, 3); assert.deepEqual(petra.emaily, ["petra@test.cz", "petra.nova@test.cz"]); assert.equal(petra.telefony.length, 1); assert.deepEqual(petra.pujceni, ["Eriba 2023", "Eriba 2024"]);
+  assert.equal(jan.pujceni.length, 3);
+  const db = JSON.stringify(stav.tab.stari_zakaznici);
+  assert.equal((await nahraj(soubor)).pridano, 0); assert.equal(JSON.stringify(stav.tab.stari_zakaznici), db); assert.deepEqual(await zak(), po);
+});
+test("zákazníci: nový záznam propojí dva staré řádky, vymyšlené telefony nespojují, smazání", async () => {
+  await nahraj([{ jmeno: "Eva Malá", email: "eva1@test.cz" }, { jmeno: "Eva Malá", telefon: "606 333 444" }, { jmeno: "Ota Prvý", email: "o@test.cz", telefon: "777777777" }, { jmeno: "Ota Druhý", email: "d@test.cz", telefon: "777 777 777" }]);
+  assert.equal((await zak()).length, 4);
+  await nahraj([{ jmeno: "Eva Malá", email: "eva1@test.cz", telefon: "606333444" }]);
+  assert.equal((await zak()).length, 3); assert.equal(stav.tab.stari_zakaznici.length, 3);
+  const eva = (await zak()).find((z) => z.jmeno === "Eva Malá"); await admin("zakaznici.smaz", { ids: eva.stare }); assert.equal((await zak()).length, 2);
+  for (const ids of [undefined, [], ["1)&x=1"]]) assert.equal((await admin("zakaznici.smaz", { ids })).status, 400);
+  assert.equal((await admin("zakaznici.nahraj", { radky: [] })).status, 400); assert.equal((await zak()).length, 2);
+});
+test("zákazníci: bez přihlášení nic", async () => {
+  process.env.ADMIN_EMAILY = "jiny@test.cz";
+  try { for (const a of ["seznam", "nahraj", "smaz"]) assert.equal((await admin("zakaznici." + a, { radky: [{ jmeno: "X" }] })).status, 401); } finally { process.env.ADMIN_EMAILY = "admin@test.cz"; }
+  assert.equal(stav.tab.stari_zakaznici.length, 0);
+});
+test("čtení CSV z Webnode i řádků z Excelu", () => {
+  const csv = '\ufeff"Datum";"Jméno a příjmení";"E-mail";"Telefon";"Karavan";"Termín od";"Zpráva"\r\n"1.2.2024 10:00";"Jan ""Honza"" Novák";"jan@test.cz";"+420 777 111 222";"Knaus";"1. 7. 2024";"Dobrý den;\nmáte volno? pište na x@y.cz"\r\n;;;;;;\r\n"2.2.2024";"Eva";"eva@test.cz";"";"";"";""\r\n';
+  const r = T.cti(csv), o = T.odhad(r); assert.equal(r.length, 3); assert.deepEqual(o, { hlavicka: true, sloupce: ["", "jmeno", "email", "telefon", "pujceni", "pujceni", ""] });
+  assert.deepEqual(T.lide(r, o), [{ jmeno: 'Jan "Honza" Novák', email: "jan@test.cz", telefon: "+420 777 111 222", pujceni: "Knaus, 1. 7. 2024" }, { jmeno: "Eva", email: "eva@test.cz", telefon: "", pujceni: "" }]);
+  const x = T.cti("Jméno\tPříjmení\tMobil\tMail\nJan\tNovák\t777111222\tjan@test.cz"); assert.deepEqual(T.lide(x, T.odhad(x)), [{ jmeno: "Jan Novák", email: "jan@test.cz", telefon: "777111222", pujceni: "" }]);
+  const bez = T.cti("Jan Novák,jan@test.cz,777111222\nEva,eva@test.cz,777111333"); assert.deepEqual(T.odhad(bez), { hlavicka: false, sloupce: ["", "email", "telefon"] });
+  assert.equal(T.dekoduj(Uint8Array.from([0x9e, 0x6c, 0x75, 0x9d])), "žluť"); assert.equal(T.dekoduj(new TextEncoder().encode("žluť")), "žluť"); assert.deepEqual(T.cti(""), []);
 });
 
 // ---------- e-maily z České spořitelny (podoba podle skutečného e-mailu z 25. 12. 2026, čísla jsou vymyšlená) ----------
