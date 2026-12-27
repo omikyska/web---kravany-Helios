@@ -81,3 +81,13 @@ test("Seznam Webmaster: nenastaveno, data, prázdno a chyby bez klíče v textu"
   assert.equal((await admin("seznam", { od: "x", az: "y" })).status, 400);
   assert.notEqual((await volej("admin", { method: "POST", body: { akce: "seznam", ...o } })).status, 200);
 });
+test("každá stránka má titulek a náhledový obrázek 1200 × 630", () => {
+  for (const f of [...STRANKY, "404.html", "platba.html", "admin.html"]) {
+    const h = cti(f), n = najdi(h, /property="og:image" content="https:\/\/www\.karavanyhelios\.cz\/([^"]*)/);
+    assert.ok(najdi(h, /<title>([^<]+)/) && najdi(h, /property="og:title" content="([^"]+)/), f + ": titulek");
+    assert.ok(/og:image:alt/.test(h) && /summary_large_image/.test(h), f);
+    const b = require("fs").readFileSync(require("path").join(__dirname, "..", n)); let i = 2;
+    while (b[i + 1] < 0xc0 || b[i + 1] > 0xc2) i += 2 + b.readUInt16BE(i + 2);
+    assert.deepEqual([b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)], [1200, 630], n);
+  }
+});

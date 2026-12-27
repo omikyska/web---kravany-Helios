@@ -17,6 +17,7 @@
   // termín platí, až když je vybrané převzetí i vrácení (len = počet dní)
   var st = { karavan: null, od: null, len: 0, vecer: false, extras: [], km: 0, misto: "" };
   var tlView = new Date(today.getFullYear(), today.getMonth(), 1);
+  var tlUzka = window.matchMedia("(max-width: 860px)"), tlPul = today.getDate() > 15 ? 1 : 0; // na užší obrazovce je vidět půl měsíce
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function doo() { return st.od ? add(st.od, st.len) : null; }
@@ -58,7 +59,7 @@
       var free = st.od && volnoK(key, st.od, end);
       var v = st.od && C.spocitej({ karavan: key, od: iso(st.od), do: iso(end), prislusenstvi: st.extras, km: st.km, vecer: st.vecer });
       var sel = st.karavan === key;
-      var h = '<article class="b-fl' + (sel ? " sel" : "") + (free || !st.od ? "" : " busy") + '">' +
+      var h = '<article data-karta="' + key + '" class="b-fl' + (sel ? " sel" : "") + (free || !st.od ? "" : " busy") + '">' +
         (foto ? '<img src="' + foto + '" alt="" width="120" height="90">' : "") +
         '<div class="b-fl-body"><h3>' + esc(k.nazev) + "</h3><small>" + "až " + k.osob + " osob" + (k.osob < 5 ? "y" : "") + ', <a href="' + (FOTO[key] && FOTO[key].url || "karavany.html") + '" target="_blank" rel="noopener">fotky a detail</a></small>';
       if (!st.od) h += '<p class="b-fl-price"><small>od</small> ' + kc(C.cenaOd(key)) + '<small> za den</small></p><button type="button" class="btn ' + (sel ? "btn-primary" : "btn-light") + ' btn-sm" data-vyber="' + key + '" aria-pressed="' + sel + '">' + (sel ? "Vybráno" : "Vybrat") + "</button>";
@@ -109,17 +110,18 @@
   function kreslitOsu() {
     if (!tl) return;
     var y = tlView.getFullYear(), m = tlView.getMonth(), days = new Date(y, m + 1, 0).getDate();
-    var canPrev = tlView > new Date(today.getFullYear(), today.getMonth(), 1);
-    var h = '<div class="tl-head"><button type="button" class="cal-prev" data-tl="-1"' + (canPrev ? "" : " disabled") + ' aria-label="Předchozí měsíc"></button><strong>' + MONTHS[m] + " " + y + '</strong><button type="button" class="cal-next" data-tl="1" aria-label="Další měsíc"></button></div>';
-    h += '<div class="tl-scroll"><table class="tl"><thead><tr><th></th>';
-    for (var d = 1; d <= days; d++) {
+    var pul = tlUzka.matches, prvni = pul && tlPul ? 16 : 1, posledni = pul && !tlPul ? 15 : days;
+    var canPrev = new Date(y, m, prvni) > today;
+    var h = '<div class="tl-head"><button type="button" class="cal-prev" data-tl="-1"' + (canPrev ? "" : " disabled") + ' aria-label="Předchozí měsíc"></button><strong>' + (pul ? prvni + ". až " + posledni + ". " + (m + 1) + ". " : MONTHS[m] + " ") + y + '</strong><button type="button" class="cal-next" data-tl="1" aria-label="Další měsíc"></button></div>';
+    h += '<table class="tl' + (pul ? " tl--pul" : "") + '"><thead><tr>' + (pul ? "" : "<th></th>");
+    for (var d = prvni; d <= posledni; d++) {
       var dt = new Date(y, m, d), we = dt.getDay() === 0 || dt.getDay() === 6;
       h += '<th class="' + (we ? "we" : "") + '"><small>' + DOW[dt.getDay()] + "</small>" + d + "</th>";
     }
     h += "</tr></thead><tbody>";
     KEYS.forEach(function (key) {
-      h += '<tr><th scope="row">' + esc(nazev(key)) + "</th>";
-      for (var d = 1; d <= days; d++) {
+      h += pul ? '<tr><th scope="rowgroup" colspan="' + (posledni - prvni + 1) + '">' + esc(nazev(key)) + "</th></tr><tr>" : '<tr><th scope="row">' + esc(nazev(key)) + "</th>";
+      for (var d = prvni; d <= posledni; d++) {
         var dt = new Date(y, m, d), past = dt < today, busy = obsK(key, dt);
         var mine = st.karavan === key && st.od && dt >= st.od && dt < doo();
         var w = !past && cekaK(key, dt);
@@ -128,35 +130,30 @@
       }
       h += "</tr>";
     });
-    h += '</tbody></table></div><div class="cal-legend"><span class="l-free">volno</span><span class="l-booked">obsazeno</span>' + '<span class="l-waiting">čeká na zálohu</span><span class="l-sel">váš termín</span></div><p class="cal-note">Kliknutím na volný den ho nastavíte jako den převzetí.</p>';
-    var posun = tl.querySelector(".tl-scroll"); posun = posun && tl.dataset.mesic === y + "-" + m ? posun.scrollLeft : null;
-    tl.innerHTML = h; tl.dataset.mesic = y + "-" + m;
-    if (posun === null) naDnesek(); else tl.querySelector(".tl-scroll").scrollLeft = posun;
+    h += '</tbody></table><div class="cal-legend"><span class="l-free">volno</span><span class="l-booked">obsazeno</span>' + '<span class="l-waiting">čeká na zálohu</span><span class="l-sel">váš termín</span></div><p class="cal-note">Kliknutím na volný den ho nastavíte jako den převzetí.</p>';
+    tl.innerHTML = h;
   }
-  // koncem měsíce by jinak byly vidět jen minulé dny
-  function naDnesek() {
-    var box = tl.querySelector(".tl-scroll"), minule = box.querySelectorAll("tbody tr:first-child td.past").length;
-    var den = box.querySelectorAll("thead th")[minule + 1], prvni = box.querySelectorAll("thead th")[1];
-    if (minule && den) box.scrollLeft = den.offsetLeft - prvni.offsetLeft;
-  }
-  if ($("#prehled")) $("#prehled").addEventListener("toggle", function () { if (this.open) naDnesek(); });
   if (tl) tl.addEventListener("click", function (e) {
     var b = e.target.closest("[data-tl]");
-    if (b) { tlView.setMonth(tlView.getMonth() + +b.dataset.tl); kreslitOsu(); return; }
+    if (b) {
+      var n = +b.dataset.tl;
+      if (tlUzka.matches) { tlPul += n; n = tlPul > 1 ? 1 : tlPul < 0 ? -1 : 0; if (n) tlPul = n > 0 ? 0 : 1; }
+      tlView.setMonth(tlView.getMonth() + n); kreslitOsu(); return;
+    }
     var c = e.target.closest("td[data-k]"); if (!c) return;
     st.karavan = c.dataset.k; st.od = null; st.len = 0;
     kal.nastav(C.parse(c.dataset.d), null, "Převzetí " + cz(C.parse(c.dataset.d)) + ", " + nazev(c.dataset.k) + ". Teď vyberte den vrácení.");
     vsechno();
-    $("#rezervace").scrollIntoView({ behavior: "smooth" });
+    $("#rezervace").scrollIntoView();
   });
 
   // ---------- souhrn ----------
-  var shown = 0, anim;
+  var shown = 0, anim, klid = window.matchMedia("(prefers-reduced-motion: reduce)");
   function animuj(cil) {
     cancelAnimationFrame(anim);
     var od = shown, t0 = performance.now(), el = $("#s-total"), m = $("#m-total");
     (function krok(t) {
-      var p = Math.min(1, (t - t0) / 380), e = 1 - Math.pow(1 - p, 3);
+      var p = klid.matches ? 1 : Math.min(1, (t - t0) / 380), e = 1 - Math.pow(1 - p, 3);
       shown = Math.round(od + (cil - od) * e);
       el.textContent = m.textContent = kc(shown);
       if (p < 1) anim = requestAnimationFrame(krok);
@@ -186,7 +183,7 @@
       b.setAttribute("aria-pressed", st.extras.indexOf(p.id) !== -1);
       var pryc = volneV[p.id] === 0;
       b.disabled = pryc; b.classList.toggle("b-extra--off", pryc);
-      b.querySelector(".add").textContent = pryc ? "V tomto termínu půjčené" : "Přidat";
+      b.querySelector(".add").textContent = pryc ? "Už půjčené" : "Přidat";
       b.querySelector(".on").textContent = placene ? "Přidáno, " + kc(p.cena * placene) : "Přidáno";
     });
     $("#s-kauce").textContent = CENIK.kauce;
@@ -217,7 +214,7 @@
 
     // rozpis ceny celý, ať je hned vidět, z čeho se skládá
     $("#s-legend").innerHTML = v.radky.map(function (r) {
-      return "<div><dt>" + esc(r.text) + "</dt><dd>" + (r.castka < 0 ? "−" + kc(-r.castka) : r.castka ? kc(r.castka) : "0 Kč") + "</dd></div>";
+      return "<div><dt>" + esc(r.text).replace(/(\d) (?=dn|den|Kč|km)/g, "$1\u00a0").replace(/ × /g, " ×\u00a0") + "</dt><dd>" + (r.castka < 0 ? "−" + kc(-r.castka) : r.castka ? kc(r.castka) : "0 Kč") + "</dd></div>";
     }).join("");
     if (v.celkem !== shown) animuj(v.celkem);
   }
@@ -247,9 +244,11 @@
     ["jmeno", "telefon", "email", "poznamka"].forEach(function (id) { data[id] = $("#" + id).value.trim(); });
     data.web = $("#b-web").value;
     if (st.km && st.misto) data.poznamka = ("Přistavení: " + st.misto + " (" + st.km + " km)\n" + data.poznamka).trim();
-    if (!data.jmeno || !data.telefon || !/^\S+@\S+\.\S+$/.test(data.email)) {
-      $(!data.jmeno ? "#jmeno" : !data.telefon ? "#telefon" : "#email").focus();
-      return chyba("Vyplňte prosím jméno, telefon a platný e-mail.");
+    var spatne = !data.jmeno ? "jmeno" : !data.telefon ? "telefon" : !/^\S+@\S+\.\S+$/.test(data.email) ? "email" : "";
+    ["jmeno", "telefon", "email"].forEach(function (id) { if (id === spatne) $("#" + id).setAttribute("aria-invalid", "true"); else $("#" + id).removeAttribute("aria-invalid"); });
+    if (spatne) {
+      $("#" + spatne).focus();
+      return chyba({ jmeno: "Chybí jméno a příjmení. Doplňte ho prosím.", telefon: "Chybí telefon. Doplňte ho prosím.", email: data.email ? "E-mail není celý. Zkontrolujte prosím, že má tvar jmeno@seznam.cz." : "Chybí e-mail. Doplňte ho prosím, pošleme na něj potvrzení." }[spatne]);
     }
     chyba("");
     var btn = $("#s-submit");
@@ -269,7 +268,7 @@
           form.hidden = true; $("#b-mobile-bar").hidden = true; done.hidden = false; done.focus();
           done.querySelector("#b-znovu").addEventListener("click", function () { location.href = "obsazenost.html"; });
           hotovo();
-          done.scrollIntoView({ behavior: "smooth", block: "center" });
+          done.scrollIntoView({ block: "center" });
         } else if (res.status === 409 || res.status === 400) {
           hotovo();
           chyba(res.j.chyba || (res.status === 409 ? "Tento termín si mezitím zarezervoval někdo jiný. Vyberte prosím jiný." : "Zkontrolujte prosím vyplněné údaje."));
@@ -289,6 +288,18 @@
     location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Rezervace karavanu – " + v.karavan) + "&body=" + encodeURIComponent(lines.join("\n"));
   }
 
+  // Po kliknutí se nad vybraným místem může něco objevit nebo zmizet. Stránka se posune o stejný kus, aby klepnuté místo zůstalo pod prstem.
+  var kotva = null;
+  form.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-date],[data-karta],[data-id],[data-prist]"); kotva = null; if (!b) return;
+    ["date", "karta", "id", "prist"].some(function (n) { if (b.dataset[n] === undefined) return false; kotva = { s: "[data-" + n + '="' + b.dataset[n] + '"]', y: b.getBoundingClientRect().top }; return true; });
+  }, true);
+  form.addEventListener("click", function () {
+    var b = kotva && form.querySelector(kotva.s); if (!b) return;
+    var o = b.getBoundingClientRect().top - kotva.y; kotva = null;
+    if (Math.abs(o) >= 1) window.scrollBy({ top: o, behavior: "instant" });
+  });
+
   // ---------- načtení ----------
   function zAdresy() {
     var q = new URLSearchParams(location.search);
@@ -305,7 +316,8 @@
     if (misto && isFinite(lat) && isFinite(lon)) { volbaPrist(true); if (prist) prist.nastav(misto.slice(0, 120), lat, lon); }
   }
   zAdresy();
-  if (st.od) tlView = new Date(st.od.getFullYear(), st.od.getMonth(), 1);
+  if (st.od) { tlView = new Date(st.od.getFullYear(), st.od.getMonth(), 1); tlPul = st.od.getDate() > 15 ? 1 : 0; }
+  if (tlUzka.addEventListener) tlUzka.addEventListener("change", kreslitOsu);
   vsechno();
 
   T.nacti().then(function (ok) {

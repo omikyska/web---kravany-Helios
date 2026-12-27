@@ -166,7 +166,8 @@
     ["jmeno", "telefon", "email", "zprava", "web"].forEach(function (n) { d[n] = fZprava.elements[n].value.trim(); });
     function hlaska(t, ok) { msg.hidden = false; msg.className = "form-msg " + (ok ? "ok" : "err"); msg.textContent = t; }
     var chybi = !d.jmeno ? "jmeno" : !/^\S+@\S+\.\S+$/.test(d.email) ? "email" : !d.zprava ? "zprava" : "";
-    if (chybi) { fZprava.elements[chybi].focus(); return hlaska("Vyplňte prosím jméno, platný e-mail a zprávu."); }
+    ["jmeno", "email", "zprava"].forEach(function (n) { if (n === chybi) fZprava.elements[n].setAttribute("aria-invalid", "true"); else fZprava.elements[n].removeAttribute("aria-invalid"); });
+    if (chybi) { fZprava.elements[chybi].focus(); return hlaska({ jmeno: "Chybí jméno. Doplňte ho prosím.", email: d.email ? "E-mail není celý. Zkontrolujte prosím, že má tvar jmeno@seznam.cz." : "Chybí e-mail. Doplňte ho prosím, ať vám můžeme odpovědět.", zprava: "Chybí text zprávy. Napište prosím, co potřebujete." }[chybi]); }
     btn.disabled = true; btn.textContent = "Odesílám…";
     fetch("/api/zprava", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(d) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, j: j }; }); })

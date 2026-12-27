@@ -262,7 +262,7 @@
   });
   function ukazVKalendari(r) {
     kalZvyraznit = r.id;
-    kalMesic = r.datum_od.slice(0, 7);
+    kalMesic = r.datum_od.slice(0, 7); kalPul = pulka(r.datum_od);
     nastavPohled("kalendar");
     kresliNove();
     nactiKalendar();
@@ -320,7 +320,7 @@
     b.classList.add("kal-b--hl");
     var w = $(".kal-wrap");
     w.scrollLeft += b.getBoundingClientRect().left - w.getBoundingClientRect().left - w.clientWidth / 2 + b.offsetWidth / 2;
-    $("#rez-kalendar").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("#rez-kalendar").scrollIntoView({ block: "start" });
     setTimeout(function () { b.classList.remove("kal-b--hl"); }, 6000);
   }
   function kresliRezervace() {
@@ -452,6 +452,9 @@
 
   // ---------- kalendář rezervací (měsíc × karavany) ----------
   var pohled = "seznam", kalMesic = dnesIso().slice(0, 7), kalData = [];
+  // na telefonu je v kalendáři půl měsíce, aby se nic neposouvalo do strany
+  var kalUzky = window.matchMedia("(max-width: 760px)"), pulka = function (iso) { return +iso.slice(8, 10) > 15 ? 1 : 0; }, kalPul = pulka(dnesIso());
+  if (kalUzky.addEventListener) kalUzky.addEventListener("change", function () { if (pohled === "kalendar") nactiKalendar(); });
   try { if (localStorage.getItem("helios-pohled") === "kalendar") pohled = "kalendar"; } catch (e) {}
   var DNY_TYDNE = ["Ne", "Po", "Út", "St", "Čt", "Pá", "So"];
   function nastavPohled(p) {
@@ -464,20 +467,22 @@
   }
   $$("#rez-pohled button").forEach(function (b) { b.addEventListener("click", function () { nastavPohled(b.dataset.p); nactiRezervace(); }); });
   function posunMesic(n) {
+    if (kalUzky.matches) { kalPul += n; n = kalPul > 1 ? 1 : kalPul < 0 ? -1 : 0; if (n) kalPul = n > 0 ? 0 : 1; }
     var y = +kalMesic.slice(0, 4), m = +kalMesic.slice(5, 7) - 1 + n;
     y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
     kalMesic = y + "-" + String(m + 1).padStart(2, "0"); nactiKalendar();
   }
   $("#kal-pred").addEventListener("click", function () { posunMesic(-1); });
   $("#kal-dalsi").addEventListener("click", function () { posunMesic(1); });
-  $("#kal-dnes").addEventListener("click", function () { kalMesic = dnesIso().slice(0, 7); nactiKalendar(); });
+  $("#kal-dnes").addEventListener("click", function () { kalMesic = dnesIso().slice(0, 7); kalPul = pulka(dnesIso()); nactiKalendar(); });
   function kalRozsah() {
     var y = +kalMesic.slice(0, 4), m = +kalMesic.slice(5, 7), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    if (kalUzky.matches) { var a = kalPul ? 16 : 1, b = kalPul ? n : 15; return { od: kalMesic + "-" + String(a).padStart(2, "0"), az: kalMesic + "-" + String(b).padStart(2, "0"), n: b - a + 1, y: y, m: m, popis: a + ". až " + b + ". " + m + ". " + y }; }
     return { od: kalMesic + "-01", az: kalMesic + "-" + String(n).padStart(2, "0"), n: n, y: y, m: m };
   }
   function nactiKalendar() {
     var R = kalRozsah();
-    $("#kal-mesic").textContent = MES_CELE[R.m - 1].charAt(0).toUpperCase() + MES_CELE[R.m - 1].slice(1) + " " + R.y;
+    $("#kal-mesic").textContent = R.popis || MES_CELE[R.m - 1].charAt(0).toUpperCase() + MES_CELE[R.m - 1].slice(1) + " " + R.y;
     nactiPotvrzene();
     api("rezervace.seznam", { filtr: "obdobi", od: R.od, az: R.az }).then(function (j) {
       kalData = j.rezervace || []; kresliKalendar();
@@ -487,7 +492,7 @@
     var R = kalRozsah(), N = R.n, dnes = dnesIso(), dny = [];
     for (var i = 0; i < N; i++) {
       var iso = isoPlus(R.od, i), wd = new Date(iso + "T12:00:00Z").getUTCDay();
-      dny.push({ iso: iso, d: i + 1, wd: wd, tr: (wd === 0 || wd === 6 ? " we" : "") + (iso === dnes ? " today" : "") });
+      dny.push({ iso: iso, d: +iso.slice(8, 10), wd: wd, tr: (wd === 0 || wd === 6 ? " we" : "") + (iso === dnes ? " today" : "") });
     }
     var idx = function (iso) { return Math.round((Date.parse(iso) - Date.parse(R.od)) / 864e5); };
     var h = '<div class="kal-row kal-head"><div class="kal-name"></div><div class="kal-days">' +
@@ -505,8 +510,6 @@
       h += "</div></div>";
     });
     var m = $("#kal-mrizka"); m.innerHTML = h; m.style.setProperty("--n", N);
-    var t = $(".kal-d.today", m), w = m.parentNode;
-    if (t) w.scrollLeft = Math.max(0, t.getBoundingClientRect().left - m.getBoundingClientRect().left - w.clientWidth / 2);
     zvyrazniVKalendari();
   }
   $("#kal-mrizka").addEventListener("click", function (e) {
@@ -965,6 +968,15 @@
     var leg = rady.length > 1 ? '<div class="gr-leg">' + rady.map(function (r) { return '<span><i style="background:' + r.barva + '"></i>' + esc(r.nazev) + "</span>"; }).join("") + "</div>" : "";
     return leg + '<svg class="gr" viewBox="0 0 ' + W + " " + H + '" role="img">' + s + "</svg>";
   }
+  // na telefonu se řádky tabulek skládají pod sebe a každá buňka potřebuje název svého sloupce
+  function popisBunky() {
+    $$(".pr-tab").forEach(function (t) {
+      var n = [].map.call(t.querySelectorAll("thead th"), function (x) { return x.textContent; });
+      t.querySelectorAll("tbody tr").forEach(function (r) { [].forEach.call(r.children, function (x, i) { if (x.dataset.l !== (n[i] || "")) x.dataset.l = n[i] || ""; }); });
+    });
+  }
+  new MutationObserver(popisBunky).observe(document.body, { childList: true, subtree: true });
+
   // vodorovné pruhy (nejčtenější stránky, zdroje návštěv)
   function pruhy(polozky, celkem) {
     if (!polozky.length) return '<p class="adm-empty adm-empty--sm">Zatím žádná data.</p>';
@@ -998,7 +1010,7 @@
       '<p class="g-serp-d">' + (v.popis ? esc(v.popis.length > 160 ? v.popis.slice(0, 157) + "…" : v.popis) : '<i>Stránka nemá popis (meta description), Google si vybere kus textu sám.</i>') + "</p></div>";
     var x = v.index, radky = [];
     if (x) {
-      radky.push(x.verdikt === "PASS" ? "✅ Úvodní stránka je v Googlu zaindexovaná." : "⚠️ Úvodní stránka: " + esc(x.stav || x.verdikt));
+      radky.push(x.verdikt === "PASS" ? "V pořádku: Úvodní stránka je v Googlu zaindexovaná." : "Pozor: Úvodní stránka: " + esc(x.stav || x.verdikt));
       if (x.prochazeno) radky.push("Google ji naposledy prošel " + cz(x.prochazeno.slice(0, 10)) + ".");
     }
     if (v.mapy) radky.push(v.mapy.length ? "Mapa stránek (sitemap): " + v.mapy.map(function (m) { return esc(m.adresa) + (m.chyby ? " – chyby: " + m.chyby : ""); }).join(", ") : "Mapa stránek (sitemap) v Search Console zatím není. Pošleme ji po přepnutí domény na nový web.");
@@ -1092,7 +1104,7 @@
       dlazdice("Stránky s chybou", cislo(p.chyby), p.chyby ? "Seznam je nemohl načíst" : "všechno v pořádku") +
       dlazdice("Přesměrované", cislo(p.presmerovani), "staré adresy, které vedou jinam") + "</div>";
     if (s.uvod) {
-      radky.push(s.uvod.zna ? "✅ Úvodní stránka je na Seznamu zaindexovaná." : "⚠️ Úvodní stránku Seznam zatím ve výsledcích neukazuje.");
+      radky.push(s.uvod.zna ? "V pořádku: Úvodní stránka je na Seznamu zaindexovaná." : "Pozor: Úvodní stránku Seznam zatím ve výsledcích neukazuje.");
       if (s.uvod.nadpis) radky.push("Nadpis, který Seznam zná: " + esc(s.uvod.nadpis));
       if (s.uvod.stazeno) radky.push("Seznam ji naposledy prošel " + cz(s.uvod.stazeno) + ".");
     }
@@ -1147,7 +1159,7 @@
   $("#g-obsah").addEventListener("click", function (e) {
     var a = e.target.closest(".g-skoky a"); if (!a) return;
     e.preventDefault();
-    var cil = document.getElementById(a.getAttribute("href").slice(1)); if (cil) cil.scrollIntoView({ behavior: "smooth", block: "start" });
+    var cil = document.getElementById(a.getAttribute("href").slice(1)); if (cil) cil.scrollIntoView({ block: "start" });
   });
 
   // návštěvnost webu (vlastní počítadlo) jako HTML
@@ -1216,7 +1228,7 @@
       graf(K.seznam, rady, prMetrika === "kc" ? function (v, osa) { return osa && v >= 1000 ? cislo(v / 1000) + " tis." : C.kc(Math.round(v)); } : function (v, osa) { return osa ? cislo(v) : dnu(v); }) + "</section>";
 
     // kdy který karavan jezdil
-    h += '<section class="pr-box"><h3>Kdy který karavan jezdil</h3><p class="adm-muted">Čím tmavší políčko, tím víc dní byl karavan v tom ' + (K.poDnech ? "dni" : "měsíci") + ' pronajatý.</p><div class="pr-heat-wrap"><table class="pr-heat"><thead><tr><th></th>' +
+    h += '<section class="pr-box"><h3>Kdy který karavan jezdil</h3><p class="adm-muted">Čím tmavší políčko, tím víc dní byl karavan v tom ' + (K.poDnech ? "dni" : "měsíci") + ' pronajatý.</p><div class="pr-heat-wrap"><table class="pr-heat' + (K.seznam.length > 14 ? " pr-heat--hodne" : "") + '"><thead><tr><th></th>' +
       K.seznam.map(function (s) { return "<th>" + esc(s.nazev) + "</th>"; }).join("") + "</tr></thead><tbody>" +
       auta.map(function (a) {
         return '<tr><th><i style="background:' + barva(a) + '"></i>' + esc(nazev(a)) + "</th>" + K.seznam.map(function (s, n) {

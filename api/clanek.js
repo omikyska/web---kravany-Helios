@@ -29,7 +29,7 @@ module.exports = async (req, res) => {
       .replace(/\s*<link rel="canonical"[^>]*>/, "")
       .replace(/__DATA__/g, () => "")
       .replace(/__ADRESA__/g, () => WEB() + "/tipy.html")
-      .replace(/__FOTO__/g, () => WEB() + "/images/uvod.jpg")
+      .replace(/__FOTO__/g, () => WEB() + "/images/nahled/tipy.jpg")
       .replace(/__NADPIS__/g, () => "Článek jsme nenašli")
       .replace(/__DATUM__/g, () => "")
       .replace(/__FOTO_HTML__/g, () => "")
@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
   }
   const adresa = HLAVNI + "/clanky/" + c.slug;
   const popis = c.perex || String(c.obsah).replace(/[#*!\[\]()]/g, "").replace(/\s+/g, " ").slice(0, 155);
-  const foto = c.foto ? (/^https?:/.test(c.foto) ? c.foto : WEB() + "/" + c.foto.replace(/^\//, "")) : WEB() + "/images/uvod.jpg";
+  const foto = c.foto ? (/^https?:/.test(c.foto) ? c.foto : WEB() + "/" + c.foto.replace(/^\//, "")) : WEB() + "/images/nahled/tipy.jpg";
   const firma = { "@type": "Organization", "@id": HLAVNI + "/#firma", name: "Karavany Helios", url: HLAVNI + "/", logo: { "@type": "ImageObject", url: HLAVNI + "/logo/logo-ikona.png" } };
   const data = { "@context": "https://schema.org", "@graph": [
     { "@type": "Article", headline: c.nadpis, description: popis, image: [foto], datePublished: c.datum, dateModified: String(c.upraveno || c.datum), inLanguage: "cs", mainEntityOfPage: adresa, author: firma, publisher: firma },

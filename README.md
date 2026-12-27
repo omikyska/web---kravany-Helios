@@ -109,6 +109,14 @@ Testy: `npm install` a `node --test test/platby.test.js test/seo.test.js`. Nic n
 - Ve Vercelu nastavit `www.karavanyhelios.cz` jako hlavní doménu (Settings → Domains), `karavanyhelios.cz` na ni přesměrovat.
 - Po přepnutí domény: v Google Search Console odeslat `https://www.karavanyhelios.cz/sitemap.xml`. Seznam si mapu webu najde sám v `robots.txt`.
 
+## Vzhled: na co dát pozor při úpravách
+
+- Obsah se drží společných hran: šířka 1200 px, mezera mezi sloupci `--mezera`, půlky a čtvrtiny začínají na stejné čáře. Trojice používají `--tretina`.
+- Šedé odstíny jsou jen proměnné na začátku `css/style.css`, žádné další nepřidávejte.
+- Nic se neposouvá do strany. Na telefonu se přehledy obsazenosti kreslí po půl měsíci a tabulky v administraci se skládají pod sebe.
+- Co dokresluje skript, má v CSS vyhrazenou výšku (blok „místo pro to, co dokreslí skript“), aby stránka neposkočila.
+- Náhledy pro sdílení jsou v `images/nahled/` (1200 × 630), každá stránka na jeden odkazuje v `og:image`.
+
 ## Administrace
 
 Adresa: `https://www.karavanyhelios.cz/admin.html` (odkaz „Administrace“ je dole v patičce každé stránky).
