@@ -18,8 +18,9 @@ const chybaDb = (co, x) => new Error("Rozesílka, " + co + ": databáze " + x.st
 // Vypadá jako obyčejný dopis: žádná hlavička s barvami ani tlačítka, obrázek je součástí e-mailu.
 function dopis({ predmet, text, priloha }) {
   const obrazek = priloha && priloha.typ.startsWith("image/");
-  const konec = ["Karavany Helios, Jaroslav Mikyška, Polní 360, 370 01 Litvínovice, tel. 602 432 232",
-    "Píšeme vám, protože jste u nás měli rezervaci karavanu. Pokud už od nás podobné e-maily nechcete, stačí odpovědět „Neposílat“."];
+  // I přání k svátkům bere Úřad pro ochranu osobních údajů jako obchodní sdělení (zákon č. 480/2004 Sb.), musí tak být označené.
+  const konec = ["Karavany Helios, Jaroslav Mikyška, IČO 04887450, Polní 360, 370 01 Litvínovice, tel. 602 432 232",
+    "Obchodní sdělení. Píšeme vám, protože jste u nás měli rezervaci karavanu. Pokud už od nás podobné e-maily nechcete, stačí odpovědět „Neposílat“."];
   const odstavce = text.trim().split(/\n\s*\n/).map((o) => `<p style="margin:0 0 16px">${esc(o.trim()).replace(/\n/g, "<br>")}</p>`).join("\n");
   return {
     subject: predmet,
