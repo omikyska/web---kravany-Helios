@@ -88,7 +88,7 @@ const NEJDE_PLATIT = "Zatím není nastavený účet ani platební brána, takž
 const OBSAZENO = "V tomto termínu už karavan drží jiná rezervace nebo blokace.";
 
 const DRZENE = ["ceka_zaloha", "potvrzeno"];
-async function rezervaceUloz(b, web) {
+async function rezervaceUloz(b, web, jen) {
   const { r, chyba: ch } = rezervaceZTela(b);
   if (ch) return { status: 400, data: { chyba: ch } };
   const id = parseInt(b.id, 10);
@@ -109,6 +109,7 @@ async function rezervaceUloz(b, web) {
     const chybi = await chybiVybaveni(r.prislusenstvi, r.datum_od, r.datum_do, id);
     if (chybi) return { status: 409, data: { chyba: "Příslušenství už je v tomto termínu rozpůjčené: " + chybi.join(", ") + ". Odeberte ho z rezervace, nebo nechte rezervaci nepotvrzenou." } };
   }
+  if (!id && jen) r.od_externisty = true; // zapsal ji správce jednoho karavanu; úpravou se to už nemění
   const x = id
     ? await db("rezervace?id=eq." + id, { method: "PATCH", body: r, prefer: "return=representation" })
     : await db("rezervace", { method: "POST", body: r, prefer: "return=representation" });
@@ -375,7 +376,7 @@ module.exports = async (req, res) => {
   switch (b.akce) {
     case "ja": out = { status: 200, data: { email: admin.email, karavan: jen } }; break;
     case "rezervace.seznam": { const x = await rezervaceSeznam(b, jen); out = { status: x.ok ? 200 : 500, data: x.ok ? { rezervace: x.data } : { chyba: "Načtení se nepovedlo." } }; break; }
-    case "rezervace.uloz": out = await rezervaceUloz(b, web); break;
+    case "rezervace.uloz": out = await rezervaceUloz(b, web, jen); break;
     case "rezervace.stav": out = await rezervaceStav(b, web); break;
     case "rezervace.vraceno": out = await zalohaVracena(b); break;
     case "zakaznici.seznam": case "zakaznici.nahraj": case "zakaznici.smaz": case "zakaznici.neposilat": out = await zakaznici(b); break;

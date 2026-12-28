@@ -56,7 +56,7 @@ Nastavení (jednorázově):
    - `CRON_SECRET` – libovolné dlouhé náhodné heslo
    - `GOOGLE_RECENZE_URL` – (nepovinné) odkaz „napsat recenzi“ z Firemního profilu Google; v e-mailu po pobytu se pak ukáže tlačítko
    - `PRIPOMENUTI_DNI` – (nepovinné) kolik dní před převzetím poslat připomínku, výchozí 3
-   - `SPRAVCI_KARAVANU` – (nepovinné) kdo spravuje rezervace jen jednoho karavanu, zapisuje se `e-mail:karavan`, víc lidí oddělit čárkou. Karavany: `burstner`, `ctrend`, `knaus`, `camper`, `eriba`. Účet s heslem se zakládá v Supabase → Authentication → Users
+   - `SPRAVCI_KARAVANU` – (nepovinné) kdo spravuje rezervace jen jednoho karavanu, zapisuje se `e-mail:karavan`, víc lidí oddělit čárkou. Karavany: `burstner`, `ctrend`, `knaus`, `camper`, `eriba`. Účet s heslem se zakládá v Supabase → Authentication → Users. Rezervace, které tento člověk zapíše, mají v kalendáři majitele žluté „e“ (sloupec `od_externisty`)
    - `RECENZE_PO_DNECH` – (nepovinné) kolik dní po vrácení poslat prosbu o recenzi, výchozí 3
 4. Deployments → Redeploy, aby se proměnné načetly.
 

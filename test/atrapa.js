@@ -20,7 +20,7 @@ function podminka(k, v) {
 }
 const kolize = (r) => DRZI.includes(r.stav) && stav.tab.rezervace.some((o) => o.id !== r.id && DRZI.includes(o.stav) && o.karavan === r.karavan && o.datum_od < r.datum_do && o.datum_do > r.datum_od);
 const VYCHOZI = {
-  rezervace: () => ({ kod: crypto.randomUUID(), stav: "poptavka", poznamka: null, prislusenstvi: [], pristaveni_km: 0, pristaveni_odvoz: false, jazyk: "cs", mail_majitel_odeslan: null, vecerni_prevzeti: false, cena: null, zaloha: null, mail_start_odeslan: null, mail_po_odeslan: null, vytvoreno: new Date().toISOString(), potvrzeno_v: null, splatnost: null, zaplaceno_v: null, zaplaceno_jak: null, mail_po_lhute: null, zruseno_proc: null, vraceno_v: null, vraceno_kc: null }),
+  rezervace: () => ({ kod: crypto.randomUUID(), stav: "poptavka", poznamka: null, prislusenstvi: [], pristaveni_km: 0, pristaveni_odvoz: false, jazyk: "cs", mail_majitel_odeslan: null, vecerni_prevzeti: false, cena: null, zaloha: null, mail_start_odeslan: null, mail_po_odeslan: null, vytvoreno: new Date().toISOString(), potvrzeno_v: null, splatnost: null, zaplaceno_v: null, zaplaceno_jak: null, mail_po_lhute: null, zruseno_proc: null, vraceno_v: null, vraceno_kc: null, od_externisty: false }),
   rozesilky: () => ({ duvod: null, povoleno_vracenych: 0, zamek: "1970-01-01T00:00:00Z", vytvoreno: new Date().toISOString(), dokonceno: null }),
   rozesilky_maily: () => ({ stav: "ceka", pokusy: 0, zkouseno_v: null, odeslano_v: null, kontrola_v: null, resend_id: null }),
   platby: () => ({ url: null, vytvoreno: new Date().toISOString() }),

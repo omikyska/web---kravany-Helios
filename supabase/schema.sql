@@ -297,6 +297,7 @@ alter table public.rezervace add column if not exists jazyk text not null defaul
 alter table public.rezervace drop constraint if exists rezervace_jazyk_check;
 alter table public.rezervace add constraint rezervace_jazyk_check check (jazyk in ('cs', 'en', 'de'));
 alter table public.rezervace add column if not exists mail_majitel_odeslan timestamptz;                -- připomínka majiteli před převzetím
+alter table public.rezervace add column if not exists od_externisty boolean not null default false;   -- zapsal ji správce jednoho karavanu (v kalendáři žluté „e“)
 
 -- ============================================================
 -- Kempy na stránce Kam vyrazit, které se přidávají v administraci

@@ -519,9 +519,10 @@
       kalData.filter(function (r) { return r.karavan === k; }).forEach(function (r) {
         var a = idx(r.datum_od) + 0.5, b = idx(r.datum_do) + 0.5, l = a < 0, p = b > N;
         a = Math.max(a, 0); b = Math.min(b, N);
+        var ext = r.od_externisty && !MUJ; // značku vidí jen ten, kdo spravuje všechny karavany
         var popis = (r.stav === "blokace" ? "Blokace: " : "") + r.jmeno + "\n" + cz(r.datum_od) + " – " + cz(r.datum_do) + "\n" + STAV[r.stav] +
-          (maTel(r) && r.stav !== "blokace" ? "\n" + r.telefon : "") + (r.cena ? "\n" + C.kc(r.cena) : "");
-        h += '<button type="button" class="kal-b kal-b--' + r.stav + (l ? " l" : "") + (p ? " p" : "") + '" style="left:' + (a / N * 100) + "%;width:" + ((b - a) / N * 100) + '%" data-rez="' + r.id + '" title="' + esc(popis) + '">' + esc(r.jmeno) + "</button>";
+          (maTel(r) && r.stav !== "blokace" ? "\n" + r.telefon : "") + (r.cena ? "\n" + C.kc(r.cena) : "") + (ext ? "\nZapsala externí osoba" : "");
+        h += '<button type="button" class="kal-b kal-b--' + r.stav + (ext ? " kal-b--ext" + (b - a < 1.6 ? " uzky" : "") : "") + (l ? " l" : "") + (p ? " p" : "") + '" style="left:' + (a / N * 100) + "%;width:" + ((b - a) / N * 100) + '%" data-rez="' + r.id + '" title="' + esc(popis) + '">' + esc(r.jmeno) + (ext ? '<span class="kal-e" aria-hidden="true">e</span>' : "") + "</button>";
       });
       h += "</div></div>";
     });
@@ -1710,7 +1711,7 @@
       $("#adm-email").textContent = j.email;
       MUJ = j.karavan || null; karavanyDoVyberu();
       // správce jednoho karavanu má jen rezervace
-      $(".adm-tabs").hidden = !!MUJ;
+      $(".adm-tabs").hidden = !!MUJ; $("#kal-leg-e").hidden = !!MUJ;
       $("#adm-user").hidden = false;
       try { localStorage.setItem("helios-nepocitat", "1"); } catch (e) {}
       ukaz("v-app");

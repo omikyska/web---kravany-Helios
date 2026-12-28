@@ -211,6 +211,10 @@ main.adm-wrap { padding: 28px 0 80px; }
 .kal-c.today { background: rgba(217, 145, 0, .18); }
 @media (hover: hover) { .kal-c:hover { background: var(--blue-50); } }
 .kal-b { position: absolute; top: 7px; height: 30px; border: 0; border-radius: 7px; padding: 0 8px; font: inherit; font-size: .8rem; font-weight: 600; color: #fff; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; box-shadow: 0 0 0 2px #fff; }
+.kal-e { box-sizing: border-box; width: 18px; height: 18px; margin: 0; padding-top: 2px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--blue-800); color: #ffc02e; box-shadow: inset 0 0 0 1.5px #ffc02e; font-size: 13px; line-height: 1; font-weight: 700; }
+.kal-b .kal-e { position: absolute; top: 2px; right: 3px; }
+.kal-leg .kal-e { margin: 0 6px 0 0; }
+.kal-b.kal-b--ext { padding-right: 24px; } .kal-b.uzky { padding: 0; font-size: 0; }
 .kal-b.l { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .kal-b.p { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .kal-b:hover { text-decoration: underline; }

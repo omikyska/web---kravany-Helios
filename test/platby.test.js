@@ -507,3 +507,14 @@ test("rezervace: robot z jedné adresy narazí na brzdu, ostatní ne", async () 
   const x = await posli("203.0.113.9", 7); assert.equal(x.status, 429); assert.match(x.data.chyba, /za chvíli/);
   assert.equal(stav.tab.rezervace.length, 6); assert.equal((await posli("203.0.113.10", 8)).status, 200);
 });
+test("rezervace od externí osoby je označená, od majitele a z webu ne, úprava to nemění", async () => {
+  process.env.SPRAVCI_KARAVANU = "spravce@test.cz:camper";
+  try {
+    const o = { karavan: "camper", stav: "potvrzeno", jmeno: "Jan" }, kdo = () => stav.tab.rezervace.map((r) => r.od_externisty);
+    await spravce("rezervace.uloz", { ...o, datum_od: dnes(10), datum_do: dnes(12) }); await admin("rezervace.uloz", { ...o, datum_od: dnes(20), datum_do: dnes(22), od_externisty: true });
+    await objednej({ karavan: "camper", od_externisty: true }); assert.deepEqual(kdo(), [true, false, false]);
+    const [a, b] = stav.tab.rezervace.map((r) => r.id);
+    await admin("rezervace.uloz", { ...o, id: a, datum_od: dnes(10), datum_do: dnes(13) }); await spravce("rezervace.uloz", { ...o, id: b, datum_od: dnes(20), datum_do: dnes(23) });
+    assert.deepEqual(kdo(), [true, false, false]);
+  } finally { delete process.env.SPRAVCI_KARAVANU; }
+});
