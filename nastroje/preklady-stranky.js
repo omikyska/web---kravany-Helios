@@ -451,7 +451,7 @@ const TEXTY = [
 ];
 
 // názvy a adresy, které zůstávají stejné ve všech jazycích
-const STEJNE = ["Čeština", "CZ", "English", "EN", "Deutsch", "DE", "Karavany Helios", "Facebook", "Jaroslav Mikyška", "CZK", "Lackenhäuser", "Kateřina Pražáková", "David Martin", "Dáša Rychtaříková", "Bordatlas",
+const STEJNE = ["Čeština", "CZ", "English", "EN", "Deutsch", "DE", "Karavany Helios", "Facebook", "Kudy z nudy", "Jaroslav Mikyška", "CZK", "Lackenhäuser", "Kateřina Pražáková", "David Martin", "Dáša Rychtaříková", "Bordatlas",
   "Camping Ramsau Beach", "KNAUS Campingpark Lackenhäuser", "Camping Mauterndorf", "Tirol Camp Fieberbrunn", "Camping Grimmingsicht", "Anderswo Camp", "TCS Camping Scuol", "Nationalpark Camping Kals"];
 const TYP = "(?:Bürstner|Dethleffs|Knaus|Eriba)(?: [\\w'’ ]+)?";
 const cislo = { en: (s) => s.replace(/(\d) (?=\d{3})/g, "$1,"), de: (s) => s.replace(/(\d) (?=\d{3})/g, "$1.") };
