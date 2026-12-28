@@ -7,6 +7,7 @@ const P = require("./_platby");
 const BE = require("./_banka_email");
 const Z = require("./_zakaznici");
 const K = require("./_kempy");
+const R = require("./_rozesilka");
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const STAVY = ["poptavka", "ceka_zaloha", "potvrzeno", "zruseno", "blokace"];
@@ -86,6 +87,7 @@ function rezervaceZTela(b) {
 const NEJDE_PLATIT = "Zatím není nastavený účet ani platební brána, takže zákazníkovi není kam zálohu poslat. Doplňte ve Vercelu BANKA_UCET (postup je v README, část Platby). Když už záloha přišla jinak, použijte „Záloha zaplacena“.";
 const OBSAZENO = "V tomto termínu už karavan drží jiná rezervace nebo blokace.";
 
+const DRZENE = ["ceka_zaloha", "potvrzeno"];
 async function rezervaceUloz(b, web) {
   const { r, chyba: ch } = rezervaceZTela(b);
   if (ch) return { status: 400, data: { chyba: ch } };
@@ -118,7 +120,7 @@ async function rezervaceUloz(b, web) {
   const ulozena = x.data && x.data[0];
   if (pred === "ceka_zaloha" && r.stav !== "ceka_zaloha") await P.zrusKarty(id).catch((e) => console.error(e.message));
   const mail = poslat && ulozena ? await P.posliZalohu(ulozena, web) : false;
-  return { status: 200, data: { ok: true, rezervace: ulozena, poslano: poslat, mail } };
+  return { status: 200, data: { ok: true, rezervace: ulozena, poslano: poslat, mail, potvrzena: !!ulozena && DRZENE.includes(r.stav) && !DRZENE.includes(pred) } };
 }
 
 async function rezervaceStav(b, web) {
@@ -126,13 +128,14 @@ async function rezervaceStav(b, web) {
   if (!id || !STAVY.includes(b.stav)) return { status: 400, data: { chyba: "Chybí rezervace nebo stav." } };
   const mailem = b.stav === "zruseno" && b.poslatMail, predmet = txt(b.predmet, 200), text = txt(b.text, 5000);
   if (mailem && (!predmet || !text)) return { status: 400, data: { chyba: "Vyplňte předmět i text e-mailu, nebo jeho poslání vypněte." } };
-  let zmena = { stav: b.stav };
+  let zmena = { stav: b.stav }, pred = null;
   if (b.stav === "poptavka") zmena.zruseno_proc = null;
   if (b.stav === "zruseno") zmena.zruseno_proc = b.duvod === "zakaznik" ? "zakaznik" : null; // zákazníkovi záloha propadá
   if (b.stav === "potvrzeno" || b.stav === "ceka_zaloha") {
     const p = await db("rezervace?select=*&id=eq." + id);
     const rr = p.ok && p.data[0];
     if (!rr) return { status: 404, data: { chyba: "Rezervace nebyla nalezena." } };
+    pred = rr.stav;
     if (b.stav === "ceka_zaloha") {
       if (rr.stav === "ceka_zaloha" || rr.stav === "potvrzeno") return { status: 409, data: { chyba: "Rezervace už je potvrzená. Načtěte stránku znovu." } };
       if (!P.lzePlatit()) return { status: 409, data: { chyba: NEJDE_PLATIT } };
@@ -148,7 +151,7 @@ async function rezervaceStav(b, web) {
     const v = await P.oznacZaplaceno(id, "rucne", { mail: !!b.poslatMail });
     if (v.chyba) return v.chyba.data && v.chyba.data.code === "23P01" ? { status: 409, data: { chyba: OBSAZENO } } : { status: 500, data: { chyba: "Změna stavu se nepovedla." } };
     if (!v.r) return { status: 409, data: { chyba: "Rezervace už mezitím změnila stav. Načtěte stránku znovu." } };
-    return { status: 200, data: { ok: true, rezervace: v.r, mail: v.mail } };
+    return { status: 200, data: { ok: true, rezervace: v.r, mail: v.mail, potvrzena: pred !== "ceka_zaloha" } };
   }
   const x = await db("rezervace?id=eq." + id, { method: "PATCH", body: zmena, prefer: "return=representation" });
   if (!x.ok) {
@@ -164,7 +167,7 @@ async function rezervaceStav(b, web) {
     mail = await posliMail({ to: r.email, subject: m.subject, html: m.html });
   }
   const vratit = r && b.stav === "zruseno" ? (await P.kVraceni([r]).catch(() => ({})))[r.id] : 0;
-  return { status: 200, data: { ok: true, rezervace: r, mail, k_vraceni: vratit || 0 } };
+  return { status: 200, data: { ok: true, rezervace: r, mail, k_vraceni: vratit || 0, potvrzena: !!r && b.stav === "ceka_zaloha" } };
 }
 
 async function zalohaVracena(b) {
@@ -182,14 +185,32 @@ async function zakaznici(b) {
       if (b.radky.length > 5000) return { status: 400, data: { chyba: "Najednou jde nahrát nejvýš 5000 řádků. Rozdělte tabulku na víc částí." } };
       return { status: 200, data: { ok: true, ...(await Z.nahraj(b.radky)) } };
     }
+    if (b.akce === "zakaznici.neposilat") {
+      const emaily = (Array.isArray(b.emaily) ? b.emaily : []).map((e) => String(e).trim().toLowerCase());
+      if (!emaily.length || emaily.length > 20 || !emaily.every((e) => R.PLATNY.test(e))) return { status: 400, data: { chyba: "Chybí e-mail zákazníka." } };
+      await R.nastavNeposilat(emaily, !!b.ano);
+      return { status: 200, data: { ok: true } };
+    }
     if (b.akce === "zakaznici.smaz") {
       const ids = Array.isArray(b.ids) ? b.ids.map(String) : [];
       if (!ids.length || !ids.every((i) => /^[0-9a-f-]{36}$/i.test(i))) return { status: 400, data: { chyba: "Chybí zákazník." } };
       await Z.smaz(ids);
       return { status: 200, data: { ok: true } };
     }
-    return { status: 200, data: { zakaznici: await Z.seznam() } };
+    const [lide, ne] = await Promise.all([Z.seznam(), R.neposilat()]);
+    return { status: 200, data: { zakaznici: lide, neposilat: ne } };
   } catch (e) { console.error(e.message); return { status: 500, data: { chyba: "Tabulka zákazníků se nepovedla načíst nebo uložit. Zkuste to prosím znovu." } }; }
+}
+
+// ---------- e-mail všem zákazníkům (PF) ----------
+async function rozesilka(b) {
+  const id = parseInt(b.id, 10), co = { "rozesilka.pauza": "pauza", "rozesilka.pokracuj": "bezi", "rozesilka.zrus": "zruseno" }[b.akce];
+  try {
+    if (b.akce === "rozesilka.stav") return { status: 200, data: await R.prehled() };
+    if (co && !id) return { status: 400, data: { chyba: "Chybí rozesílka." } };
+    const v = co ? await R.zmen(id, co) : b.akce === "rozesilka.start" ? await R.start(b) : await R.zkusebni(b);
+    return { status: v.chyba ? 400 : 200, data: v.chyba ? v : { ok: true, ...v } };
+  } catch (e) { console.error(e.message); return { status: 500, data: { chyba: "Rozesílka se nepovedla načíst nebo uložit. Zkuste to prosím znovu." } }; }
 }
 
 // Jak je nastavené placení záloh (jen ano/ne, žádné tajné údaje).
@@ -357,7 +378,8 @@ module.exports = async (req, res) => {
     case "rezervace.uloz": out = await rezervaceUloz(b, web); break;
     case "rezervace.stav": out = await rezervaceStav(b, web); break;
     case "rezervace.vraceno": out = await zalohaVracena(b); break;
-    case "zakaznici.seznam": case "zakaznici.nahraj": case "zakaznici.smaz": out = await zakaznici(b); break;
+    case "zakaznici.seznam": case "zakaznici.nahraj": case "zakaznici.smaz": case "zakaznici.neposilat": out = await zakaznici(b); break;
+    case "rozesilka.stav": case "rozesilka.start": case "rozesilka.zkusebni": case "rozesilka.pauza": case "rozesilka.pokracuj": case "rozesilka.zrus": out = await rozesilka(b); break;
     case "platby.stav": out = await platbyStav(); break;
     case "rezervace.smaz": { const x = await db("rezervace?id=eq." + id, { method: "DELETE" }); out = { status: x.ok ? 200 : 500, data: { ok: x.ok } }; break; }
     case "akce.seznam": { const x = await db("akce?select=*&order=poradi.asc,id.asc"); out = { status: x.ok ? 200 : 500, data: { akce: x.data } }; break; }
@@ -377,5 +399,7 @@ module.exports = async (req, res) => {
     case "vybaveni.volne": { const od = datumNeboNull(b.od), az = datumNeboNull(b.az); if (!od || !az || az <= od) { out = { status: 400, data: { chyba: "Neplatný termín." } }; break; } const v = await volneVybaveni(od, az, b.bez); out = v ? { status: 200, data: { volne: v } } : { status: 500, data: { chyba: "Nepodařilo se načíst." } }; break; }
     default: out = { status: 400, data: { chyba: "Neznámá akce." } };
   }
+  // nově potvrzená rezervace: byl u nás zákazník už někdy? (správce jednoho karavanu do tabulky nevidí)
+  if (out.data && out.data.potvrzena && !jen) out.data.drive = await Z.drive(out.data.rezervace.id).catch((e) => { console.error(e.message); return null; });
   res.status(out.status).json(out.data);
 };

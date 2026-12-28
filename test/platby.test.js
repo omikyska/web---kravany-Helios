@@ -155,9 +155,11 @@ test("formulář v administraci: nová čekající pošle údaje, úprava zaplac
   await admin("rezervace.uloz", { ...f, id, stav: "potvrzeno" }); assert.equal(rez(id).zaplaceno_jak, "rucne");
   await admin("rezervace.uloz", { ...f, id, stav: "potvrzeno", cena: 20000 }); assert.equal(rez(id).zaloha, 3000); assert.equal(rez(id).cena, 20000);
 });
-test("zákazníci: jen zaplacené", async () => {
-  await objednej({ karavan: "eriba" }); const r = await potvrzena(); assert.equal((await admin("zakaznici.seznam")).data.zakaznici.length, 0);
-  await admin("rezervace.stav", { id: r.id, stav: "potvrzeno" }); assert.deepEqual((await admin("zakaznici.seznam")).data.zakaznici.map((z) => z.emaily), [["jan@test.cz"]]);
+test("zákazníci: zapíšou se potvrzením rezervace, zrušená se nepočítá", async () => {
+  await objednej({ karavan: "eriba" }); assert.equal((await admin("zakaznici.seznam")).data.zakaznici.length, 0);
+  const r = await potvrzena(); assert.equal((await admin("zakaznici.seznam")).data.zakaznici.length, 1);
+  await admin("rezervace.stav", { id: r.id, stav: "zruseno" }); assert.equal((await admin("zakaznici.seznam")).data.zakaznici.length, 0);
+  stav.tab.rezervace.find((x) => x.id === r.id).stav = "potvrzeno"; assert.deepEqual((await admin("zakaznici.seznam")).data.zakaznici.map((z) => z.emaily), [["jan@test.cz"]]);
 });
 
 // ---------- tabulka zákazníků ----------
@@ -191,6 +193,17 @@ test("zákazníci: nový záznam propojí dva staré řádky, vymyšlené telefo
   for (const ids of [undefined, [], ["1)&x=1"]]) assert.equal((await admin("zakaznici.smaz", { ids })).status, 400);
   assert.equal((await admin("zakaznici.nahraj", { radky: [] })).status, 400); assert.equal((await zak()).length, 2);
 });
+test("zákazníci: při potvrzení administrace řekne, jestli už u nás zákazník byl", async () => {
+  await nahraj([{ jmeno: "Eva Malá", email: "eva@test.cz", telefon: "606 333 444", pujceni: "Eriba 2023" }]);
+  const f = { karavan: "eriba", datum_od: dnes(60), datum_do: dnes(63), jmeno: "Eva", telefon: "606333444", email: "", stav: "potvrzeno" };
+  const a = await admin("rezervace.uloz", f); assert.equal(a.data.potvrzena, true); assert.equal(a.data.drive, 1); assert.equal((await zak()).length, 1);
+  assert.equal((await admin("rezervace.uloz", { ...f, id: a.data.rezervace.id, poznamka: "x" })).data.potvrzena, false);
+  const b = await admin("rezervace.uloz", { ...f, karavan: "knaus", jmeno: "Petr", telefon: "601222333" }); assert.equal(b.data.drive, 0); assert.equal((await zak()).length, 2);
+  await objednej({ karavan: "ctrend" }); const r = stav.tab.rezervace.find((x) => x.karavan === "ctrend");
+  assert.equal((await admin("rezervace.stav", { id: r.id, stav: "ceka_zaloha" })).data.drive, 0); assert.equal((await zak()).length, 3);
+  assert.equal((await admin("rezervace.stav", { id: r.id, stav: "potvrzeno" })).data.potvrzena, false);
+});
+
 test("zákazníci: bez přihlášení nic", async () => {
   process.env.ADMIN_EMAILY = "jiny@test.cz";
   try { for (const a of ["seznam", "nahraj", "smaz"]) assert.equal((await admin("zakaznici." + a, { radky: [{ jmeno: "X" }] })).status, 401); } finally { process.env.ADMIN_EMAILY = "admin@test.cz"; }

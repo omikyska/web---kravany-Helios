@@ -46,23 +46,18 @@ async function db(cesta, { method = "GET", body, prefer } = {}) {
   return { ok: r.ok, status: r.status, data };
 }
 
-async function posliMail({ to, subject, html, replyTo, prilohy }) {
-  if (!env("RESEND_API_KEY")) { console.log("E-mail neodeslán (chybí RESEND_API_KEY):", subject, to); return false; }
+// Odeslání přes Resend. klic = stejný e-mail se se stejným klíčem do 24 hodin nepošle dvakrát.
+async function odesli(mail, klic) {
+  if (!env("RESEND_API_KEY")) { console.log("E-mail neodeslán (chybí RESEND_API_KEY):", mail.subject); return { ok: false, status: 0 }; }
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { authorization: "Bearer " + env("RESEND_API_KEY"), "content-type": "application/json" },
-    body: JSON.stringify({
-      from: env("MAIL_FROM", "Karavany Helios <onboarding@resend.dev>"),
-      to: [to],
-      subject,
-      html,
-      reply_to: replyTo || MAJITEL(),
-      attachments: prilohy
-    })
+    headers: { authorization: "Bearer " + env("RESEND_API_KEY"), "content-type": "application/json", ...(klic ? { "idempotency-key": klic } : {}) },
+    body: JSON.stringify({ from: env("MAIL_FROM", "Karavany Helios <onboarding@resend.dev>"), reply_to: MAJITEL(), ...mail })
   });
-  if (!r.ok) console.error("Resend chyba", r.status, await r.text());
-  return r.ok;
+  if (!r.ok) { console.error("Resend chyba", r.status, await r.text()); return { ok: false, status: r.status }; }
+  return { ok: true, status: r.status, id: ((await r.json().catch(() => null)) || {}).id };
 }
+const posliMail = async ({ to, subject, html, replyTo, prilohy }) => (await odesli({ to: [to], subject, html, reply_to: replyTo || MAJITEL(), attachments: prilohy })).ok;
 
 // Dnešní datum v Česku jako RRRR-MM-DD
 function dnes(posun = 0) {
@@ -323,4 +318,4 @@ async function overAdmina(req) {
   return spravce ? { email: u.email, karavan: spravce[1] } : null;
 }
 
-module.exports = { cenik, J, nastaveno, db, posliMail, dnes, datum, den, sablony, MAJITEL, env, esc, WEB, overAdmina, volneVybaveni, chybiVybaveni };
+module.exports = { cenik, J, nastaveno, db, posliMail, odesli, dnes, datum, den, sablony, MAJITEL, env, esc, WEB, overAdmina, volneVybaveni, chybiVybaveni };

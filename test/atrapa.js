@@ -4,8 +4,8 @@ const DRZI = ["ceka_zaloha", "potvrzeno", "blokace"];
 const stav = { tab: {}, maily: [], fio: { pohyby: [], status: 200, dotazu: 0 }, comgate: {}, cislo: 1 };
 
 function vymaz() {
-  stav.tab = { rezervace: [], platby: [], akce: [], clanky: [], recenze: [], kempy: [], stari_zakaznici: [], navstevy: [], kontrola: [{ klic: "platby", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }, { klic: "email", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }] };
-  stav.maily.length = 0; stav.fio = { pohyby: [], status: 200, dotazu: 0 }; stav.comgate = {}; stav.schranka = { zpravy: [], status: 200 }; stav.seznam = { status: 200, web: { documents: { index: { count: 2, urls: ["https://www.karavanyhelios.cz/", "https://www.karavanyhelios.cz/cenik.html"] }, error: { count: 1, urls: ["https://www.karavanyhelios.cz/stara", "javascript:alert(1)"] }, redirect: { count: 3, urls: [] }, content: { count: 5, urls: [] } }, history: [{ date: "2026-12-20", counts: { indexed: 1 } }, { date: "2026-12-21", counts: { indexed: 2 } }, { date: "2020-01-01", counts: { indexed: 9 } }] }, uvod: { title: "Půjčovna", isIndexed: true, downloadTimestamp: 1766300000, meta: { desc: "Popis" } } }; stav.cislo = 1;
+  stav.tab = { rezervace: [], platby: [], akce: [], clanky: [], recenze: [], kempy: [], stari_zakaznici: [], rozesilky: [], rozesilky_maily: [], neposilat: [], navstevy: [], kontrola: [{ klic: "platby", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }, { klic: "email", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }] };
+  stav.maily.length = 0; stav.klice = {}; stav.udalosti = {}; stav.resend = 200; stav.fio = { pohyby: [], status: 200, dotazu: 0 }; stav.comgate = {}; stav.schranka = { zpravy: [], status: 200 }; stav.seznam = { status: 200, web: { documents: { index: { count: 2, urls: ["https://www.karavanyhelios.cz/", "https://www.karavanyhelios.cz/cenik.html"] }, error: { count: 1, urls: ["https://www.karavanyhelios.cz/stara", "javascript:alert(1)"] }, redirect: { count: 3, urls: [] }, content: { count: 5, urls: [] } }, history: [{ date: "2026-12-20", counts: { indexed: 1 } }, { date: "2026-12-21", counts: { indexed: 2 } }, { date: "2020-01-01", counts: { indexed: 9 } }] }, uvod: { title: "Půjčovna", isIndexed: true, downloadTimestamp: 1766300000, meta: { desc: "Popis" } } }; stav.cislo = 1;
 }
 function podminka(k, v) {
   const neg = v.startsWith("not."); if (neg) v = v.slice(4);
@@ -21,6 +21,8 @@ function podminka(k, v) {
 const kolize = (r) => DRZI.includes(r.stav) && stav.tab.rezervace.some((o) => o.id !== r.id && DRZI.includes(o.stav) && o.karavan === r.karavan && o.datum_od < r.datum_do && o.datum_do > r.datum_od);
 const VYCHOZI = {
   rezervace: () => ({ kod: crypto.randomUUID(), stav: "poptavka", poznamka: null, prislusenstvi: [], pristaveni_km: 0, pristaveni_odvoz: false, jazyk: "cs", mail_majitel_odeslan: null, vecerni_prevzeti: false, cena: null, zaloha: null, mail_start_odeslan: null, mail_po_odeslan: null, vytvoreno: new Date().toISOString(), potvrzeno_v: null, splatnost: null, zaplaceno_v: null, zaplaceno_jak: null, mail_po_lhute: null, zruseno_proc: null, vraceno_v: null, vraceno_kc: null }),
+  rozesilky: () => ({ duvod: null, povoleno_vracenych: 0, zamek: "1970-01-01T00:00:00Z", vytvoreno: new Date().toISOString(), dokonceno: null }),
+  rozesilky_maily: () => ({ stav: "ceka", pokusy: 0, zkouseno_v: null, odeslano_v: null, kontrola_v: null, resend_id: null }),
   platby: () => ({ url: null, vytvoreno: new Date().toISOString() }),
   kempy: () => ({ fotky: [], tagy: [], publikovano: false, vytvoreno: new Date().toISOString() })
 };
@@ -30,7 +32,7 @@ function rest(url, o) {
   const filtry = [...url.searchParams].filter(([k]) => !["select", "order", "limit", "offset", "on_conflict", "or"].includes(k)).map(([k, v]) => podminka(k, v));
   const sedi = tab.filter((r) => filtry.every((f) => f(r)));
   if (o.method === "POST" && Array.isArray(JSON.parse(o.body))) { // hromadné uložení (upsert podle id)
-    for (const b of JSON.parse(o.body)) { const p = tab.find((r) => r.id === b.id); if (p) Object.assign(p, b); else tab.push(b); }
+    for (const b of JSON.parse(o.body)) { const p = b.id && tab.find((r) => r.id === b.id); if (p) Object.assign(p, b); else tab.push(b.id ? b : Object.assign({ id: stav.cislo++ }, VYCHOZI[t] ? VYCHOZI[t]() : {}, b)); }
     return [201, null];
   }
   if (o.method === "POST") {
@@ -47,7 +49,8 @@ function rest(url, o) {
   }
   if (o.method === "DELETE") { stav.tab[t] = tab.filter((r) => !sedi.includes(r)); return [204, null]; }
   const [klic, smer] = (url.searchParams.get("order") || "id.asc").split(",")[0].split(".");
-  return [200, sedi.map((r) => ({ ...r })).sort((a, b) => (a[klic] < b[klic] ? -1 : a[klic] > b[klic] ? 1 : 0) * (smer === "desc" ? -1 : 1))];
+  const od = +url.searchParams.get("offset") || 0, max = +url.searchParams.get("limit") || 1000;
+  return [200, sedi.map((r) => ({ ...r })).sort((a, b) => (a[klic] < b[klic] ? -1 : a[klic] > b[klic] ? 1 : 0) * (smer === "desc" ? -1 : 1)).slice(od, od + max)];
 }
 
 const skutecny = global.fetch;
@@ -66,7 +69,13 @@ global.fetch = async (adresa, o = {}) => {
     if (id) return odp(200, s.zpravy.find((m) => m.id === id));
     return odp(200, { data: s.zpravy.map(({ id, to, from, created_at, message_id }) => ({ id, to, from, created_at, message_id })).reverse() });
   }
-  if (url.host === "api.resend.com") { stav.maily.push(JSON.parse(o.body)); return odp(200, { id: "x" }); }
+  if (url.host === "api.resend.com" && o.method === "GET") return odp(200, { last_event: stav.udalosti[url.pathname.split("/")[2]] || "sent" });
+  if (url.host === "api.resend.com") {
+    const m = JSON.parse(o.body), k = o.headers["idempotency-key"];
+    if (stav.resend !== 200) return odp(stav.resend, { name: "chyba" });
+    if (k && stav.klice[k]) return odp(200, { id: stav.klice[k] });
+    stav.maily.push(m); const id = "m" + stav.maily.length; if (k) stav.klice[k] = id; return odp(200, { id });
+  }
   if (url.host === "reporter.seznam.cz") {
     const s = stav.seznam;
     if (s.status !== 200) return odp(s.status, { title: "chyba", description: "key=" + url.searchParams.get("key") });

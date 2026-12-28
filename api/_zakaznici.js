@@ -1,4 +1,4 @@
-// Tabulka zákazníků: noví z rezervací se zaplacenou zálohou + staří nahraní z Webnode. Každý člověk je v ní jednou.
+// Tabulka zákazníků: noví z potvrzených rezervací + staří nahraní z Webnode. Každý člověk je v ní jednou.
 const { randomUUID } = require("crypto");
 const { db } = require("./_lib");
 
@@ -12,7 +12,10 @@ const bezOpakovani = (pole, klic = (x) => x) => { const uz = new Set(); return p
 function podobneJmeno(a, b) {
   const slova = (s) => bezHacku(s).split(/[^a-z0-9]+/).filter((x) => x.length > 3).map((x) => x.slice(0, 4));
   if (!bezHacku(a) || !bezHacku(b) || bezHacku(a) === bezHacku(b)) return true;
-  const B = slova(b); return slova(a).some((x) => B.includes(x));
+  // jen křestní jméno nebo jen příjmení (Eva a Eva Malá)
+  const cela = (s) => bezHacku(s).split(/[^a-z0-9]+/).filter((x) => x.length > 2), [x, y] = [cela(a), cela(b)], [m, v] = x.length < y.length ? [x, y] : [y, x];
+  if (m.length && m.every((s) => v.includes(s))) return true;
+  const B = slova(b); return slova(a).some((s) => B.includes(s));
 }
 
 // Spojí záznamy stejného člověka: stejný e-mail, nebo stejný telefon a podobné jméno
@@ -53,11 +56,17 @@ async function vsechny(dotaz) {
 }
 const stari = async () => (await vsechny("stari_zakaznici?select=id,jmeno,emaily,telefony,pujceni&order=id.asc")).map(({ id, ...z }) => ({ ...z, stare: [id] }));
 
-// Kdo má zaplacenou rezervaci, ten si karavan půjčil. Zrušené a nezaplacené se nepočítají.
+// Potvrzená rezervace (čeká na zálohu i zaplacená) zapíše zákazníka sama. Zrušené se nepočítají.
 async function seznam() {
-  const [r, s] = await Promise.all([vsechny("rezervace?select=jmeno,email,telefon,karavan,datum_od,datum_do,cena&stav=eq.potvrzeno&order=datum_od.desc,id.desc"), stari()]);
-  const novi = r.map((x) => ({ jmeno: x.jmeno || "", emaily: x.email ? [x.email.trim().toLowerCase()] : [], telefony: x.telefon ? [x.telefon] : [], pujceni: [{ karavan: x.karavan, od: x.datum_od, do: x.datum_do, cena: x.cena || 0 }] }));
+  const [r, s] = await Promise.all([vsechny("rezervace?select=id,jmeno,email,telefon,karavan,datum_od,datum_do,cena&stav=in.(ceka_zaloha,potvrzeno)&order=datum_od.desc,id.desc"), stari()]);
+  const novi = r.map((x) => ({ jmeno: x.jmeno || "", emaily: x.email ? [x.email.trim().toLowerCase()] : [], telefony: x.telefon ? [x.telefon] : [], pujceni: [{ id: x.id, karavan: x.karavan, od: x.datum_od, do: x.datum_do, cena: x.cena || 0 }] }));
   return spoj(novi.concat(s));
+}
+
+// Kolikrát už u nás zákazník byl před touhle rezervací (0 = poprvé). null = rezervace v tabulce není.
+async function drive(id) {
+  const z = (await seznam()).find((x) => x.pujceni.some((p) => p.id === id));
+  return z ? z.pujceni.length - 1 : null;
 }
 
 // Staří zákazníci z nahraného souboru. Stejný soubor jde nahrát znovu, nikdo se nezdvojí.
@@ -91,4 +100,4 @@ async function smaz(ids) {
   }
 }
 
-module.exports = { spoj, seznam, nahraj, smaz };
+module.exports = { spoj, vsechny, drive, seznam, nahraj, smaz };

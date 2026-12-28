@@ -145,9 +145,11 @@
         <div class="adm-actions">
           <button type="button" class="btn btn-light btn-sm" id="zak-stari">Nahrát staré zákazníky</button>
           <button type="button" class="btn btn-light btn-sm" id="zak-kopie">Zkopírovat e-maily</button>
-          <button type="button" class="btn btn-primary btn-sm" id="zak-excel">Stáhnout Excel</button>
+          <button type="button" class="btn btn-light btn-sm" id="zak-excel">Stáhnout Excel</button>
+          <button type="button" class="btn btn-primary btn-sm" id="zak-mail">Napsat všem e-mail</button>
         </div>
       </div>
+      <div id="roz-stav" class="pr-box roz-stav" hidden></div>
       <div id="zak-tabulka"></div>
     </div>
 
@@ -505,6 +507,29 @@
     <div class="adm-dialog-btns">
       <button type="button" class="btn btn-ghost btn-sm" data-zavrit>Zpět, nerušit</button>
       <button type="submit" class="btn btn-primary btn-sm adm-btn-danger" id="zrus-ok">Zrušit rezervaci</button>
+    </div>
+  </form>
+  <button type="button" class="adm-krizek" data-zavrit aria-label="Zavřít okno" title="Zavřít">✕</button>
+</dialog>
+
+<!-- E-mail všem zákazníkům -->
+<dialog id="d-roz" class="adm-dialog">
+  <form id="f-roz" class="adm-form">
+    <h2>E-mail všem zákazníkům</h2>
+    <p class="adm-muted" id="roz-kolik"></p>
+    <label>Předmět<input name="predmet" maxlength="150" required autocomplete="off"></label>
+    <label>Text e-mailu<textarea name="text" rows="9" maxlength="8000" required></textarea></label>
+    <label>Příloha (obrázek nebo PDF, nepovinné)<input type="file" id="roz-soubor" accept="image/*,application/pdf"></label>
+    <div id="roz-priloha" class="roz-priloha" hidden><img id="roz-obr" alt="Náhled přílohy" hidden><span id="roz-priloha-text"></span><button type="button" class="btn-link adm-danger" id="roz-odebrat">Odebrat</button></div>
+    <p class="adm-muted">Obrázek se v e-mailu ukáže pod textem. Pod něj se samy doplní kontakty a věta, že kdo je nechce dostávat, má odpovědět „Neposílat“.</p>
+    <div class="roz-zkouska">
+      <label>Nejdřív si pošlete zkoušku na svůj e-mail<input name="email" type="email" autocomplete="email"></label>
+      <button type="button" class="btn btn-light btn-sm" id="roz-zkus">Poslat zkoušku</button>
+    </div>
+    <p class="adm-msg" id="roz-msg" hidden role="status"></p>
+    <div class="adm-dialog-btns">
+      <button type="button" class="btn btn-ghost btn-sm" data-zavrit>Zavřít</button>
+      <button type="submit" class="btn btn-primary btn-sm" id="roz-ok">Rozeslat všem</button>
     </div>
   </form>
   <button type="button" class="adm-krizek" data-zavrit aria-label="Zavřít okno" title="Zavřít">✕</button>

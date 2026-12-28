@@ -409,3 +409,18 @@ main.adm-wrap { padding: 28px 0 80px; }
 .adm-plocha p { margin: 2px 0 12px; font-size: .95rem; }
 .adm-plocha-btns { display: flex; flex-wrap: wrap; gap: 10px; }
 .adm-pata { margin: 28px 0; }
+
+/* e-mail všem zákazníkům */
+.roz-stav h3 { margin: 0 0 12px; font-size: 1.05rem; }
+.roz-stav p { margin: 10px 0 0; }
+.roz-stav .adm-actions { margin-top: 14px; }
+.roz-pruh { height: 10px; border-radius: 5px; background: var(--obloha); overflow: hidden; }
+.roz-pruh span { display: block; height: 100%; border-radius: 5px; background: var(--voda); }
+.roz-priloha { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.roz-priloha[hidden] { display: none; }
+.roz-priloha img { width: 84px; height: 64px; object-fit: cover; border-radius: 8px; }
+.roz-priloha span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roz-zkouska { display: flex; align-items: flex-end; gap: 10px; }
+.roz-zkouska label { flex: 1; min-width: 0; }
+.roz-zkouska .btn { min-height: 48px; margin-bottom: 5px; }
+@media (max-width: 560px) { .roz-zkouska { flex-direction: column; align-items: stretch; } .roz-zkouska .btn { margin: 0; } }

@@ -118,6 +118,49 @@ alter table public.stari_zakaznici enable row level security;
 grant select, insert, update, delete on public.stari_zakaznici to service_role;
 
 -- ============================================================
+-- E-mail všem zákazníkům (PF): posílá se po pár kusech, viz api/_rozesilka.js
+-- ============================================================
+create table if not exists public.rozesilky (
+  id bigint generated always as identity primary key,
+  predmet text not null,
+  text text not null,
+  priloha jsonb,                          -- { nazev, typ, data }, po dokončení se smaže
+  stav text not null default 'pauza' check (stav in ('bezi','pauza','hotovo','zruseno')),
+  duvod text,                             -- proč se rozesílka sama zastavila
+  povoleno_vracenych integer not null default 0,
+  zamek timestamptz not null default '1970-01-01',
+  vytvoreno timestamptz not null default now(),
+  dokonceno timestamptz
+);
+-- najednou smí běžet jen jedna
+create unique index if not exists rozesilky_jen_jedna on public.rozesilky ((true)) where stav in ('bezi','pauza');
+create table if not exists public.rozesilky_maily (
+  id bigint generated always as identity primary key,
+  rozesilka_id bigint not null references public.rozesilky(id) on delete cascade,
+  email text not null,
+  stav text not null default 'ceka' check (stav in ('ceka','odesila','odeslano','doruceno','vraceno','vynechano')),
+  pokusy integer not null default 0,
+  zkouseno_v timestamptz,
+  odeslano_v timestamptz,
+  kontrola_v timestamptz,
+  resend_id text,
+  unique (rozesilka_id, email)            -- nikdo nedostane stejný e-mail dvakrát
+);
+create index if not exists rozesilky_maily_odeslano on public.rozesilky_maily (odeslano_v);
+-- kdo si další e-maily nepřeje, nebo jeho adresa nefunguje (rezervací se to netýká)
+create table if not exists public.neposilat (
+  email text primary key,
+  duvod text not null default 'zadost' check (duvod in ('zadost','nedoruceno','spam')),
+  vytvoreno timestamptz not null default now()
+);
+alter table public.rozesilky enable row level security;
+alter table public.rozesilky_maily enable row level security;
+alter table public.neposilat enable row level security;
+revoke all on public.rozesilky, public.rozesilky_maily, public.neposilat from anon, authenticated;
+grant select, insert, update, delete on public.rozesilky, public.rozesilky_maily, public.neposilat to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+-- ============================================================
 -- Akční nabídky na úvodní stránce (spravují se v administraci)
 -- ============================================================
 create table if not exists public.akce (
