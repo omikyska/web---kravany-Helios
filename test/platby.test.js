@@ -501,3 +501,9 @@ test("nechce obchodní sdělení: prosba o recenzi nepřijde, e-maily k rezervac
   Object.assign(rez(data.id), { datum_od: dnes(3), datum_do: dnes(9) });
   assert.equal((await volej("cron-emaily")).data.odeslano.start, 1); assert.equal(komu("jan@test.cz").length, 1);
 });
+test("rezervace: robot z jedné adresy narazí na brzdu, ostatní ne", async () => {
+  const posli = (ip, i) => volej("rezervace", { method: "POST", headers: { "x-forwarded-for": ip }, body: { karavan: "knaus", od: dnes(40), do: dnes(47), jmeno: "Robot", telefon: "1", email: "r" + i + "@test.cz" } });
+  for (let i = 0; i < 6; i++) assert.equal((await posli("203.0.113.9", i)).status, 200);
+  const x = await posli("203.0.113.9", 7); assert.equal(x.status, 429); assert.match(x.data.chyba, /za chvíli/);
+  assert.equal(stav.tab.rezervace.length, 6); assert.equal((await posli("203.0.113.10", 8)).status, 200);
+});

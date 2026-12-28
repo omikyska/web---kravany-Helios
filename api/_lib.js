@@ -59,6 +59,18 @@ async function odesli(mail, klic) {
 }
 const posliMail = async ({ to, subject, html, replyTo, prilohy }) => (await odesli({ to: [to], subject, html, reply_to: replyTo || MAJITEL(), attachments: prilohy })).ok;
 
+// Brzda formulářů: nejvýš „kolik“ odeslání za 10 minut z jedné adresy (paměť jedné běžící funkce, stačí proti robotům).
+function brzda(kolik) {
+  const posledni = new Map();
+  return (req) => {
+    const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim(), ted = Date.now(), t = (posledni.get(ip) || []).filter((x) => ted - x < 600000);
+    if (t.length >= kolik) return true;
+    if (posledni.size > 500) posledni.clear();
+    posledni.set(ip, t.concat(ted));
+    return false;
+  };
+}
+
 // Dnešní datum v Česku jako RRRR-MM-DD
 function dnes(posun = 0) {
   const d = new Date(Date.now() + posun * 86400000);
@@ -319,4 +331,4 @@ async function overAdmina(req) {
   return spravce ? { email: u.email, karavan: spravce[1] } : null;
 }
 
-module.exports = { cenik, J, nastaveno, db, posliMail, odesli, dnes, datum, den, sablony, MAJITEL, env, esc, WEB, overAdmina, volneVybaveni, chybiVybaveni };
+module.exports = { brzda, cenik, J, nastaveno, db, posliMail, odesli, dnes, datum, den, sablony, MAJITEL, env, esc, WEB, overAdmina, volneVybaveni, chybiVybaveni };

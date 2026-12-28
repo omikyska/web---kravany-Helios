@@ -3,6 +3,7 @@
 // Slovníček: záloha = booking deposit = Anzahlung, kauce = security deposit = Kaution, převzetí = pick-up = Abholung,
 // přivézt = deliver = liefern, příslušenství = extras = Zubehör, předstan = awning = Vorzelt, markýza = roll-out awning = Markise.
 module.exports = [
+  ["Poslali jste už několik rezervací po sobě. Zkuste to za chvíli, nebo zavolejte na 602 432 232.", "You have sent several bookings in a row. Try again in a while or call +420 602 432 232.", "Sie haben schon mehrere Reservierungen hintereinander gesendet. Versuchen Sie es etwas später oder rufen Sie an: +420 602 432 232."],
   ["Tady uvidíte trasu na mapě a pod ní cenu cesty.", "You will see the route on the map here and the price below it.", "Hier sehen Sie die Strecke auf der Karte und darunter den Preis."],
   ["Mapa, letiště Planá u Českých Budějovic", "Map, Planá airport near České Budějovice", "Karte, Flughafen Planá bei Budweis"],
   ["Mapa trasy", "Route map", "Karte der Strecke"],

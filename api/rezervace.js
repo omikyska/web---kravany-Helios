@@ -1,8 +1,9 @@
 // POST /api/rezervace – uloží rezervaci a pošle potvrzení zákazníkovi a upozornění majiteli.
 // Nová rezervace (stav „poptavka“) termín neblokuje, dokud ji majitel nepotvrdí v administraci.
-const { cenik, J, nastaveno, db, posliMail, dnes, sablony, MAJITEL, chybiVybaveni } = require("./_lib");
+const { cenik, J, nastaveno, db, posliMail, dnes, sablony, MAJITEL, chybiVybaveni, brzda } = require("./_lib");
 const { nastavNeposilat } = require("./_rozesilka");
 
+const moc = brzda(6);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 module.exports = async (req, res) => {
@@ -36,6 +37,9 @@ module.exports = async (req, res) => {
   if (r.datum_od < dnes()) return res.status(400).json({ chyba: P("Termín nesmí začínat v minulosti.") });
   if (cenik.pocetDni(cenik.parse(r.datum_od), cenik.parse(r.datum_do)) > 60) return res.status(400).json({ chyba: P("Na delší pronájem než 60 dní se nám prosím ozvěte telefonicky.") });
   if (!r.jmeno || !r.telefon || !/^\S+@\S+\.\S+$/.test(r.email)) return res.status(400).json({ chyba: P("Vyplňte prosím jméno, telefon a platný e-mail.") });
+
+  // potvrzení odchází na adresu z formuláře, robot by přes něj mohl obtěžovat cizí lidi a vyčerpat denní limit e-mailů
+  if (req.headers["x-forwarded-for"] && moc(req)) return res.status(429).json({ chyba: P("Poslali jste už několik rezervací po sobě. Zkuste to za chvíli, nebo zavolejte na 602 432 232.") });
 
   // nejvýš 3 nepotvrzené rezervace na jeden e-mail (ochrana proti zahlcení)
   const otevrene = await db("rezervace?select=id&stav=eq.poptavka&datum_do=gt." + dnes() + "&email=eq." + encodeURIComponent(r.email));

@@ -1,5 +1,6 @@
 // Vyrobeno příkazem node nastroje/preloz.js, ručně neupravovat. Texty se mění v nastroje/preklady-skripty.js.
 (function (s) { if (typeof module !== "undefined" && module.exports) module.exports = s; else (window.HeliosSlovnik = window.HeliosSlovnik || {}).de = s; })({
+ "Poslali jste už několik rezervací po sobě. Zkuste to za chvíli, nebo zavolejte na 602 432 232.": "Sie haben schon mehrere Reservierungen hintereinander gesendet. Versuchen Sie es etwas später oder rufen Sie an: +420 602 432 232.",
  "Tady uvidíte trasu na mapě a pod ní cenu cesty.": "Hier sehen Sie die Strecke auf der Karte und darunter den Preis.",
  "Mapa, letiště Planá u Českých Budějovic": "Karte, Flughafen Planá bei Budweis",
  "Mapa trasy": "Karte der Strecke",

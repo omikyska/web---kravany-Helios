@@ -31,7 +31,7 @@ Fotky karavanů jsou vlastní (převzaté ze starého webu karavanyhelios.cz a u
 ## Rezervace, sdílený kalendář a automatické e-maily
 
 - `api/obsazenost.js` – obsazené dny a dny čekající na zálohu pro kalendář (bez osobních údajů)
-- `api/rezervace.js` – uloží rezervaci, pošle zákazníkovi „počítáme s vámi“ a upozornění majiteli
+- `api/rezervace.js` – uloží rezervaci, pošle zákazníkovi „počítáme s vámi“ a upozornění majiteli (z jedné adresy nejvýš 6 rezervací za 10 minut). Zaškrtnuté „Nechci obchodní sdělení“ přidá e-mail do tabulky `neposilat`: nepřijde PF ani prosba o recenzi
 - `api/platba.js`, `api/kontrola.js`, `api/_platby.js` – zálohy: platební údaje, QR kód, karta, párování plateb, rušení nezaplacených (viz **Platby**)
 - `api/cron-emaily.js` – každý den ráno (viz `vercel.json`) pošle zákazníkovi i majiteli připomínku 3 dny před převzetím a 3 dny po vrácení prosbu o recenzi
 - tabulka `rezervace` v `supabase/schema.sql`; databáze sama nedovolí dvě rezervace stejného karavanu přes sebe

@@ -273,7 +273,7 @@
           done.querySelector("#b-znovu").addEventListener("click", function () { location.href = J.adresa("obsazenost.html"); });
           hotovo();
           done.scrollIntoView({ block: "center" });
-        } else if (res.status === 409 || res.status === 400) {
+        } else if (res.status === 409 || res.status === 400 || res.status === 429) {
           hotovo();
           chyba(P(res.j.chyba || (res.status === 409 ? "Tento termín si mezitím zarezervoval někdo jiný. Vyberte prosím jiný." : "Zkontrolujte prosím vyplněné údaje.")));
         } else throw new Error("server");
