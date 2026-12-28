@@ -43,6 +43,14 @@
     if (a) pocitej(a.getAttribute("href").indexOf("tel:") === 0 ? "telefon" : "email");
   });
 
+  // Mapa Google na stránce Kontakt se načte až po kliknutí
+  var mapaBox = document.getElementById("mapa-google");
+  if (mapaBox) mapaBox.querySelector("button").addEventListener("click", function () {
+    var f = document.createElement("iframe");
+    f.className = "map"; f.src = this.dataset.src; f.title = P(this.dataset.title); f.tabIndex = 0;
+    mapaBox.replaceWith(f); f.focus({ preventScroll: true });
+  });
+
   // Odkaz na konkrétní otázku (<details> s id) ji rovnou otevře
   function otevriOtazku() {
     var el = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
@@ -95,12 +103,12 @@
   }
 
   function render() {
-    var k = K[state.key];
+    var k = K[state.key], byl = document.activeElement, kde = modal.contains(byl) && (byl.dataset.tab ? '[data-tab="' + byl.dataset.tab + '"]' : byl.className && "." + byl.className);
     var tabs = [["foto", P("Fotky ({n})", { n: k.fotky.length })]];
     if (k.video) tabs.push(["video", P("Videoprohlídka")]);
     if (k.pudorys) tabs.push(["pudorys", P("Půdorys")]);
     modal.querySelector(".modal-tabs").innerHTML = tabs.map(function (t) {
-      return '<button data-tab="' + t[0] + '" class="' + (state.tab === t[0] ? "active" : "") + '">' + t[1] + "</button>";
+      return '<button data-tab="' + t[0] + '" aria-pressed="' + (state.tab === t[0]) + '" class="' + (state.tab === t[0] ? "active" : "") + '">' + t[1] + "</button>";
     }).join("");
     var stage = modal.querySelector(".modal-stage");
     var cap = modal.querySelector(".modal-caption");
@@ -117,6 +125,7 @@
       stage.innerHTML = '<img class="modal-img" src="/' + k.pudorys + '" alt="' + P("Půdorys") + " " + k.nazev + '" style="padding:24px;width:min(860px,100%);object-fit:contain">';
       cap.textContent = P("Půdorys") + ", " + k.nazev;
     }
+    if (kde && !modal.contains(document.activeElement)) (modal.querySelector(kde) || modal.querySelector(".modal-close")).focus();
   }
 
   function openModal(key, tab, i) {

@@ -246,7 +246,7 @@
     var v = C.spocitej(vstup());
     var data = vstup();
     ["jmeno", "telefon", "email", "poznamka"].forEach(function (id) { data[id] = $("#" + id).value.trim(); });
-    data.web = $("#b-web").value; data.jazyk = J.jazyk();
+    data.web = $("#b-web").value; data.bezSdeleni = $("#b-nechci").checked; data.jazyk = J.jazyk();
     if (st.km && st.misto) data.poznamka = ((st.odvoz ? "Přivézt i odvézt: " : "Přivézt: ") + st.misto + " (" + st.km + " km jedním směrem)\n" + data.poznamka).trim();
     var spatne = !data.jmeno ? "jmeno" : !data.telefon ? "telefon" : !/^\S+@\S+\.\S+$/.test(data.email) ? "email" : "";
     ["jmeno", "telefon", "email"].forEach(function (id) { if (id === spatne) $("#" + id).setAttribute("aria-invalid", "true"); else $("#" + id).removeAttribute("aria-invalid"); });
@@ -289,6 +289,7 @@
       "Jméno: " + d.jmeno, "Telefon: " + d.telefon, "E-mail: " + d.email
     ];
     if (d.poznamka) lines.push("Poznámka: " + d.poznamka);
+    if (d.bezSdeleni) lines.push("Nechci obchodní sdělení.");
     location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Rezervace karavanu – " + v.karavan) + "&body=" + encodeURIComponent(lines.join("\n"));
   }
 
@@ -296,10 +297,11 @@
   var kotva = null;
   form.addEventListener("click", function (e) {
     var b = e.target.closest("[data-date],[data-karta],[data-id],[data-prist]"); kotva = null; if (!b) return;
-    ["date", "karta", "id", "prist"].some(function (n) { if (b.dataset[n] === undefined) return false; kotva = { s: "[data-" + n + '="' + b.dataset[n] + '"]', y: b.getBoundingClientRect().top }; return true; });
+    ["date", "karta", "id", "prist"].some(function (n) { if (b.dataset[n] === undefined) return false; kotva = { s: "[data-" + n + '="' + b.dataset[n] + '"]', y: b.getBoundingClientRect().top, klavesnice: b.contains(document.activeElement) }; return true; });
   }, true);
   form.addEventListener("click", function () {
     var b = kotva && form.querySelector(kotva.s); if (!b) return;
+    if (kotva.klavesnice && document.activeElement === document.body) (b.matches("button") ? b : b.querySelector("button") || b).focus({ preventScroll: true }); // překreslené tlačítko nesmí ztratit místo klávesnice
     var o = b.getBoundingClientRect().top - kotva.y; kotva = null;
     if (Math.abs(o) >= 1) window.scrollBy({ top: o, behavior: "instant" });
   });

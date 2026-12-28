@@ -3,6 +3,11 @@
 // Slovníček: záloha = booking deposit = Anzahlung, kauce = security deposit = Kaution, převzetí = pick-up = Abholung,
 // přivézt = deliver = liefern, příslušenství = extras = Zubehör, předstan = awning = Vorzelt, markýza = roll-out awning = Markise.
 module.exports = [
+  ["Tady uvidíte trasu na mapě a pod ní cenu cesty.", "You will see the route on the map here and the price below it.", "Hier sehen Sie die Strecke auf der Karte und darunter den Preis."],
+  ["Mapa, letiště Planá u Českých Budějovic", "Map, Planá airport near České Budějovice", "Karte, Flughafen Planá bei Budweis"],
+  ["Mapa trasy", "Route map", "Karte der Strecke"],
+  ["Obchodní sdělení. Pokud podobné e-maily nechcete, stačí odpovědět „Neposílat“.", "Commercial message. If you do not want e-mails like this, just reply “Neposílat” (do not send).", "Werbung. Wenn Sie solche E-Mails nicht möchten, antworten Sie einfach mit „Neposílat“ (nicht senden)."],
+  ["Pronájem je na určitý termín, proto u něj podle § 1837 občanského zákoníku neplatí čtrnáctidenní lhůta pro odstoupení od smlouvy. Spory mimosoudně řeší Česká obchodní inspekce, coi.gov.cz/informace-o-adr.", "The hire is for specific dates, so under Section 1837 of the Czech Civil Code the 14-day right of withdrawal does not apply. Disputes can be settled out of court by the Czech Trade Inspection Authority, coi.gov.cz/informace-o-adr.", "Die Miete gilt für einen bestimmten Zeitraum, daher besteht nach § 1837 des tschechischen Bürgerlichen Gesetzbuchs kein 14-tägiges Widerrufsrecht. Streitigkeiten legt die Tschechische Handelsinspektion außergerichtlich bei, coi.gov.cz/informace-o-adr."],
   // zrušení rezervace (administrace předvyplní e-mail v jazyce zákazníka)
   ["Dobrý den,", "Hello,", "Guten Tag,"],
   ["na vaši žádost jsme zrušili rezervaci karavanu {karavan} na termín {od} až {do}.", "as you asked, we have cancelled your booking of the caravan {karavan} from {od} to {do}.", "auf Ihren Wunsch haben wir Ihre Reservierung des Wohnwagens {karavan} vom {od} bis {do} storniert."],

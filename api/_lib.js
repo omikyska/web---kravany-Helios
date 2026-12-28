@@ -107,7 +107,7 @@ function obal(nadpis, obsah, { bezPodpisu, j } = {}) {
     ${bezPodpisu ? "" : `    <p style="margin-top:28px">${J.P("S pozdravem", null, j)}<br><strong>Jaroslav Mikyška</strong><br>Karavany Helios, <a href="tel:+420602432232" style="color:#1b659e">${telefon(j)}</a></p>
 `}
   </div>
-  <p style="font-size:13px;color:#5b6b79;text-align:center;margin-top:14px">Karavany Helios, Polní 360, 370 01 Litvínovice, <a href="${WEB()}" style="color:#5b6b79">${WEB().replace(/^https?:\/\//, "")}</a></p>
+  <p style="font-size:13px;color:#5b6b79;text-align:center;margin-top:14px">Karavany Helios, Jaroslav Mikyška, IČO 04887450, Polní 360, 370 01 Litvínovice, <a href="${WEB()}" style="color:#5b6b79">${WEB().replace(/^https?:\/\//, "")}</a></p>
 </div></body></html>`;
 }
 
@@ -187,7 +187,7 @@ const sablony = {
         <table style="border-collapse:collapse;font-size:15px">${cizi ? radek("IBAN", p.ucet.iban.replace(/(.{4})(?=.)/g, "$1 ")) + (p.ucet.bic ? radek("BIC", p.ucet.bic) : "") : radek("Číslo účtu", p.ucet.cislo)}${radek(t("Částka"), cenik.kc(p.castka, j))}${radek(t("Variabilní symbol"), p.vs)}</table>` : ""}
         <p style="text-align:center;margin:26px 0"><a href="${p.odkaz}" style="background:#1b659e;color:#fff;text-decoration:none;font-weight:bold;padding:13px 26px;border-radius:9px;display:inline-block">${t(p.karta ? "Zaplatit kartou online" : "Zobrazit platbu na webu")}</a></p>
         <p>${t("Jakmile platba dorazí, pošleme vám potvrzení a termín je závazně váš. <strong>Když záloha do {datum} nepřijde, rezervace se automaticky zruší</strong> a termín uvolníme dalším zájemcům.", { datum: den(p.lhuta, j) })}</p>
-        <p style="font-size:14px;color:#5b6b79">${t("Záloha je součástí ceny pronájmu.")}${zbytek ? " " + t("Zbytek {zbytek} doplatíte hotově při převzetí karavanu.", { zbytek }) : ""} ${t("Při převzetí se skládá také vratná kauce {kauce}.", { kauce: kauce(j) })} ${t("Když rezervaci po zaplacení zálohy zrušíte, záloha propadá. Podrobnosti jsou v {odkaz}.", { odkaz: `<a href="${odkazNaWeb("podminky.html#storno", j)}" style="color:#1b659e">${t("obchodních podmínkách")}</a>` })}</p>`, { j })
+        <p style="font-size:14px;color:#5b6b79">${t("Záloha je součástí ceny pronájmu.")}${zbytek ? " " + t("Zbytek {zbytek} doplatíte hotově při převzetí karavanu.", { zbytek }) : ""} ${t("Při převzetí se skládá také vratná kauce {kauce}.", { kauce: kauce(j) })} ${t("Když rezervaci po zaplacení zálohy zrušíte, záloha propadá. Podrobnosti jsou v {odkaz}.", { odkaz: `<a href="${odkazNaWeb("podminky.html#storno", j)}" style="color:#1b659e">${t("obchodních podmínkách")}</a>` })} ${t("Pronájem je na určitý termín, proto u něj podle § 1837 občanského zákoníku neplatí čtrnáctidenní lhůta pro odstoupení od smlouvy. Spory mimosoudně řeší Česká obchodní inspekce, coi.gov.cz/informace-o-adr.")}</p>`, { j })
     };
   },
   // záloha nepřišla do lhůty, rezervace se sama zrušila
@@ -277,7 +277,8 @@ const sablony = {
         ${google ? `<p>${t("Moc by nám pomohlo, kdybyste o nás napsali pár slov na Googlu. Ostatním to usnadní výběr a nám udělá radost.")}</p>
         <p style="text-align:center;margin:24px 0"><a href="${google}" style="background:#1b659e;color:#fff;text-decoration:none;font-weight:bold;padding:13px 26px;border-radius:9px;display:inline-block">${t("Napsat recenzi na Googlu")}</a></p>
         <p>${t("Připomínky, co bychom mohli zlepšit, nám klidně napište i v odpovědi na tento e-mail.")}</p>` : `<p>${t("Moc by nám pomohlo, kdybyste nám napsali, jak jste byli spokojení a co bychom mohli zlepšit. Stačí <strong>odpovědět na tento e-mail</strong>.")}</p>`}
-        <p>${t("Budeme rádi, když s námi zase někdy vyrazíte.")}</p>`, { j })
+        <p>${t("Budeme rádi, když s námi zase někdy vyrazíte.")}</p>
+        <p style="font-size:14px;color:#5b6b79">${t("Obchodní sdělení. Pokud podobné e-maily nechcete, stačí odpovědět „Neposílat“.")}</p>`, { j })
     };
   }
 };

@@ -98,21 +98,28 @@
   <section class="section section--tight">
     <div class="container">
       <h2>Where you pick up the caravans</h2>
-      <iframe class="map" title="Map, Planá airport near České Budějovice" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-        src="https://www.google.com/maps?q=Leti%C5%A1t%C4%9B+Plan%C3%A1+u+%C4%8Cesk%C3%BDch+Bud%C4%9Bjovic&output=embed"></iframe>
+      <div class="map map--klik" id="mapa-google">
+        <p><strong>Planá airport near České Budějovice</strong><br>The map loads from Google only when you open it. Google will then see your IP address.</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" data-src="https://www.google.com/maps?q=Leti%C5%A1t%C4%9B+Plan%C3%A1+u+%C4%8Cesk%C3%BDch+Bud%C4%9Bjovic&amp;output=embed" data-title="Map, Planá airport near České Budějovice">Show map</button>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Leti%C5%A1t%C4%9B+Plan%C3%A1+u+%C4%8Cesk%C3%BDch+Bud%C4%9Bjovic" target="_blank" rel="noopener">Directions to the airport</a>
+        </div>
+      </div>
     </div>
   </section>
 
   <section class="section section--tight" id="gdpr">
     <div class="container uzky">
-      <h2>Privacy policy</h2>
+      <h2>Privacy policy and cookies</h2>
       <div class="otazky">
         <details><summary>Who is the data controller</summary><div><p>The data controller is Jaroslav Mikyška, Polní 360, 370 01 Litvínovice, Czech Republic, company ID (IČO) 04887450, e-mail karavanyhelios@seznam.cz, phone +420 602 432 232.</p></div></details>
-        <details><summary>What data we collect and why</summary><div><p>Your name, e-mail, phone number and whatever you write in the booking or message. We use them to handle your booking, answer questions and communicate about our services. For bookings we also record the dates, the price and the payment of the booking deposit. When you pay the deposit through the payment gateway, we pass on your name, e-mail and the amount. We neither see nor store your card details. We only send news if you have agreed to it.</p></div></details>
-        <details><summary>Legal basis and retention period</summary><div><p>We process data on the basis of consent (Art. 6(1)(a) GDPR), performance of a contract (point (b)) and legitimate interest (point (f)). We keep data from enquiries for no more than 6 months, and contract data for the duration of the contract and for as long as the law requires.</p></div></details>
-        <details><summary>Who we share data with</summary><div><p>Only with service providers who help us operate: website hosting (Vercel), the booking database (Supabase), e-mail delivery (Resend), our mailbox (Seznam.cz), the bank and payment gateway when you pay the booking deposit, and our website administrator.</p></div></details>
-        <details><summary>Third-party services on this website</summary><div><p>When you work out a delivery price, we send the place you enter to OpenStreetMap and OSRM to calculate the route. The map on this page and the website font are loaded from Google, caravan videos from YouTube only after you click. These services can see your IP address. We count visits ourselves and without cookies.</p></div></details>
-        <details><summary>Your rights</summary><div><p>You have the right to access your data and to have it corrected, erased, restricted or transferred. You can also object, withdraw your consent and lodge a complaint with the Czech Office for Personal Data Protection (Úřad pro ochranu osobních údajů). Just write to karavanyhelios@seznam.cz.</p></div></details>
+        <details><summary>What data we collect and why</summary><div><p>Your name, e-mail, phone number and whatever you write in the booking or message. We need them to handle your booking and answer your question, without them we cannot get back to you. For bookings we also record the dates, the price and the payment of the booking deposit. When you pay the deposit through the payment gateway, we pass on your name, e-mail and the amount. We neither see nor store your card details.</p></div></details>
+        <details><summary>New Year greetings and review requests</summary><div><p>We occasionally send our customers an e-mail, such as New Year greetings or a request for a review after the caravan is returned. By law these are commercial messages. You can refuse them by ticking the box in the booking form or at any time later: just reply “Neposílat” (do not send) to such an e-mail. You will still get the e-mails about your booking.</p></div></details>
+        <details><summary>Legal basis and retention period</summary><div><p>We need booking and payment data for our contract with you (Art. 6(1)(b) GDPR) and receipts because the law requires them (point (c)). Answering questions, e-mails to customers and counting visits are our legitimate interest (point (f)).</p><p>We keep enquiries for no more than 6 months. We keep hire data for the duration of the hire and then for as long as the law requires or claims can arise from it. We keep a customer’s contact for occasional e-mails until they refuse them.</p></div></details>
+        <details><summary>Who we share data with</summary><div><p>Only with service providers who help us operate: website hosting (Vercel), the booking database (Supabase), e-mail delivery (Resend), our mailbox (Seznam.cz), the bank and payment gateway when you pay the booking deposit, and our website administrator. Bookings of the Dethleffs Camper Life are also seen by the person who hands it over in Jindřichův Hradec.</p><p>Vercel, Supabase and Resend are companies from outside the European Union. Data transfers are protected by standard contractual clauses approved by the European Commission.</p></div></details>
+        <details id="cookies"><summary>Cookies and visitor numbers</summary><div><p>This website does not store any cookies, so there is no consent banner. Only Google may store them once you open the map on this page or play a caravan video from YouTube.</p><p>We count visits ourselves: we record the page, where you came from, the type of device and an anonymous mark that changes every day. We do not store your IP address.</p></div></details>
+        <details><summary>Third-party services on this website</summary><div><p>When you work out a delivery price, we send the place you enter to OpenStreetMap and OSRM to calculate the route. The route map then loads from OpenStreetMap and Cloudflare. The website font is loaded from Google, the map on this page and YouTube videos only after you click. These services can see your IP address.</p></div></details>
+        <details><summary>Your rights</summary><div><p>You have the right to access your data and to have it corrected, erased, restricted or transferred. You can also object, to occasional e-mails at any time and without giving a reason. Just write to karavanyhelios@seznam.cz. You can lodge a complaint with the Czech Office for Personal Data Protection, <a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>.</p></div></details>
       </div>
     </div>
   </section>
@@ -156,7 +163,7 @@
     </div>
     <div class="footer-bottom">
       <span>© <span id="year">2026</span> Jaroslav Mikyška, company ID 04887450</span>
-      <span><a href="/en/kontakt.html#gdpr">Privacy policy</a>, <a href="/admin.html" rel="nofollow">admin</a></span>
+      <span><a href="/en/kontakt.html#gdpr">Privacy and cookies</a>, <a href="/admin.html" rel="nofollow">admin</a></span>
     </div>
   </div>
 </footer>

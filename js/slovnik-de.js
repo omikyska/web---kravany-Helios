@@ -1,5 +1,10 @@
 // Vyrobeno příkazem node nastroje/preloz.js, ručně neupravovat. Texty se mění v nastroje/preklady-skripty.js.
 (function (s) { if (typeof module !== "undefined" && module.exports) module.exports = s; else (window.HeliosSlovnik = window.HeliosSlovnik || {}).de = s; })({
+ "Tady uvidíte trasu na mapě a pod ní cenu cesty.": "Hier sehen Sie die Strecke auf der Karte und darunter den Preis.",
+ "Mapa, letiště Planá u Českých Budějovic": "Karte, Flughafen Planá bei Budweis",
+ "Mapa trasy": "Karte der Strecke",
+ "Obchodní sdělení. Pokud podobné e-maily nechcete, stačí odpovědět „Neposílat“.": "Werbung. Wenn Sie solche E-Mails nicht möchten, antworten Sie einfach mit „Neposílat“ (nicht senden).",
+ "Pronájem je na určitý termín, proto u něj podle § 1837 občanského zákoníku neplatí čtrnáctidenní lhůta pro odstoupení od smlouvy. Spory mimosoudně řeší Česká obchodní inspekce, coi.gov.cz/informace-o-adr.": "Die Miete gilt für einen bestimmten Zeitraum, daher besteht nach § 1837 des tschechischen Bürgerlichen Gesetzbuchs kein 14-tägiges Widerrufsrecht. Streitigkeiten legt die Tschechische Handelsinspektion außergerichtlich bei, coi.gov.cz/informace-o-adr.",
  "Dobrý den,": "Guten Tag,",
  "na vaši žádost jsme zrušili rezervaci karavanu {karavan} na termín {od} až {do}.": "auf Ihren Wunsch haben wir Ihre Reservierung des Wohnwagens {karavan} vom {od} bis {do} storniert.",
  "moc nás to mrzí, ale musíme zrušit vaši rezervaci karavanu {karavan} na termín {od} až {do}. Karavan není v pořádku a do vašeho termínu ho nestihneme opravit.": "es tut uns sehr leid, aber wir müssen Ihre Reservierung des Wohnwagens {karavan} vom {od} bis {do} stornieren. Der Wohnwagen ist nicht in Ordnung und wir können ihn bis zu Ihrem Termin nicht mehr reparieren.",

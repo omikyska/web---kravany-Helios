@@ -1,6 +1,7 @@
 // POST /api/rezervace – uloží rezervaci a pošle potvrzení zákazníkovi a upozornění majiteli.
 // Nová rezervace (stav „poptavka“) termín neblokuje, dokud ji majitel nepotvrdí v administraci.
 const { cenik, J, nastaveno, db, posliMail, dnes, sablony, MAJITEL, chybiVybaveni } = require("./_lib");
+const { nastavNeposilat } = require("./_rozesilka");
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -60,6 +61,9 @@ module.exports = async (req, res) => {
     console.error("Uložení rezervace selhalo", ins.status, ins.data);
     return res.status(500).json({ chyba: P("Rezervaci se nepodařilo uložit.") });
   }
+
+  // nechce novoroční přání ani prosbu o recenzi (zákon č. 480/2004 Sb.: možnost odmítnout už při rezervaci)
+  if (b.bezSdeleni === true) await nastavNeposilat([r.email], true).catch((e) => console.error("Neposílat", e));
 
   // e-maily: chyba při odeslání rezervaci nezruší
   const z = sablony.prijato(r, spocti(jazyk)), m = sablony.majitel(r, v);

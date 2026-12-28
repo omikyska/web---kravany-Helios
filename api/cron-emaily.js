@@ -3,13 +3,16 @@
 // 2) Pár dní po vrácení (RECENZE_PO_DNECH, výchozí 3) poprosí o recenzi.
 // Posílá se jen rezervacím ve stavu „potvrzeno“ a každý e-mail jen jednou.
 const { nastaveno, db, posliMail, dnes, sablony, env, MAJITEL } = require("./_lib");
+const { neposilat } = require("./_rozesilka");
 
 // majiteli = přehled pro majitele; ten chodí i u rezervací, kde zákazník nemá e-mail
-async function rozeslat(filtr, sablona, sloupec, majiteli) {
+// zakaz = adresy, na které se neposílá (prosba o recenzi je obchodní sdělení, připomínka převzetí ne)
+async function rozeslat(filtr, sablona, sloupec, majiteli, zakaz = new Set()) {
   const r = await db("rezervace?select=*&stav=eq.potvrzeno&" + (majiteli ? "" : "email=neq.&") + sloupec + "=is.null&" + filtr);
   if (!r.ok) { console.error(r.status, r.data); return 0; }
   let n = 0;
   for (const rez of r.data) {
+    if (zakaz.has(String(rez.email).toLowerCase())) continue;
     const m = sablony[sablona](rez);
     if (await posliMail({ to: majiteli ? MAJITEL() : rez.email, subject: m.subject, html: m.html, replyTo: majiteli && rez.email ? rez.email : undefined })) {
       await db("rezervace?id=eq." + rez.id, { method: "PATCH", body: { [sloupec]: new Date().toISOString() } });
@@ -31,7 +34,9 @@ module.exports = async (req, res) => {
   const majitel = await rozeslat(brzy, "startMajitel", "mail_majitel_odeslan", true);
   // prosba o recenzi: N dní po vrácení (a ještě pár dní poté, kdyby se rozesílání jeden den nespustilo)
   const p = Math.max(1, parseInt(env("RECENZE_PO_DNECH", "3"), 10) || 3);
-  const po = await rozeslat("datum_do=lte." + dnes(-p) + "&datum_do=gte." + dnes(-p - 3), "po", "mail_po_odeslan");
+  // když se seznam „neposílat“ nepodaří načíst, prosby dnes neodejdou a zkusí se to zítra
+  const zakaz = await neposilat().then((x) => new Set(x.map((a) => a.email))).catch((e) => { console.error(e.message); return null; });
+  const po = zakaz ? await rozeslat("datum_do=lte." + dnes(-p) + "&datum_do=gte." + dnes(-p - 3), "po", "mail_po_odeslan", false, zakaz) : 0;
 
   res.status(200).json({ ok: true, den: dnes(), odeslano: { start, majitel, po } });
 };

@@ -491,3 +491,13 @@ test("připomínka: den v týdnu je ve správném pádě", () => {
     assert.ok(m.html.includes("Vracíte ho " + d.replace(/\d+$/, 19 + i) + ". 7. 2027."));
   });
 });
+test("nechce obchodní sdělení: prosba o recenzi nepřijde, e-maily k rezervaci ano", async () => {
+  const { data } = await objednej({ bezSdeleni: true }); await objednej({ karavan: "burstner", email: "eva@test.cz" });
+  assert.deepEqual(stav.tab.neposilat.map((x) => [x.email, x.duvod]), [["jan@test.cz", "zadost"]]);
+  assert.equal(komu("jan@test.cz").length, 1); stav.maily.length = 0;
+  for (const r of stav.tab.rezervace) Object.assign(r, { stav: "potvrzeno", datum_od: dnes(-10), datum_do: dnes(-3) });
+  assert.equal((await volej("cron-emaily")).data.odeslano.po, 1);
+  assert.deepEqual(komu("jan@test.cz"), []); assert.equal(komu("eva@test.cz").length, 1); assert.match(stav.maily[0].html, /Obchodní sdělení/);
+  Object.assign(rez(data.id), { datum_od: dnes(3), datum_do: dnes(9) });
+  assert.equal((await volej("cron-emaily")).data.odeslano.start, 1); assert.equal(komu("jan@test.cz").length, 1);
+});

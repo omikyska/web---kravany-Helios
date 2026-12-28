@@ -187,21 +187,28 @@
   <section class="section section--tight">
     <div class="container">
       <h2>Kde karavany předáváme</h2>
-      <iframe class="map" title="Mapa, letiště Planá u Českých Budějovic" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-        src="https://www.google.com/maps?q=Leti%C5%A1t%C4%9B+Plan%C3%A1+u+%C4%8Cesk%C3%BDch+Bud%C4%9Bjovic&output=embed"></iframe>
+      <div class="map map--klik" id="mapa-google">
+        <p><strong>Letiště Planá u Českých Budějovic</strong><br>Mapu načteme od Googlu, až si ji zobrazíte. Google přitom uvidí vaši IP adresu.</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" data-src="https://www.google.com/maps?q=Leti%C5%A1t%C4%9B+Plan%C3%A1+u+%C4%8Cesk%C3%BDch+Bud%C4%9Bjovic&amp;output=embed" data-title="Mapa, letiště Planá u Českých Budějovic">Zobrazit mapu</button>
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Leti%C5%A1t%C4%9B+Plan%C3%A1+u+%C4%8Cesk%C3%BDch+Bud%C4%9Bjovic" target="_blank" rel="noopener">Navigovat na letiště</a>
+        </div>
+      </div>
     </div>
   </section>
 
   <section class="section section--tight" id="gdpr">
     <div class="container uzky">
-      <h2>Ochrana osobních údajů</h2>
+      <h2>Ochrana osobních údajů a cookies</h2>
       <div class="otazky">
         <details><summary>Kdo je správcem údajů</summary><div><p>Správcem osobních údajů je Jaroslav Mikyška, Polní 360, 370 01 Litvínovice, IČO 04887450, e-mail karavanyhelios@seznam.cz, telefon 602 432 232.</p></div></details>
-        <details><summary>Jaké údaje sbíráme a proč</summary><div><p>Jméno, e-mail, telefon a to, co nám napíšete do rezervace nebo zprávy. Používáme je k vyřízení rezervace, k odpovědím na dotazy a ke komunikaci o našich službách. U rezervací evidujeme také termín, cenu a platbu zálohy. Když platíte zálohu přes platební bránu, předáme jí vaše jméno, e-mail a částku. Údaje o platební kartě nevidíme ani neukládáme. Novinky zasíláme jen tehdy, pokud jste s tím souhlasili.</p></div></details>
-        <details><summary>Právní základ a doba uchování</summary><div><p>Údaje zpracováváme na základě souhlasu (čl. 6 odst. 1 písm. a) GDPR), plnění smlouvy (písm. b) a oprávněného zájmu (písm. f). Údaje z dotazů uchováváme nejdéle 6 měsíců a smluvní údaje po dobu trvání smluvního vztahu a po dobu, kterou stanoví zákon.</p></div></details>
-        <details><summary>Komu údaje předáváme</summary><div><p>Jen poskytovatelům služeb, kteří pro nás zajišťují provoz: hosting webu (Vercel), databáze rezervací (Supabase), odesílání e-mailů (Resend), e-mailová schránka (Seznam.cz), banka a platební brána při platbě zálohy a správce webu.</p></div></details>
-        <details><summary>Služby třetích stran na webu</summary><div><p>Při výpočtu ceny přivezení posíláme místo, které napíšete, službám OpenStreetMap a OSRM, abychom spočítali trasu. Mapa na této stránce a písmo webu se načítají od Googlu, video karavanu z YouTube až po kliknutí. Tyto služby přitom uvidí vaši IP adresu. Návštěvnost počítáme sami a bez cookies.</p></div></details>
-        <details><summary>Vaše práva</summary><div><p>Máte právo na přístup ke svým údajům, jejich opravu, výmaz, omezení zpracování a přenositelnost. Můžete také vznést námitku, odvolat souhlas a podat stížnost u Úřadu pro ochranu osobních údajů. Stačí napsat na karavanyhelios@seznam.cz.</p></div></details>
+        <details><summary>Jaké údaje sbíráme a proč</summary><div><p>Jméno, e-mail, telefon a to, co nám napíšete do rezervace nebo zprávy. Potřebujeme je k vyřízení rezervace a k odpovědi na dotaz, bez nich se vám nemůžeme ozvat. U rezervací evidujeme také termín, cenu a platbu zálohy. Když platíte zálohu přes platební bránu, předáme jí vaše jméno, e-mail a částku. Údaje o platební kartě nevidíme ani neukládáme.</p></div></details>
+        <details><summary>Novoroční přání a prosba o recenzi</summary><div><p>Svým zákazníkům občas pošleme e-mail, třeba novoroční přání nebo po vrácení karavanu prosbu o recenzi. Podle zákona je to obchodní sdělení. Odmítnete ho zaškrtnutím v rezervaci nebo kdykoliv později: stačí na takový e-mail odpovědět „Neposílat“. E-maily k vaší rezervaci přijdou i tak.</p></div></details>
+        <details><summary>Právní základ a doba uchování</summary><div><p>Údaje k rezervaci a platbě potřebujeme kvůli smlouvě s vámi (čl. 6 odst. 1 písm. b) GDPR) a doklady kvůli zákonu (písm. c). Odpovědi na dotazy, e-maily zákazníkům a počítání návštěvnosti jsou náš oprávněný zájem (písm. f).</p><p>Dotazy uchováváme nejdéle 6 měsíců. Údaje k pronájmu po dobu jeho trvání a potom tak dlouho, jak vyžaduje zákon nebo jak dlouho z něj mohou vzniknout nároky. Kontakt na zákazníka pro občasné e-maily, dokud je neodmítne.</p></div></details>
+        <details><summary>Komu údaje předáváme</summary><div><p>Jen poskytovatelům služeb, kteří pro nás zajišťují provoz: hosting webu (Vercel), databáze rezervací (Supabase), odesílání e-mailů (Resend), e-mailová schránka (Seznam.cz), banka a platební brána při platbě zálohy a správce webu. Rezervace karavanu Dethleffs Camper Life vidí také člověk, který ho v Jindřichově Hradci předává.</p><p>Vercel, Supabase a Resend jsou firmy ze zemí mimo Evropskou unii. Předávání údajů chrání standardní smluvní doložky schválené Evropskou komisí.</p></div></details>
+        <details id="cookies"><summary>Cookies a návštěvnost</summary><div><p>Tento web žádné cookies neukládá, proto na něm není lišta se souhlasem. Uložit je může až Google, když si sami zobrazíte mapu na této stránce nebo pustíte video karavanu z YouTube.</p><p>Návštěvnost počítáme sami: zapíšeme stránku, odkud jste přišli, typ zařízení a anonymní značku, která se každý den mění. IP adresu neukládáme.</p></div></details>
+        <details><summary>Služby třetích stran na webu</summary><div><p>Při výpočtu ceny přivezení posíláme místo, které napíšete, službám OpenStreetMap a OSRM, abychom spočítali trasu. Mapu s trasou pak načteme z OpenStreetMap a Cloudflare. Písmo webu se načítá od Googlu, mapa na této stránce a video z YouTube až po kliknutí. Tyto služby přitom uvidí vaši IP adresu.</p></div></details>
+        <details><summary>Vaše práva</summary><div><p>Máte právo na přístup ke svým údajům, jejich opravu, výmaz, omezení zpracování a přenositelnost. Můžete také vznést námitku, proti občasným e-mailům kdykoliv a bez důvodu. Stačí napsat na karavanyhelios@seznam.cz. Stížnost můžete podat u Úřadu pro ochranu osobních údajů, <a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>.</p></div></details>
       </div>
     </div>
   </section>
@@ -245,7 +252,7 @@
     </div>
     <div class="footer-bottom">
       <span>© <span id="year">2026</span> Jaroslav Mikyška, IČO 04887450</span>
-      <span><a href="kontakt.html#gdpr">Ochrana osobních údajů</a>, <a href="admin.html" rel="nofollow">administrace</a></span>
+      <span><a href="kontakt.html#gdpr">Osobní údaje a cookies</a>, <a href="admin.html" rel="nofollow">administrace</a></span>
     </div>
   </div>
 </footer>

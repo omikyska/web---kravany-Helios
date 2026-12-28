@@ -19,10 +19,12 @@
     if (leafletSlib) return leafletSlib;
     leafletSlib = new Promise(function (ok, ko) {
       var css = document.createElement("link");
-      css.rel = "stylesheet"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
+      css.rel = "stylesheet"; css.crossOrigin = "anonymous"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
+      css.integrity = "sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==";
       document.head.appendChild(css);
       var s = document.createElement("script");
-      s.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
+      s.crossOrigin = "anonymous"; s.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
+      s.integrity = "sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==";
       s.onload = function () { ok(window.L); };
       s.onerror = ko;
       document.head.appendChild(s);
@@ -53,7 +55,7 @@
       "</div>" +
       '<p class="pr-stav" aria-live="polite"></p>' +
       '<ul class="pr-nabidka" hidden></ul>' +
-      '<div class="pr-mapa" aria-hidden="true"></div>' +
+      '<div class="pr-mapa" role="region" aria-label="' + P("Mapa trasy") + '"><p>' + P("Tady uvidíte trasu na mapě a pod ní cenu cesty.") + "</p></div>" +
       '<div class="pr-vysledek" hidden></div>';
     var input = root.querySelector(".pr-input"), nabidka = root.querySelector(".pr-nabidka"),
         stav = root.querySelector(".pr-stav"), mapaEl = root.querySelector(".pr-mapa"), vysl = root.querySelector(".pr-vysledek");
@@ -61,19 +63,26 @@
 
     function zprava(t, chyba) { stav.textContent = t || ""; stav.classList.toggle("pr-stav--chyba", !!chyba); }
 
-    nactiLeaflet().then(function (L) {
-      mapa = L.map(mapaEl, { scrollWheelZoom: false, attributionControl: true }).setView([START.lat, START.lon], 7);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap" }).addTo(mapa);
-      vrstva = L.layerGroup().addTo(mapa);
-      kresliStart();
-      if (aktualni && aktualni.trasa) kresliTrasu(aktualni);
-    }).catch(function () { mapaEl.hidden = true; });
+    // Mapa se načítá odjinud (Cloudflare, OpenStreetMap), proto až když si zákazník cestu spočítá.
+    function ukazMapu(v) {
+      nactiLeaflet().then(function (L) {
+        if (v !== aktualni) return;
+        if (!mapa) {
+          mapaEl.textContent = "";
+          mapa = L.map(mapaEl, { scrollWheelZoom: false, attributionControl: true }).setView([START.lat, START.lon], 7);
+          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18, attribution: "© OpenStreetMap" }).addTo(mapa);
+          vrstva = L.layerGroup().addTo(mapa);
+        }
+        mapa.invalidateSize();
+        kresliTrasu(v);
+      }).catch(function () { mapaEl.hidden = true; });
+    }
 
     function kresliStart() {
       if (!mapa) return;
       vrstva.clearLayers();
       window.L.circleMarker([START.lat, START.lon], { radius: 8, color: "#fff", weight: 3, fillColor: "#0f3350", fillOpacity: 1 })
-        .bindTooltip(P("Odtud karavan vezeme: letiště Planá u Č. Budějovic"), { permanent: !aktualni, direction: "top" }).addTo(vrstva);
+        .bindTooltip(P("Odtud karavan vezeme: letiště Planá u Č. Budějovic"), { direction: "top" }).addTo(vrstva);
     }
     function kresliTrasu(v) {
       if (!mapa) return;
@@ -101,7 +110,7 @@
       aktualni = v;
       zprava("");
       vysl.hidden = !v;
-      if (v) { kresliCenu(v); kresliTrasu(v); }
+      if (v) { kresliCenu(v); ukazMapu(v); }
       if (o.onZmena) o.onZmena(v);
     }
 

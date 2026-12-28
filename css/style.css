@@ -305,6 +305,7 @@ thead .num { white-space: normal; }
 .pr-stav { margin: 0; color: var(--muted); } .pr-stav:empty { display: none; }
 .pr-stav--chyba { color: var(--chyba); font-weight: 600; }
 .pr-mapa { height: 270px; border-radius: var(--r); overflow: hidden; background: var(--obloha); z-index: 0; }
+.pr-mapa > p { height: 100%; margin: 0; padding: 24px; display: grid; place-items: center; text-align: center; color: var(--muted); }
 .pr-vysledek .cedule { max-width: none; }
 .pr-pozn { margin: 10px 0 0; font-size: .94rem; color: var(--muted); }
 .pr-vysledek .btn { margin-top: 12px; }
@@ -314,6 +315,7 @@ thead .num { white-space: normal; }
 /* ---------- recenze ---------- */
 .recenze { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--mezera); margin-top: 28px; }
 .review { margin: 0; }
+.form-hint.recenze-puvod { margin-top: 22px; }
 .stars { color: #9a5f00; letter-spacing: 2px; font-size: 1.1rem; margin-bottom: 8px; }
 .stars-off { color: var(--linka); }
 /* uvozovka visí před textem, řádky pod sebou začínají na stejné hraně */
@@ -370,6 +372,9 @@ textarea { min-height: 110px; resize: vertical; }
 .contact-rows > div { display: grid; grid-template-columns: 180px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--linka); }
 .contact-rows dt { font-weight: 700; color: var(--noc); } .contact-rows dd { margin: 0; }
 .map { border: 0; width: 100%; height: 380px; border-radius: var(--r); display: block; }
+.map--klik { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px; padding: 24px; text-align: center; background: var(--obloha); }
+.map--klik p { margin: 0; max-width: 34em; }
+.map--klik .btn-row { flex-direction: column; align-items: center; gap: 14px; }
 @media (max-width: 620px) { .contact-rows > div { grid-template-columns: 1fr; gap: 0; } }
 
 /* ---------- kalendář ---------- */

@@ -1,5 +1,10 @@
 // Vyrobeno příkazem node nastroje/preloz.js, ručně neupravovat. Texty se mění v nastroje/preklady-skripty.js.
 (function (s) { if (typeof module !== "undefined" && module.exports) module.exports = s; else (window.HeliosSlovnik = window.HeliosSlovnik || {}).en = s; })({
+ "Tady uvidíte trasu na mapě a pod ní cenu cesty.": "You will see the route on the map here and the price below it.",
+ "Mapa, letiště Planá u Českých Budějovic": "Map, Planá airport near České Budějovice",
+ "Mapa trasy": "Route map",
+ "Obchodní sdělení. Pokud podobné e-maily nechcete, stačí odpovědět „Neposílat“.": "Commercial message. If you do not want e-mails like this, just reply “Neposílat” (do not send).",
+ "Pronájem je na určitý termín, proto u něj podle § 1837 občanského zákoníku neplatí čtrnáctidenní lhůta pro odstoupení od smlouvy. Spory mimosoudně řeší Česká obchodní inspekce, coi.gov.cz/informace-o-adr.": "The hire is for specific dates, so under Section 1837 of the Czech Civil Code the 14-day right of withdrawal does not apply. Disputes can be settled out of court by the Czech Trade Inspection Authority, coi.gov.cz/informace-o-adr.",
  "Dobrý den,": "Hello,",
  "na vaši žádost jsme zrušili rezervaci karavanu {karavan} na termín {od} až {do}.": "as you asked, we have cancelled your booking of the caravan {karavan} from {od} to {do}.",
  "moc nás to mrzí, ale musíme zrušit vaši rezervaci karavanu {karavan} na termín {od} až {do}. Karavan není v pořádku a do vašeho termínu ho nestihneme opravit.": "we are very sorry, but we have to cancel your booking of the caravan {karavan} from {od} to {do}. The caravan needs a repair and we will not be able to finish it before your trip.",
