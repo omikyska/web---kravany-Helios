@@ -19,7 +19,7 @@ function podobneJmeno(a, b) {
 }
 
 // Spojí záznamy stejného člověka: stejný e-mail, nebo stejný telefon a podobné jméno
-// (jiné jméno na stejném telefonu je jiný člověk, třeba z jedné rodiny). Kdo má jen jméno, spojí se podle celého jména.
+// (jiné jméno na stejném telefonu je jiný člověk, třeba z jedné rodiny). Kdo má jen jméno (nebo místo telefonu vymyšlené číslo), spojí se podle celého jména.
 function spoj(seznam) {
   const otec = seznam.map((_, i) => i);
   const koren = (i) => { while (otec[i] !== i) i = otec[i] = otec[otec[i]]; return i; };
@@ -32,7 +32,7 @@ function spoj(seznam) {
     });
     const j = bezHacku(z.jmeno); if (j && !jmena.has(j)) jmena.set(j, i);
   });
-  seznam.forEach((z, i) => { if (!z.emaily.length && !z.telefony.length) { const j = jmena.get(bezHacku(z.jmeno)); if (j != null) spojit(j, i); } });
+  seznam.forEach((z, i) => { if (!z.emaily.length && !z.telefony.some(klicTel)) { const j = jmena.get(bezHacku(z.jmeno)); if (j != null) spojit(j, i); } });
   const lide = new Map();
   seznam.forEach((z, i) => { const k = koren(i); lide.set(k, (lide.get(k) || []).concat(z)); });
   return [...lide.values()].map((s) => ({

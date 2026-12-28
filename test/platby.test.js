@@ -204,6 +204,13 @@ test("zákazníci: při potvrzení administrace řekne, jestli už u nás zákaz
   assert.equal((await admin("rezervace.stav", { id: r.id, stav: "potvrzeno" })).data.potvrzena, false);
 });
 
+test("zákazníci: víc karavanů na jedno jméno s vymyšleným telefonem je jeden člověk", async () => {
+  const f = { datum_od: dnes(60), datum_do: dnes(63), telefon: "1234", email: "", stav: "potvrzeno", jmeno: "Dvorakovi" };
+  for (const karavan of ["eriba", "knaus", "ctrend"]) await admin("rezervace.uloz", { ...f, karavan });
+  await admin("rezervace.uloz", { ...f, karavan: "camper", jmeno: "Malý" });
+  const z = await zak(); assert.equal(z.length, 2); assert.equal(z.find((x) => x.jmeno === "Dvorakovi").pujceni.length, 3);
+});
+
 test("zákazníci: bez přihlášení nic", async () => {
   process.env.ADMIN_EMAILY = "jiny@test.cz";
   try { for (const a of ["seznam", "nahraj", "smaz"]) assert.equal((await admin("zakaznici." + a, { radky: [{ jmeno: "X" }] })).status, 401); } finally { process.env.ADMIN_EMAILY = "admin@test.cz"; }
