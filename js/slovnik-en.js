@@ -139,7 +139,7 @@
  "Čeká na zálohu": "Awaiting deposit",
  "brzy se může uvolnit": "may become available soon",
  "V tomto termínu obsazeno": "Booked for these dates",
- "Volno od {datum}": "Available from {datum}",
+ "Volno od {datum}": "Free from {datum}",
  "/ den": "/ day",
  "Přidat": "Add",
  "váš termín": "your dates",

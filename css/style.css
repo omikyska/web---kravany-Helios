@@ -492,8 +492,9 @@ textarea { min-height: 110px; resize: vertical; }
 }
 @media (max-width: 620px) {
   .b-fl { grid-template-columns: 92px 1fr; gap: 12px; align-items: start; } .b-fl img { width: 92px; height: 74px; }
-  .b-fl-body { grid-template-columns: 1fr auto; padding: 0; gap: 0 10px; } .b-fl-body h3, .b-fl-body > small { grid-column: 1 / -1; }
-  .b-fl-body > p { grid-column: 1; grid-row: 3; text-align: left; } .b-fl-body > .btn, .b-fl-body > .btn-link { grid-column: 2; grid-row: 3; min-width: 84px; }
+  .b-fl-body { grid-template-columns: minmax(0, 1fr) auto; padding: 0; gap: 0 10px; } .b-fl-body h3, .b-fl-body > small { grid-column: 1 / -1; }
+  .b-fl-body > p { grid-column: 1; grid-row: 3; text-align: left; } .b-fl-body > .btn { grid-column: 2; grid-row: 3; min-width: 84px; padding-inline: 10px; }
+  .b-fl-body > .b-fl-busy { grid-column: 1 / -1; } .b-fl-body > .btn-link { grid-column: 1 / -1; grid-row: 4; justify-self: start; min-height: 40px; }
   .b-extras { grid-template-columns: 1fr; } .b-hotovo { padding: 24px 18px; }
 }
 @media (max-width: 360px) { .b-volba button { flex-wrap: wrap; gap: 0 12px; } .b-km { grid-template-columns: minmax(0, 1fr); } .b-fl { grid-template-columns: 64px minmax(0, 1fr); gap: 10px; } .b-fl img { width: 64px; height: 58px; } .b-fl-body { grid-template-columns: minmax(0, 1fr) auto; } .b-fl-body > .btn { min-width: 0; padding: 8px 11px; } .b-fl-price { font-size: 1.08rem; } }
