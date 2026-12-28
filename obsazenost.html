@@ -6,6 +6,10 @@
   <title>Rezervace karavanu: volný termín a cena | Karavany Helios</title>
   <meta name="description" content="Vyberte v kalendáři dny a hned uvidíte volné karavany a cenu i s příslušenstvím a přivezením. Rezervace karavanu online, České Budějovice.">
   <link rel="canonical" href="https://www.karavanyhelios.cz/obsazenost.html">
+  <link rel="alternate" hreflang="cs" href="https://www.karavanyhelios.cz/obsazenost.html">
+  <link rel="alternate" hreflang="en" href="https://www.karavanyhelios.cz/en/obsazenost.html">
+  <link rel="alternate" hreflang="de" href="https://www.karavanyhelios.cz/de/obsazenost.html">
+  <link rel="alternate" hreflang="x-default" href="https://www.karavanyhelios.cz/obsazenost.html">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="cs_CZ">
   <meta property="og:site_name" content="Karavany Helios">
@@ -39,8 +43,10 @@
       <span class="logo-text">Karavany Helios<small>půjčovna, České Budějovice</small></span>
     </a>
     <a href="tel:+420602432232" class="nav-tel" aria-label="Zavolat 602 432 232">602 432 232</a>
+    <div class="jazyky" role="group" aria-label="Jazyk, language, Sprache"><a href="/obsazenost.html" lang="cs" hreflang="cs" aria-current="true"><abbr title="Čeština">CZ</abbr></a><a href="/en/obsazenost.html" lang="en" hreflang="en"><abbr title="English">EN</abbr></a><a href="/de/obsazenost.html" lang="de" hreflang="de"><abbr title="Deutsch">DE</abbr></a></div>
     <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="menu">Menu</button>
     <ul class="menu" id="menu">
+      <li class="menu-jazyky"><a href="/obsazenost.html" lang="cs" hreflang="cs" aria-current="true">Čeština</a><a href="/en/obsazenost.html" lang="en" hreflang="en">English</a><a href="/de/obsazenost.html" lang="de" hreflang="de">Deutsch</a></li>
       <li><a href="karavany.html" data-page="karavany">Karavany</a></li>
       <li><a href="cenik.html" data-page="cenik">Ceník</a></li>
       <li><a href="prislusenstvi.html" data-page="prislusenstvi">Příslušenství</a></li>
@@ -69,7 +75,7 @@
             <h2 id="n-termin"><span>1</span>Kdy pojedete</h2>
             <p class="b-rozsah" id="b-rozsah" hidden></p>
             <div id="calendar" class="calendar"></div>
-            <p class="b-brzy" id="b-brzy" hidden><strong>Jedete už dnes nebo zítra?</strong> Rezervace z webu potvrzujeme do 24 hodin, proto raději rovnou zavolejte: <a href="tel:+420602432232">602 432 232</a>.</p>
+            <p class="b-brzy" id="b-brzy" hidden><strong>Jedete už dnes nebo zítra?</strong> Rezervaci z webu musíme nejdřív potvrdit, proto raději rovnou zavolejte: <a href="tel:+420602432232">602 432 232</a>.</p>
             <label class="b-check" id="b-vecer-wrap"><input type="checkbox" id="b-vecer"> <span>Karavan převezmu až po 18:00<small>První den vám pak neúčtujeme.</small></span></label>
             <details class="b-prehled" id="prehled">
               <summary>Kdy je který karavan volný (přehled po měsících)</summary>
@@ -89,10 +95,11 @@
             <div class="b-extras" id="b-extras"></div>
             <div class="b-km">
               <h3>Kde karavan převezmete</h3>
-              <p>Předáváme na letišti v Plané u Českých Budějovic, Dethleffs Camper Life v Jindřichově Hradci. Nebo vám karavan přivezeme za 18 Kč / km a po pobytu ho zdarma odvezeme.</p>
+              <p>Předáváme na letišti v Plané u Českých Budějovic, Dethleffs Camper Life v Jindřichově Hradci. Nebo vám karavan přivezeme za 18 Kč / km.</p>
               <div class="b-volba" role="group" aria-label="Převzetí karavanu">
-                <button type="button" data-prist="0" class="active" aria-pressed="true">Vyzvednu si ho</button>
-                <button type="button" data-prist="1" aria-pressed="false">Přivezte mi ho</button>
+                <button type="button" data-prist="0" class="active" aria-pressed="true">Vyzvednu si ho<small>zdarma</small></button>
+                <button type="button" data-prist="1" aria-pressed="false">Jen přivézt<small>cesta tam a zpět</small></button>
+                <button type="button" data-prist="2" aria-pressed="false">Přivézt i odvézt<small>2× tam a zpět</small></button>
               </div>
               <div id="b-pristaveni" hidden></div>
             </div>
@@ -129,7 +136,7 @@
           <div class="b-odeslat">
             <p class="b-alert" id="s-alert" role="alert" hidden></p>
             <button class="btn btn-brown" type="submit" id="s-submit">Odeslat rezervaci</button>
-            <p class="form-hint">Do 24 hodin rezervaci potvrdíme a pošleme údaje k záloze. Odesláním souhlasíte s <a href="podminky.html" target="_blank" rel="noopener">obchodními podmínkami</a>. Jak nakládáme s vašimi údaji, najdete v <a href="kontakt.html#gdpr" target="_blank" rel="noopener">ochraně osobních údajů</a>.</p>
+            <p class="form-hint">Rezervaci vám potvrdíme e-mailem a pošleme údaje k záloze. Odesláním souhlasíte s <a href="podminky.html" target="_blank" rel="noopener">obchodními podmínkami</a>. Jak nakládáme s vašimi údaji, najdete v <a href="kontakt.html#gdpr" target="_blank" rel="noopener">ochraně osobních údajů</a>.</p>
           </div>
         </section>
       </form>
@@ -186,6 +193,7 @@
   </div>
 </footer>
 
+<script src="js/jazyk.js"></script>
 <script src="js/karavany.js"></script>
 <script src="js/cenik.js"></script>
 <script src="js/obsazenost.js"></script>

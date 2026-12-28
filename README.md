@@ -33,7 +33,7 @@ Fotky karavanů jsou vlastní (převzaté ze starého webu karavanyhelios.cz a u
 - `api/obsazenost.js` – obsazené dny a dny čekající na zálohu pro kalendář (bez osobních údajů)
 - `api/rezervace.js` – uloží rezervaci, pošle zákazníkovi „počítáme s vámi“ a upozornění majiteli
 - `api/platba.js`, `api/kontrola.js`, `api/_platby.js` – zálohy: platební údaje, QR kód, karta, párování plateb, rušení nezaplacených (viz **Platby**)
-- `api/cron-emaily.js` – každý den ráno (viz `vercel.json`) pošle připomínku 2 dny před převzetím a den po vrácení prosbu o recenzi
+- `api/cron-emaily.js` – každý den ráno (viz `vercel.json`) pošle zákazníkovi i majiteli připomínku 3 dny před převzetím a 3 dny po vrácení prosbu o recenzi
 - tabulka `rezervace` v `supabase/schema.sql`; databáze sama nedovolí dvě rezervace stejného karavanu přes sebe
 
 Stavy rezervace (mění se v administraci, viz níže):
@@ -55,7 +55,8 @@ Nastavení (jednorázově):
    - `WEB_URL` – např. `https://www.karavanyhelios.cz`
    - `CRON_SECRET` – libovolné dlouhé náhodné heslo
    - `GOOGLE_RECENZE_URL` – (nepovinné) odkaz „napsat recenzi“ z Firemního profilu Google; v e-mailu po pobytu se pak ukáže tlačítko
-   - `PRIPOMENUTI_DNI` – (nepovinné) kolik dní před převzetím poslat připomínku, výchozí 2
+   - `PRIPOMENUTI_DNI` – (nepovinné) kolik dní před převzetím poslat připomínku, výchozí 3
+   - `SPRAVCI_KARAVANU` – (nepovinné) kdo spravuje rezervace jen jednoho karavanu, zapisuje se `e-mail:karavan`, víc lidí oddělit čárkou. Karavany: `burstner`, `ctrend`, `knaus`, `camper`, `eriba`. Účet s heslem se zakládá v Supabase → Authentication → Users
    - `RECENZE_PO_DNECH` – (nepovinné) kolik dní po vrácení poslat prosbu o recenzi, výchozí 3
 4. Deployments → Redeploy, aby se proměnné načetly.
 
@@ -103,11 +104,20 @@ Testy: `npm install` a `node --test test/platby.test.js test/seo.test.js`. Nic n
 - Strukturovaná data (schema.org) má každá stránka: `index.html` a `kontakt.html` firmu, stránky karavanů cenu, rozměry a fotky, `cenik.html` časté otázky, články autora a datum. **Když změníte cenu, otázku nebo fotky, změňte je i v těchto datech** (`<script type="application/ld+json">` v hlavičce). Jestli to sedí, pozná `node --test test/seo.test.js`.
 - Každý karavan má vlastní stránku ve složce `karavany/`. Náhledy fotek jsou v ní napsané přímo v HTML, aby je viděl i Seznam.
 - `404.html` – stránka pro adresy, které neexistují.
-- `/sitemap.xml` – mapa webu pro vyhledávače; tvoří ji `api/sitemap.js` (pevné stránky + publikované články). Při přidání nové stránky ji dopsat do seznamu `STRANKY` v tomto souboru.
+- `/sitemap.xml` – mapa webu pro vyhledávače; tvoří ji `api/sitemap.js` (pevné stránky + publikované články). Při přidání nové stránky ji dopsat do seznamu `STRANKY` v tomto souboru i v `nastroje/preloz.js`.
 - `robots.txt` – vyhledávače nechodí do `/api/` a do administrace.
 - Zkušební adresa `webkravanyhelios.vercel.app` posílá hlavičku `X-Robots-Tag: noindex` (vercel.json), aby ji Google neindexoval jako kopii webu. Na `www.karavanyhelios.cz` se to netýká.
 - Ve Vercelu nastavit `www.karavanyhelios.cz` jako hlavní doménu (Settings → Domains), `karavanyhelios.cz` na ni přesměrovat.
 - Po přepnutí domény: v Google Search Console odeslat `https://www.karavanyhelios.cz/sitemap.xml`. Seznam si mapu webu najde sám v `robots.txt`.
+
+## Angličtina a němčina
+
+- Anglické a německé stránky jsou ve složkách `en/` a `de/`. **Ručně se neupravují**, vyrábí je příkaz `node nastroje/preloz.js` z českých stránek.
+- Po každé změně českého textu: spustit `node nastroje/preloz.js`. Když některá věta nemá překlad, příkaz ji vypíše a nic neuloží. Překlad se doplní do `nastroje/preklady-stranky.js` (texty stránek) nebo `nastroje/preklady-skripty.js` (kalendář, rezervace, e-maily). Že je všechno přeložené, hlídá i `node --test test/seo.test.js`.
+- Ceny v překladech jsou jako `{k1}`, `{k2}` a berou se z české stránky, při zdražení se tedy překlad nemění.
+- E-maily zákazníkovi chodí v jazyce, ve kterém si rezervoval (sloupec `jazyk` v tabulce `rezervace`).
+- Články z administrace jsou jen česky. Akční nabídka se v angličtině a němčině ukáže, jen když má překlad v `nastroje/preklady-skripty.js`; recenze bez překladu zůstane česky. Kempy z administrace mají pole pro všechny tři jazyky.
+- Závazné jsou české obchodní podmínky, překlad na to upozorňuje.
 
 ## Vzhled: na co dát pozor při úpravách
 
@@ -126,7 +136,10 @@ Co v ní jde dělat:
 - **Rezervace** – přehled nadcházejících, čekajících, proběhlých a zrušených; potvrdit (zákazníkovi odejde e-mail s údaji k záloze), označit zálohu jako zaplacenou, zrušit, upravit, přidat rezervaci z telefonu, zablokovat termín (servis). Vše se hned propíše do kalendáře na webu.
 - **Zákazníci** – jedna tabulka, každý člověk v ní je jednou. Noví se berou sami z rezervací se zaplacenou zálohou, staří se nahrají tlačítkem **Nahrát staré zákazníky** (CSV z Webnode: Data z formulářů → Více → Export dat, nebo řádky zkopírované z Excelu) a ukládají se do tabulky `stari_zakaznici`. Za stejného člověka se bere stejný e-mail, nebo stejný telefon a podobné jméno (`api/_zakaznici.js`). Jde filtrovat podle roku, kopírovat e-maily a stáhnout Excel.
 - **Akce** – akční nabídky na úvodní stránce: přidat, upravit, skrýt, smazat, nastavit „platí do“.
+- **Kempy** (záložka Články a kempy) – najít kemp podle názvu, web předvyplní popis a fotky z webu kempu. Popis jde upravit, fotky mazat a přidávat, po zveřejnění je kemp na stránce Kam vyrazit.
 - **Články** – napsat článek s fotkami, náhled vedle, uložit jako koncept nebo publikovat. Publikovaný článek je na stránce Kam vyrazit a na vlastní adrese `/clanky/<adresa>`, kterou najde i Google (je i v mapě webu).
+
+Na telefonu jde administraci přidat na plochu (`admin.webmanifest`): Android nabídka prohlížeče → Přidat na plochu, iPhone Safari → Sdílet → Přidat na plochu.
 
 Soubory: `admin.html`, `js/admin.js`, `css/admin.css`, `api/admin.js` (server, kontroluje přihlášení), `api/verejne.js` (akce a články pro web), `api/clanek.js` + `clanek.html` (stránka článku), `js/clanek-format.js` (formátování textu článku).
 

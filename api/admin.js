@@ -2,10 +2,11 @@
 // GET  /api/admin            → veřejné nastavení pro přihlášení (adresa Supabase a veřejný klíč)
 // POST /api/admin  { akce: "...", ... } s hlavičkou Authorization: Bearer <token z přihlášení>
 // Pustí jen přihlášené účty, jejichž e-mail je v proměnné ADMIN_EMAILY.
-const { cenik, nastaveno, db, posliMail, dnes, sablony, env, overAdmina, volneVybaveni, chybiVybaveni } = require("./_lib");
+const { cenik, J, nastaveno, db, posliMail, dnes, sablony, env, overAdmina, volneVybaveni, chybiVybaveni } = require("./_lib");
 const P = require("./_platby");
 const BE = require("./_banka_email");
 const Z = require("./_zakaznici");
+const K = require("./_kempy");
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const STAVY = ["poptavka", "ceka_zaloha", "potvrzeno", "zruseno", "blokace"];
@@ -15,7 +16,7 @@ const datumNeboNull = (s) => (ISO.test(String(s || "")) ? s : null);
 function chyba(res, status, text) { return res.status(status).json({ chyba: text }); }
 
 // ---------- rezervace ----------
-async function rezervaceSeznam(b) {
+async function rezervaceSeznam(b, jen) {
   const f = b.filtr || "aktualni";
   let q = "rezervace?select=*&order=datum_od.asc";
   if (f === "aktualni") q += "&datum_do=gte." + dnes() + "&stav=neq.zruseno";
@@ -25,7 +26,7 @@ async function rezervaceSeznam(b) {
   else if (f === "obdobi" && ISO.test(b.od || "") && ISO.test(b.az || "")) q = "rezervace?select=*&order=datum_od.asc&stav=neq.zruseno&datum_od=lte." + b.az + "&datum_do=gt." + b.od + "&limit=1000";
   else if (f === "zrusene") q = "rezervace?select=*&order=datum_od.desc&stav=eq.zruseno&limit=200";
   else q = "rezervace?select=*&order=datum_od.desc&limit=500";
-  const x = await db(q);
+  const x = await db(q + (jen ? "&karavan=eq." + jen : ""));
   if (!x.ok) return x;
   // k_vraceni = kolik peněz od zákazníka má majitel, i když rezervace neplatí
   const v = await P.kVraceni(x.data).catch((e) => { console.error("k vrácení", e.message); return {}; });
@@ -66,15 +67,17 @@ function rezervaceZTela(b) {
     poznamka: txt(b.poznamka, 2000),
     prislusenstvi: Array.isArray(b.prislusenstvi) ? b.prislusenstvi.filter((id) => cenik.CENIK.prislusenstvi.some((p) => p.id === id)) : [],
     pristaveni_km: Math.max(0, Math.min(5000, Math.round(+b.pristaveni_km || 0))),
-    vecerni_prevzeti: !!b.vecerni_prevzeti
+    pristaveni_odvoz: !!b.pristaveni_odvoz && +b.pristaveni_km > 0,
+    vecerni_prevzeti: !!b.vecerni_prevzeti,
+    jazyk: J.jazyk(String(b.jazyk || "cs"))
   };
   if (!cenik.CENIK.karavany[r.karavan]) return { chyba: "Vyberte karavan." };
   if (!ISO.test(r.datum_od) || !ISO.test(r.datum_do) || r.datum_do <= r.datum_od) return { chyba: "Neplatný termín: vrácení musí být až po převzetí." };
-  if (r.stav === "blokace") { if (!r.jmeno) r.jmeno = "Blokace termínu"; r.telefon = r.telefon || "-"; }
-  else if (!r.jmeno || !r.telefon) return { chyba: "Vyplňte jméno a telefon zákazníka." };
+  if (r.stav === "blokace") { if (!r.jmeno) r.jmeno = "Blokace termínu"; }
+  else if (!r.jmeno) return { chyba: "Vyplňte jméno zákazníka." }; // telefon ani e-mail nejsou povinné
   if (r.email && !/^\S+@\S+\.\S+$/.test(r.email)) return { chyba: "E-mail nemá správný tvar." };
   // cena: zadaná ručně, jinak spočítaná podle ceníku
-  const v = cenik.spocitej({ karavan: r.karavan, od: r.datum_od, do: r.datum_do, prislusenstvi: r.prislusenstvi, km: r.pristaveni_km, vecer: r.vecerni_prevzeti });
+  const v = cenik.spocitej({ karavan: r.karavan, od: r.datum_od, do: r.datum_do, prislusenstvi: r.prislusenstvi, km: r.pristaveni_km, odvoz: r.pristaveni_odvoz, vecer: r.vecerni_prevzeti });
   r.cena = b.cena === "" || b.cena == null ? (r.stav === "blokace" ? null : v.celkem) : Math.max(0, Math.round(+b.cena || 0));
   r.zaloha = r.cena ? cenik.zaloha(r.cena) : null;
   return { r };
@@ -125,6 +128,7 @@ async function rezervaceStav(b, web) {
   if (mailem && (!predmet || !text)) return { status: 400, data: { chyba: "Vyplňte předmět i text e-mailu, nebo jeho poslání vypněte." } };
   let zmena = { stav: b.stav };
   if (b.stav === "poptavka") zmena.zruseno_proc = null;
+  if (b.stav === "zruseno") zmena.zruseno_proc = b.duvod === "zakaznik" ? "zakaznik" : null; // zákazníkovi záloha propadá
   if (b.stav === "potvrzeno" || b.stav === "ceka_zaloha") {
     const p = await db("rezervace?select=*&id=eq." + id);
     const rr = p.ok && p.data[0];
@@ -156,7 +160,7 @@ async function rezervaceStav(b, web) {
   if (r && b.stav === "ceka_zaloha") mail = await P.posliZalohu(r, web);
   if (r && b.stav === "zruseno") await P.zrusKarty(id).catch((e) => console.error(e.message));
   if (r && mailem && r.email) {
-    const m = sablony.zruseno(predmet, text);
+    const m = sablony.zruseno(predmet, text, r.jazyk);
     mail = await posliMail({ to: r.email, subject: m.subject, html: m.html });
   }
   const vratit = r && b.stav === "zruseno" ? (await P.kVraceni([r]).catch(() => ({})))[r.id] : 0;
@@ -334,11 +338,22 @@ module.exports = async (req, res) => {
 
   const b = req.body || {};
   const id = parseInt(b.id, 10);
+  // správce jednoho karavanu: jen rezervace svého karavanu, nic jiného
+  const jen = admin.karavan;
+  if (jen) {
+    if (!["ja", "rezervace.seznam", "rezervace.uloz", "rezervace.stav", "vybaveni.volne"].includes(b.akce)) return chyba(res, 403, "Tohle váš účet nemůže.");
+    if (b.akce === "rezervace.uloz" && b.karavan !== jen) return chyba(res, 403, "Můžete upravovat jen rezervace svého karavanu.");
+    if (id && /^rezervace\./.test(b.akce)) {
+      const x = await db("rezervace?select=karavan&id=eq." + id);
+      if (!x.ok) return chyba(res, 500, "Načtení se nepovedlo.");
+      if (!x.data[0] || x.data[0].karavan !== jen) return chyba(res, 403, "Můžete upravovat jen rezervace svého karavanu.");
+    }
+  }
   const web = "https://" + req.headers.host; // odkaz na platbu vede na web, ze kterého se rezervace potvrzuje
   let out;
   switch (b.akce) {
-    case "ja": out = { status: 200, data: { email: admin.email } }; break;
-    case "rezervace.seznam": { const x = await rezervaceSeznam(b); out = { status: x.ok ? 200 : 500, data: x.ok ? { rezervace: x.data } : { chyba: "Načtení se nepovedlo." } }; break; }
+    case "ja": out = { status: 200, data: { email: admin.email, karavan: jen } }; break;
+    case "rezervace.seznam": { const x = await rezervaceSeznam(b, jen); out = { status: x.ok ? 200 : 500, data: x.ok ? { rezervace: x.data } : { chyba: "Načtení se nepovedlo." } }; break; }
     case "rezervace.uloz": out = await rezervaceUloz(b, web); break;
     case "rezervace.stav": out = await rezervaceStav(b, web); break;
     case "rezervace.vraceno": out = await zalohaVracena(b); break;
@@ -351,6 +366,7 @@ module.exports = async (req, res) => {
     case "clanky.seznam": { const x = await db("clanky?select=*&order=datum.desc,id.desc"); out = { status: x.ok ? 200 : 500, data: { clanky: x.data } }; break; }
     case "clanky.uloz": out = await clanekUloz(b); break;
     case "clanky.smaz": { const x = await db("clanky?id=eq." + id, { method: "DELETE" }); out = { status: x.ok ? 200 : 500, data: { ok: x.ok } }; break; }
+    case "kempy.seznam": case "kempy.uloz": case "kempy.smaz": case "kempy.hledej": case "kempy.priprav": case "kempy.foto": out = await K.akce(b); break;
     case "recenze.seznam": { const x = await db("recenze?select=*&order=poradi.asc,id.asc"); out = x.ok ? { status: 200, data: { recenze: x.data } } : { status: 500, data: { chyba: x.status === 404 ? "V databázi chybí tabulka recenze. Spusťte v Supabase SQL z README (část Recenze)." : "Načtení recenzí se nepovedlo." } }; break; }
     case "recenze.uloz": out = await recenzeUloz(b); break;
     case "recenze.smaz": { const x = await db("recenze?id=eq." + id, { method: "DELETE" }); out = { status: x.ok ? 200 : 500, data: { ok: x.ok } }; break; }

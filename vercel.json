@@ -32,6 +32,21 @@
                  ],
     "redirects":  [
                       {
+                          "source":  "/admin",
+                          "destination":  "/admin.html",
+                          "permanent":  false
+                      },
+                      {
+                          "source":  "/en/index.html",
+                          "destination":  "/en/",
+                          "permanent":  true
+                      },
+                      {
+                          "source":  "/de/index.html",
+                          "destination":  "/de/",
+                          "permanent":  true
+                      },
+                      {
                           "source":  "/index.html",
                           "destination":  "/",
                           "permanent":  true

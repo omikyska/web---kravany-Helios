@@ -3,7 +3,7 @@
 // GET  ?qr=…             → obrázek QR platby
 // POST { kod }           → založí platbu na bráně a vrátí její adresu
 // POST ?comgate=1        → zpráva od brány Comgate, že se platba změnila (stav se vždy ověří dotazem na bránu)
-const { cenik, nastaveno, db } = require("./_lib");
+const { cenik, J, nastaveno, db } = require("./_lib");
 const P = require("./_platby");
 
 const KOD = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -17,7 +17,7 @@ async function najdi(kod) {
 module.exports = async (req, res) => {
   res.setHeader("cache-control", "no-store");
   if (!nastaveno()) return res.status(503).json({ chyba: "Databáze není nastavená." });
-  const q = req.query || {}, b = req.body || {};
+  const q = req.query || {}, b = req.body || {}, j = J.jazyk(String((req.method === "POST" ? b.jazyk : q.jazyk) || "cs"));
   try {
     if (req.method === "POST" && q.comgate) {
       const x = await db("platby?select=*&zdroj=eq.karta&externi_id=eq." + encodeURIComponent(String(b.transId || "")));
@@ -31,11 +31,11 @@ module.exports = async (req, res) => {
     }
 
     let r = await najdi(req.method === "POST" ? b.kod : q.qr || q.kod);
-    if (!r) return res.status(404).json({ chyba: "Rezervaci jsme nenašli. Zkontrolujte odkaz z e-mailu, nebo nám zavolejte." });
+    if (!r) return res.status(404).json({ chyba: J.P("Rezervaci jsme nenašli. Zkontrolujte odkaz z e-mailu, nebo nám zavolejte.", null, j) });
 
     if (req.method === "POST") {
-      if (r.stav !== "ceka_zaloha") return res.status(409).json({ chyba: "U této rezervace už záloha zaplatit nejde." });
-      if (!P.kartaNastavena()) return res.status(503).json({ chyba: "Platba kartou teď není dostupná. Zaplaťte prosím převodem." });
+      if (r.stav !== "ceka_zaloha") return res.status(409).json({ chyba: J.P("U této rezervace už záloha zaplatit nejde.", null, j) });
+      if (!P.kartaNastavena()) return res.status(503).json({ chyba: J.P("Platba kartou teď není dostupná. Zaplaťte prosím převodem.", null, j) });
       const v = await P.zaplatKartou(r, "https://" + req.headers.host);
       return res.status(200).json(v);
     }
@@ -57,6 +57,6 @@ module.exports = async (req, res) => {
     });
   } catch (e) {
     console.error("platba", e);
-    res.status(500).json({ chyba: "Něco se nepovedlo. Zkuste to prosím za chvíli, nebo nám zavolejte." });
+    res.status(500).json({ chyba: J.P("Něco se nepovedlo. Zkuste to prosím za chvíli, nebo nám zavolejte.", null, j) });
   }
 };

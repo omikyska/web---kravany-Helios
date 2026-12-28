@@ -7,6 +7,7 @@ const { KARAVANY } = require("../js/karavany.js"), { kc } = require("../js/cenik
 const WEB = "https://www.karavanyhelios.cz/";
 const STRANKY = ["index", "karavany", "cenik", "prislusenstvi", "obsazenost", "tipy", "kontakt", "podminky"].map((x) => x + ".html")
   .concat(Object.values(KARAVANY).map((k) => k.url + "index.html"));
+const VSECHNY = STRANKY.concat(STRANKY.map((f) => "en/" + f), STRANKY.map((f) => "de/" + f));
 const cti = (f) => fs.readFileSync(path.join(R, f), "utf8").replace(/\r\n/g, "\n");
 const text = (s) => s.replace(/<[^>]+>/g, "").replace(/&nbsp;|\u00a0/g, " ").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 const najdi = (h, r) => text((h.match(r) || [])[1] || "");
@@ -15,7 +16,7 @@ beforeEach(() => { vymaz(); delete process.env.SEZNAM_WM_KLIC; });
 
 test("titulky, popisky, adresy a nadpisy", () => {
   const T = new Set(), D = new Set();
-  for (const f of STRANKY) {
+  for (const f of VSECHNY) {
     const h = cti(f), t = najdi(h, /<title>([^<]*)/), d = najdi(h, /name="description" content="([^"]*)/);
     assert.ok(t.length >= 25 && t.length <= 66, f + " titulek " + t.length); assert.ok(d.length >= 90 && d.length <= 160, f + " popis " + d.length);
     assert.ok(!T.has(t) && !D.has(d), f + ": titulek nebo popis už má jiná stránka"); T.add(t); D.add(d);
@@ -25,11 +26,11 @@ test("titulky, popisky, adresy a nadpisy", () => {
     const n = [...h.matchAll(/<h([1-6])[\s>]/g)].map((m) => +m[1]);
     assert.equal(n.filter((x) => x === 1).length, 1, f + ": má být jeden h1"); assert.equal(n[0], 1, f + ": h1 má být první");
     n.forEach((x, i) => assert.ok(!i || x <= n[i - 1] + 1, f + ": přeskočená úroveň nadpisu"));
-    assert.ok(/<html lang="cs"/.test(h) && !/noindex/.test(h), f);
+    assert.ok(h.includes('<html lang="' + (/^(en|de)\//.exec(f) || [0, "cs"])[1] + '"') && !/noindex/.test(h), f);
   }
 });
 test("obrázky mají popis a rozměry, odkazy a soubory existují", () => {
-  for (const f of STRANKY.concat("404.html", "platba.html")) {
+  for (const f of VSECHNY.concat("404.html", "platba.html", "en/platba.html", "de/platba.html")) {
     const h = cti(f), koren = /<base href="\/">/.test(h) ? "" : path.dirname(f);
     for (const [i] of h.matchAll(/<img\b[^>]*>/g)) assert.ok(/ alt="/.test(i) && / width="\d/.test(i) && / height="\d/.test(i), f + " " + i);
     const adresy = [...h.matchAll(/(?:href|src|content)="([^"]+)"|url\('([^']+)'\)/g)].map((m) => m[1] || m[2]).filter((u) => !/^(#|tel:|mailto:|data:)/.test(u) && (/^(\/|https:\/\/www\.karavanyhelios\.cz\/)/.test(u) || /^[\w./-]+\.(html|css|js|svg|png|jpe?g|webp)/.test(u) || /^karavany\//.test(u)));
@@ -43,7 +44,7 @@ test("obrázky mají popis a rozměry, odkazy a soubory existují", () => {
   }
 });
 test("strukturovaná data sedí s tím, co je na stránce", () => {
-  for (const f of STRANKY) assert.ok(data(cti(f)).length, f + ": bez strukturovaných dat");
+  for (const f of VSECHNY) assert.ok(data(cti(f)).length, f + ": bez strukturovaných dat");
   for (const f of ["index.html", "kontakt.html"]) { const h = cti(f), x = data(h).find((d) => d["@type"] === "LocalBusiness"); assert.ok(x.geo && x.address && x.telephone, f); }
   const h = cti("cenik.html"), otazky = data(h).find((d) => d["@type"] === "FAQPage").mainEntity.map((q) => [q.name, text(q.acceptedAnswer.text)]);
   assert.deepEqual(otazky, [...h.matchAll(/<details[^>]*><summary>([^<]*)<\/summary><div><p>([\s\S]*?)<\/p><\/div><\/details>/g)].map((m) => [text(m[1]), text(m[2])]));
@@ -55,10 +56,31 @@ test("strukturovaná data sedí s tím, co je na stránce", () => {
     p.additionalProperty.forEach((x) => assert.ok(s.includes("<dt>" + x.name + "</dt><dd>" + x.value + "</dd>"), k.nazev + " " + x.name));
   }
 });
+test("překlady jsou aktuální, úplné a stránky na sebe odkazují", () => {
+  const { ven, chybi, nepouzite } = require("../nastroje/preloz.js").vse();
+  assert.deepEqual([[...chybi.en], [...chybi.de], nepouzite], [[], [], []]);
+  for (const f of Object.keys(ven)) assert.equal(cti(f), ven[f], f + ": spusťte node nastroje/preloz.js");
+  for (const f of STRANKY) for (const j of ["", "en/", "de/"]) {
+    const h = cti(j + f), a = f.replace(/index\.html$/, "");
+    for (const [k, p] of [["cs", ""], ["en", "en/"], ["de", "de/"], ["x-default", ""]]) assert.ok(h.includes('rel="alternate" hreflang="' + k + '" href="' + WEB + p + a + '"'), j + f + " " + k);
+    // v překladu nesmí zůstat český text (kromě přepínače jazyků, jmen a adres)
+    if (j) { const t = text(h.replace(/<div class="jazyky"[\s\S]*?<\/div>|<li class="menu-jazyky">[\s\S]*?<\/li>|<script[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, "")), c = t.match(/[^.!?\n]*(?:\b(?:karavan(?:u|y|ů|em)?|půjčovna|přivez\w*|převzetí|zálohy?|ceny|nebo|který|vašeho)\b)[^.!?\n]*/i); assert.ok(!c || /@|Karavany Helios/.test(c[0]), j + f + ": " + (c && c[0].trim())); }
+  }
+  const P = require("../nastroje/preklady-skripty.js"), J = require("../js/jazyk.js"), { KARAVANY: K } = require("../js/karavany.js"), { CENIK } = require("../js/cenik.js"), klice = new Set(P.map((r) => r[0]));
+  assert.equal(klice.size, P.length); assert.ok(P.every((r) => r.length === 3 && r[1] && r[2]));
+  for (const r of P) for (const t of [r[1], r[2]]) assert.deepEqual((t.match(/\{\w+\}|<\/?\w+>/g) || []).sort(), (r[0].match(/\{\w+\}|<\/?\w+>/g) || []).sort(), r[0]);
+  // všechno, co skripty a server překládají, má překlad
+  const nalezene = new Set([...Object.values(K).flatMap((k) => k.popisky), ...CENIK.prislusenstvi.map((p) => p.nazev)]);
+  for (const s of ["js", "api"]) for (const f of fs.readdirSync(path.join(R, s)).filter((x) => /\.js$/.test(x) && !/^slovnik/.test(x))) {
+    for (const m of cti(s + "/" + f).replace(/^\s*\/\/.*$/gm, "").matchAll(/\b(?:P|t)\((?:[^()"]*\? )?"((?:[^"\\]|\\.)*)"(?: : "((?:[^"\\]|\\.)*)")?/g)) for (const x of [m[1], m[2]]) if (x && /\p{L}{2}/u.test(x)) nalezene.add(JSON.parse('"' + x + '"'));
+  }
+  assert.ok(nalezene.size > 200); assert.deepEqual([...nalezene].filter((x) => !klice.has(x)), []);
+  assert.equal(J.P("{od} až {do}", { od: 1, do: 2 }, "de"), "1 bis 2");
+});
 test("mapa webu: všechny stránky, články a fotky", async () => {
   stav.tab.clanky.push({ slug: "lipno", upraveno: "2026-12-01T10:00:00Z", publikovano: true, datum: "2026-12-01" });
   const { data: x } = await volej("sitemap"), u = [...x.matchAll(/<loc>https:\/\/www\.karavanyhelios\.cz\/([^<]*)/g)].map((m) => m[1]);
-  assert.deepEqual(u.slice().sort(), STRANKY.map((f) => f.replace(/index\.html$/, "")).concat("clanky/lipno").sort());
+  assert.deepEqual(u.slice().sort(), VSECHNY.map((f) => f.replace(/index\.html$/, "")).concat("clanky/lipno").sort());
   assert.equal((x.match(/<lastmod>/g) || []).length, 1); assert.ok(x.includes("<lastmod>2026-12-01</lastmod>")); assert.equal((x.match(/<image:image>/g) || []).length, Object.values(KARAVANY).reduce((s, k) => s + k.fotky.length, 0));
 });
 test("článek: strukturovaná data a neexistující adresa", async () => {
@@ -82,7 +104,7 @@ test("Seznam Webmaster: nenastaveno, data, prázdno a chyby bez klíče v textu"
   assert.notEqual((await volej("admin", { method: "POST", body: { akce: "seznam", ...o } })).status, 200);
 });
 test("každá stránka má titulek a náhledový obrázek 1200 × 630", () => {
-  for (const f of [...STRANKY, "404.html", "platba.html", "admin.html"]) {
+  for (const f of [...VSECHNY, "404.html", "platba.html", "admin.html"]) {
     const h = cti(f), n = najdi(h, /property="og:image" content="https:\/\/www\.karavanyhelios\.cz\/([^"]*)/);
     assert.ok(najdi(h, /<title>([^<]+)/) && najdi(h, /property="og:title" content="([^"]+)/), f + ": titulek");
     assert.ok(/og:image:alt/.test(h) && /summary_large_image/.test(h), f);

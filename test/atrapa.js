@@ -4,7 +4,7 @@ const DRZI = ["ceka_zaloha", "potvrzeno", "blokace"];
 const stav = { tab: {}, maily: [], fio: { pohyby: [], status: 200, dotazu: 0 }, comgate: {}, cislo: 1 };
 
 function vymaz() {
-  stav.tab = { rezervace: [], platby: [], akce: [], clanky: [], recenze: [], stari_zakaznici: [], navstevy: [], kontrola: [{ klic: "platby", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }, { klic: "email", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }] };
+  stav.tab = { rezervace: [], platby: [], akce: [], clanky: [], recenze: [], kempy: [], stari_zakaznici: [], navstevy: [], kontrola: [{ klic: "platby", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }, { klic: "email", spusteno: "1970-01-01T00:00:00Z", posledni_ok: null, chyba: null, udaje: null }] };
   stav.maily.length = 0; stav.fio = { pohyby: [], status: 200, dotazu: 0 }; stav.comgate = {}; stav.schranka = { zpravy: [], status: 200 }; stav.seznam = { status: 200, web: { documents: { index: { count: 2, urls: ["https://www.karavanyhelios.cz/", "https://www.karavanyhelios.cz/cenik.html"] }, error: { count: 1, urls: ["https://www.karavanyhelios.cz/stara", "javascript:alert(1)"] }, redirect: { count: 3, urls: [] }, content: { count: 5, urls: [] } }, history: [{ date: "2026-12-20", counts: { indexed: 1 } }, { date: "2026-12-21", counts: { indexed: 2 } }, { date: "2020-01-01", counts: { indexed: 9 } }] }, uvod: { title: "Půjčovna", isIndexed: true, downloadTimestamp: 1766300000, meta: { desc: "Popis" } } }; stav.cislo = 1;
 }
 function podminka(k, v) {
@@ -20,8 +20,9 @@ function podminka(k, v) {
 }
 const kolize = (r) => DRZI.includes(r.stav) && stav.tab.rezervace.some((o) => o.id !== r.id && DRZI.includes(o.stav) && o.karavan === r.karavan && o.datum_od < r.datum_do && o.datum_do > r.datum_od);
 const VYCHOZI = {
-  rezervace: () => ({ kod: crypto.randomUUID(), stav: "poptavka", poznamka: null, prislusenstvi: [], pristaveni_km: 0, vecerni_prevzeti: false, cena: null, zaloha: null, mail_start_odeslan: null, mail_po_odeslan: null, vytvoreno: new Date().toISOString(), potvrzeno_v: null, splatnost: null, zaplaceno_v: null, zaplaceno_jak: null, mail_po_lhute: null, zruseno_proc: null, vraceno_v: null, vraceno_kc: null }),
-  platby: () => ({ url: null, vytvoreno: new Date().toISOString() })
+  rezervace: () => ({ kod: crypto.randomUUID(), stav: "poptavka", poznamka: null, prislusenstvi: [], pristaveni_km: 0, pristaveni_odvoz: false, jazyk: "cs", mail_majitel_odeslan: null, vecerni_prevzeti: false, cena: null, zaloha: null, mail_start_odeslan: null, mail_po_odeslan: null, vytvoreno: new Date().toISOString(), potvrzeno_v: null, splatnost: null, zaplaceno_v: null, zaplaceno_jak: null, mail_po_lhute: null, zruseno_proc: null, vraceno_v: null, vraceno_kc: null }),
+  platby: () => ({ url: null, vytvoreno: new Date().toISOString() }),
+  kempy: () => ({ fotky: [], tagy: [], publikovano: false, vytvoreno: new Date().toISOString() })
 };
 function rest(url, o) {
   const t = url.pathname.split("/").pop(), tab = stav.tab[t], prefer = (o.headers && o.headers.prefer) || "";
@@ -54,7 +55,7 @@ global.fetch = async (adresa, o = {}) => {
   const url = new URL(adresa), odp = (s, d) => new Response(d == null || s === 204 ? null : JSON.stringify(d), { status: s });
   o = { method: "GET", ...o };
   if (url.host === "db.test") {
-    if (url.pathname === "/auth/v1/user") return odp(200, { email: "admin@test.cz" });
+    if (url.pathname === "/auth/v1/user") return odp(200, { email: /spravce/.test(o.headers.authorization) ? "spravce@test.cz" : "admin@test.cz" });
     if (url.pathname === "/auth/v1/token") return odp(200, { access_token: "t", refresh_token: "r", expires_in: 36000 });
     if (url.pathname.includes("/rpc/")) return odp(200, { dny: [], stranky: [], zdroje: [], zarizeni: [], udalosti: {} });
     return odp(...rest(url, o));
@@ -97,5 +98,6 @@ async function volej(fce, { method = "GET", query = {}, body, headers = {} } = {
   await require("../api/" + fce)({ method, query, body, headers: { host: "web.test", ...headers } }, res);
   return v;
 }
-const admin = (akce, data) => volej("admin", { method: "POST", body: { akce, ...data }, headers: { authorization: "Bearer t" } });
-module.exports = { stav, vymaz, volej, admin };
+const admin = (akce, data, token = "t") => volej("admin", { method: "POST", body: { akce, ...data }, headers: { authorization: "Bearer " + token } });
+const spravce = (akce, data) => admin(akce, data, "spravce"); // správce jednoho karavanu
+module.exports = { stav, vymaz, volej, admin, spravce };

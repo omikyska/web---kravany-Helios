@@ -19,6 +19,12 @@
   <link rel="preload" href="https://fonts.gstatic.com/s/overpass/v19/qFdH35WCmI96Ajtm81GrU9vyww.woff2" as="font" type="font/woff2" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400..900&display=swap" rel="stylesheet">
   <link rel="icon" href="images/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/images/ikona-180.png">
+  <link rel="manifest" href="/admin.webmanifest">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Karavany Helios">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/admin.css">
 </head>
@@ -73,11 +79,22 @@
 
   <!-- Aplikace -->
   <section id="v-app" hidden>
+    <aside class="adm-plocha" id="plocha" hidden>
+      <img src="/images/ikona-192.png" alt="" width="56" height="56">
+      <div>
+        <strong>Dejte si administraci na plochu</strong>
+        <p id="plocha-jak"></p>
+        <div class="adm-plocha-btns">
+          <button type="button" class="btn btn-primary btn-sm" id="plocha-ano" hidden>Přidat na plochu</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="plocha-ne">Teď ne</button>
+        </div>
+      </div>
+    </aside>
     <nav class="adm-tabs" role="tablist">
       <button type="button" class="active" data-tab="rezervace">Rezervace <span class="adm-count" id="pocet-novych" hidden></span></button>
       <button type="button" data-tab="zakaznici">Zákazníci</button>
       <button type="button" data-tab="akce">Akce</button>
-      <button type="button" data-tab="clanky">Články</button>
+      <button type="button" data-tab="clanky">Články a kempy</button>
       <button type="button" data-tab="recenze">Recenze</button>
       <button type="button" data-tab="prehled">Přehled</button>
       <button type="button" data-tab="google">Návštěvnost</button>
@@ -114,8 +131,9 @@
           <button type="button" class="btn-link" id="kal-dnes">Dnes</button>
           <span class="kal-leg"><span><i class="kal-b--poptavka"></i>Čeká na potvrzení</span><span><i class="kal-b--ceka_zaloha"></i>Čeká na zálohu</span><span><i class="kal-b--potvrzeno"></i>Zaplaceno</span><span><i class="kal-b--blokace"></i>Blokace</span></span>
         </div>
-        <div class="kal-wrap"><div id="kal-mrizka"></div></div>
-        <p class="adm-muted">Kliknutím na rezervaci ji otevřete. Kliknutím na volný den založíte novou rezervaci od toho dne.</p>
+        <div class="kal-wrap" tabindex="0" role="region" aria-label="Kalendář rezervací"><div id="kal-mrizka"></div></div>
+        <p class="adm-muted kal-navod">Novou rezervaci založíte tažením myší přes volné dny. Kliknutím na rezervaci ji otevřete.</p>
+        <p class="adm-muted kal-navod--tel">Kalendář jde posouvat do strany. Novou rezervaci založíte tak, že na první den chvíli podržíte prst a potáhnete ho na poslední. Klepnutím na rezervaci ji otevřete.</p>
         <div id="kal-seznamy" class="kal-seznamy"></div>
       </div>
     </div>
@@ -151,15 +169,83 @@
       <div id="recenze-seznam" class="adm-grid"></div>
     </div>
 
-    <!-- Články -->
+    <!-- Články a kempy -->
     <div class="adm-panel" id="p-clanky" hidden>
       <div id="clanky-prehled">
         <div class="adm-bar">
-          <p class="adm-muted">Publikované články jsou na webu na stránce „Kam vyrazit“ a každý má vlastní adresu, kterou najde i Google.</p>
-          <button type="button" class="btn btn-primary btn-sm" id="novy-clanek">+ Nový článek</button>
+          <p class="adm-muted">Všechno zveřejněné je na webu na stránce „Kam vyrazit“.</p>
+          <div class="adm-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="novy-kemp">+ Přidat kemp</button>
+            <button type="button" class="btn btn-light btn-sm" id="novy-clanek">+ Nový článek</button>
+          </div>
         </div>
+        <h2 class="adm-h2">Kempy</h2>
+        <div id="kempy-seznam" class="adm-list"></div>
+        <h2 class="adm-h2">Články</h2>
         <div id="clanky-seznam" class="adm-list"></div>
       </div>
+
+      <form id="f-kemp" class="adm-editor" hidden>
+        <input type="hidden" name="id">
+        <div class="adm-bar">
+          <button type="button" class="btn-link" id="kemp-zpet">← Zpět na seznam</button>
+          <div class="adm-actions" id="kemp-ulozeni">
+            <label class="adm-check"><input type="checkbox" name="publikovano"> Ukázat na webu</label>
+            <button type="submit" class="btn btn-primary btn-sm">Uložit</button>
+          </div>
+        </div>
+        <div class="adm-form adm-kemp-hledat" id="kemp-hledat">
+          <label for="kemp-q">Jak se kemp jmenuje, nebo kde je?</label>
+          <div class="adm-hledat"><input id="kemp-q" type="search" maxlength="120" placeholder="Třeba Mauterndorf" autocomplete="off"><button type="button" class="btn btn-primary btn-sm" id="kemp-najit">Hledat</button></div>
+          <p class="adm-muted" id="kemp-stav" role="status">Vyberete konkrétní kemp a popis i fotky z jeho webu se předvyplní. Všechno pak můžete upravit.</p>
+          <div class="adm-kemp-vysledky" id="kemp-vysledky"></div>
+          <button type="button" class="btn-link" id="kemp-rucne">Kemp tu není, vyplním ho sám</button>
+        </div>
+        <div class="adm-ed-grid" id="kemp-pole" hidden>
+          <div class="adm-form">
+            <p class="adm-msg" id="kemp-msg" hidden></p>
+            <label>Název kempu<input name="nazev" maxlength="120"></label>
+            <label>Kde je<input name="misto" maxlength="160" placeholder="Mauterndorf, Rakousko"></label>
+            <label>Popis<textarea name="popis" rows="7" maxlength="1500"></textarea></label>
+            <details class="adm-help" id="kemp-zwebu" hidden><summary>Co o sobě píše kemp na svém webu</summary><p></p></details>
+            <fieldset class="adm-extras"><legend>Kam patří</legend><div>
+              <label class="adm-check"><input type="checkbox" value="zima" data-tag> V zimě</label>
+              <label class="adm-check"><input type="checkbox" value="leto" data-tag> V létě</label>
+              <label class="adm-check"><input type="checkbox" value="cesko" data-tag> Česko</label>
+              <label class="adm-check"><input type="checkbox" value="zahranici" data-tag> Zahraničí</label>
+            </div></fieldset>
+            <label for="kemp-web">Web kempu</label>
+            <div class="adm-hledat"><input name="web" id="kemp-web" maxlength="300" placeholder="https://"><button type="button" class="btn btn-light btn-sm" id="kemp-zfotit">Načíst fotky z webu</button></div>
+            <div class="adm-kemp-fotky">
+              <strong>Fotky na webu</strong>
+              <p class="adm-muted" id="kemp-fotky-info"></p>
+              <div class="adm-fotky" id="kemp-fotky"></div>
+              <button type="button" class="btn btn-light btn-sm" id="kemp-foto-btn">Nahrát vlastní fotku</button>
+            </div>
+            <div class="adm-kemp-fotky" id="kemp-nabidka-box" hidden>
+              <strong>Další fotky z webu kempu</strong>
+              <p class="adm-muted">Kliknutím fotku přidáte.</p>
+              <div class="adm-fotky" id="kemp-nabidka"></div>
+            </div>
+            <details class="adm-help" id="kemp-preklady"><summary>Texty v angličtině a němčině</summary>
+              <div class="adm-form">
+                <p class="adm-muted">Když změníte český popis, upravte i tyhle. Prázdný popis se na anglickém a německém webu neukáže, kemp tam ale bude.</p>
+                <label>Kde je, anglicky<input name="misto_en" maxlength="160" lang="en"></label>
+                <label>Popis anglicky<textarea name="popis_en" rows="5" maxlength="1500" lang="en"></textarea></label>
+                <label>Kde je, německy<input name="misto_de" maxlength="160" lang="de"></label>
+                <label>Popis německy<textarea name="popis_de" rows="5" maxlength="1500" lang="de"></textarea></label>
+              </div>
+            </details>
+          </div>
+          <div class="adm-preview">
+            <div class="adm-preview-label">Náhled</div>
+            <div id="kemp-nahled"></div>
+          </div>
+        </div>
+        <div class="adm-bar">
+          <button type="button" class="btn btn-ghost btn-sm adm-danger" id="kemp-smaz" hidden>Smazat kemp</button>
+        </div>
+      </form>
 
       <form id="f-clanek" class="adm-editor" hidden>
         <input type="hidden" name="id">
@@ -252,6 +338,7 @@
       </div>
       <div id="pr-obsah"></div>
     </div>
+    <p class="adm-pata"><button type="button" class="btn-link" id="plocha-znovu" hidden>Přidat administraci na plochu telefonu nebo počítače</button></p>
   </section>
 </main>
 
@@ -270,27 +357,45 @@
         <option value="zruseno">Zrušeno</option>
       </select></label>
     </div>
-    <p class="adm-muted" id="rez-stav-hint" hidden>Po uložení odejde zákazníkovi e-mail s údaji k záloze. Na zaplacení má 3 dny.</p>
+    <p class="adm-muted" id="rez-stav-hint" hidden></p>
     <div class="adm-row">
       <label>Převzetí<input type="date" name="datum_od" required></label>
       <label>Vrácení<input type="date" name="datum_do" required></label>
     </div>
+    <div class="mk" role="group" aria-label="Kalendář pro výběr termínu">
+      <div class="mk-nav">
+        <button type="button" class="btn btn-light btn-sm" id="mk-pred" aria-label="Předchozí měsíc">‹</button>
+        <strong id="mk-mesic"></strong>
+        <button type="button" class="btn btn-light btn-sm" id="mk-dalsi" aria-label="Další měsíc">›</button>
+      </div>
+      <div class="mk-tyden" aria-hidden="true"><span>Po</span><span>Út</span><span>St</span><span>Čt</span><span>Pá</span><span>So</span><span>Ne</span></div>
+      <div class="mk-dny" id="mk-dny"></div>
+      <p class="adm-muted">Termín označte tažením, nebo klikněte na den převzetí a potom na den vrácení. Šedé dny už drží jiná rezervace.</p>
+    </div>
+    <p class="adm-msg adm-msg--err" id="rez-kolize" hidden></p>
     <div class="adm-zakaznik">
       <div class="adm-row">
         <label>Jméno<input name="jmeno" maxlength="120"></label>
-        <label>Telefon<input name="telefon" maxlength="40"></label>
+        <label>Telefon (nepovinné)<input name="telefon" type="tel" maxlength="40"></label>
       </div>
-      <label>E-mail<input type="email" name="email" maxlength="160"></label>
+      <div class="adm-row">
+        <label>E-mail (nepovinné)<input type="email" name="email" maxlength="160"></label>
+        <label>Jazyk e-mailů<select name="jazyk"><option value="cs">Čeština</option><option value="en">Angličtina</option><option value="de">Němčina</option></select></label>
+      </div>
       <fieldset class="adm-extras"><legend>Příslušenství</legend><div id="rez-extras"></div></fieldset>
       <div class="adm-row">
-        <label>Přistavení (km)<input type="number" name="pristaveni_km" min="0" max="5000" value="0"></label>
-        <label class="adm-check adm-check--pad"><input type="checkbox" name="vecerni_prevzeti"> Převzetí po 18:00</label>
+        <label>Přivézt karavan, km jedním směrem<input type="number" name="pristaveni_km" min="0" max="5000" value="0"></label>
+        <div class="adm-checky">
+          <label class="adm-check"><input type="checkbox" name="pristaveni_odvoz"> Po pobytu i odvézt</label>
+          <label class="adm-check"><input type="checkbox" name="vecerni_prevzeti"> Převzetí po 18:00</label>
+        </div>
       </div>
       <label>Cena celkem (Kč)<input type="number" name="cena" min="0" step="1"><small class="adm-muted" id="rez-cena-hint"></small></label>
     </div>
     <label>Poznámka<textarea name="poznamka" rows="2" maxlength="2000"></textarea></label>
     <p class="adm-msg adm-msg--err" id="rez-msg" hidden></p>
     <div class="adm-dialog-btns">
+      <button type="button" class="btn btn-ghost btn-sm adm-danger adm-vlevo" id="rez-zrusit" hidden>Zrušit rezervaci</button>
       <button type="button" class="btn btn-ghost btn-sm" data-zavrit>Zavřít</button>
       <button type="submit" class="btn btn-primary btn-sm" value="ulozit">Uložit</button>
     </div>
@@ -376,20 +481,21 @@
     <p id="zrus-tel" hidden>Telefon na zákazníka: <a id="zrus-tel-cislo"></a></p>
     <p class="adm-muted">Termín se uvolní a na webu bude zase volný. Zrušenou rezervaci jde později obnovit (Seznam → Zrušené → Obnovit).</p>
     <p class="adm-msg adm-msg--info" id="zrus-zaloha" hidden></p>
+    <label id="zrus-duvod">Proč se rezervace ruší
+      <select name="duvod">
+        <option value="osobni">Osobní důvody na naší straně</option>
+        <option value="servis">Karavan není v pořádku, je v servisu</option>
+        <option value="zakaznik">Zrušení si přeje zákazník</option>
+      </select>
+    </label>
     <div id="zrus-mail-box">
       <label class="adm-check"><input type="checkbox" name="poslat" checked> Poslat zákazníkovi e-mail, že je rezervace zrušená</label>
     </div>
     <div id="zrus-mail" class="adm-form">
-      <label>Proč se rezervace ruší (podle toho se připraví text)
-        <select name="duvod">
-          <option value="osobni">Osobní důvody na naší straně</option>
-          <option value="servis">Karavan není v pořádku, je v servisu</option>
-          <option value="zakaznik">Zrušení si přeje zákazník</option>
-        </select>
-      </label>
       <label>Předmět e-mailu<input name="predmet" maxlength="200"></label>
       <label>Text e-mailu (můžete ho upravit)<textarea name="text" rows="13" maxlength="5000"></textarea></label>
-      <p class="adm-muted">Podpis a telefon se doplní samy. E-mail odejde hned po kliknutí na tlačítko <span id="zrus-komu"></span>.</p>
+      <details id="zrus-cesky" class="adm-help" hidden><summary>Co je v e-mailu napsané, česky</summary><p id="zrus-cesky-text"></p></details>
+      <p class="adm-muted"><span id="zrus-jazyk"></span> Podpis a telefon se doplní samy. E-mail odejde hned po kliknutí na tlačítko <span id="zrus-komu"></span>.</p>
     </div>
     <p class="adm-muted" id="zrus-bez-mailu" hidden>Zákazník nemá vyplněný e-mail, nic se mu neodešle. Dejte mu vědět telefonem.</p>
     <p class="adm-msg" id="zrus-msg" hidden></p>
@@ -421,8 +527,12 @@
 <div class="adm-toast" id="toast" hidden></div>
 <input type="file" accept="image/*" id="foto-input" hidden>
 
+<script src="js/slovnik-en.js"></script>
+<script src="js/slovnik-de.js"></script>
+<script src="js/jazyk.js"></script>
 <script src="js/cenik.js"></script>
 <script src="js/clanek-format.js"></script>
+<script src="js/kemp-karta.js"></script>
 <script src="js/excel.js"></script>
 <script src="js/tabulka.js"></script>
 <script src="js/admin.js"></script>

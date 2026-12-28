@@ -247,6 +247,34 @@ select * from (values
 where not exists (select 1 from public.recenze);
 
 -- ============================================================
+-- Odvoz po pobytu, jazyk zákazníka a připomínka majiteli
+-- ============================================================
+alter table public.rezervace add column if not exists pristaveni_odvoz boolean not null default false; -- karavan i odvezeme (4 cesty místo 2)
+alter table public.rezervace add column if not exists jazyk text not null default 'cs';                -- v jakém jazyce psát zákazníkovi
+alter table public.rezervace drop constraint if exists rezervace_jazyk_check;
+alter table public.rezervace add constraint rezervace_jazyk_check check (jazyk in ('cs', 'en', 'de'));
+alter table public.rezervace add column if not exists mail_majitel_odeslan timestamptz;                -- připomínka majiteli před převzetím
+
+-- ============================================================
+-- Kempy na stránce Kam vyrazit, které se přidávají v administraci
+-- ============================================================
+create table if not exists public.kempy (
+  id bigint generated always as identity primary key,
+  nazev text not null,
+  misto text, misto_en text, misto_de text,
+  popis text, popis_en text, popis_de text,
+  web text,
+  fotky jsonb not null default '[]',    -- [{ url, zdroj }]
+  tagy text[] not null default '{}',    -- zima, leto, cesko, zahranici
+  publikovano boolean not null default false,
+  upraveno timestamptz not null default now(),
+  vytvoreno timestamptz not null default now()
+);
+alter table public.kempy enable row level security;
+grant select, insert, update, delete on public.kempy to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+-- ============================================================
 -- Kontrola plateb každých 10 minut: databáze zavolá web (/api/kontrola),
 -- ten spáruje platby a po lhůtě zruší nezaplacené rezervace.
 -- Po přepnutí domény může adresa zůstat, webkravanyhelios.vercel.app funguje dál.

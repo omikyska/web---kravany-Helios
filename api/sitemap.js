@@ -17,7 +17,8 @@ module.exports = async (req, res) => {
   const url = (loc, mod, pri, fotky) => `  <url><loc>${w}/${esc(loc)}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ""}<priority>${pri}</priority>${(fotky || []).map((f) => `<image:image><image:loc>${w}/images/${f}.jpg</image:loc></image:image>`).join("")}</url>`;
   const fotky = {};
   Object.values(KARAVANY).forEach((k) => { fotky[k.url] = k.fotky; });
-  const radky = STRANKY.map(([p, pri]) => url(p, "", pri, fotky[p]));
+  // česká stránka a hned po ní její anglická a německá verze (které k sobě patří, říkají odkazy hreflang v hlavičce stránek)
+  const radky = STRANKY.flatMap(([p, pri]) => [url(p, "", pri, fotky[p]), url("en/" + p, "", pri), url("de/" + p, "", pri)]);
   if (nastaveno()) {
     const x = await db("clanky?select=slug,upraveno&publikovano=is.true&order=datum.desc");
     if (x.ok) x.data.forEach((c) => radky.push(url("clanky/" + c.slug, String(c.upraveno).slice(0, 10), "0.6")));

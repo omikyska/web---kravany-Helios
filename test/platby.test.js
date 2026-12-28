@@ -1,6 +1,6 @@
 // Testy rezervací a záloh. Spuštění: node --test test/   (potřebuje „npm install“)
 const { test, beforeEach } = require("node:test"), assert = require("node:assert/strict");
-const { stav, vymaz, volej, admin } = require("./atrapa");
+const { stav, vymaz, volej, admin, spravce } = require("./atrapa");
 const cenik = require("../js/cenik.js"), P = require("../api/_platby.js"), BE = require("../api/_banka_email.js");
 const { dnes } = require("../api/_lib.js");
 
@@ -24,7 +24,7 @@ test("výše zálohy", () => {
 });
 test("číslo účtu: IBAN, předčíslí a překlep", () => {
   process.env.BANKA_UCET = "19-2000145399/0800"; // vzorový účet, jeho IBAN je veřejně známý
-  assert.deepEqual(P.ucet(), { cislo: "19-2000145399/0800", iban: "CZ6508000000192000145399" });
+  assert.deepEqual(P.ucet(), { cislo: "19-2000145399/0800", iban: "CZ6508000000192000145399", bic: "GIBACZPX" });
   process.env.BANKA_UCET = "CZ65 0800 0000 1920 0014 5399"; assert.equal(P.ucet().cislo, "19-2000145399/0800");
   process.env.BANKA_UCET = "2000145398/0800"; assert.equal(P.ucet(), null);
   process.env.BANKA_UCET = "CZ66 0800 0000 1920 0014 5399"; assert.equal(P.ucet(), null);
@@ -346,10 +346,102 @@ test("export z Webnode: víc formulářů v jednom souboru, spam pryč, každý 
   assert.equal(T.webnode(T.cti("Jméno;E-mail\nA B;a@b.cz")), null);
 });
 
-test("storno zákazníkem: měsíc předem polovina zálohy, později nic", () => {
-  const { storno } = require("../js/cenik.js");
-  assert.equal(storno(4000, "2027-07-10", "2027-06-10"), 2000); assert.equal(storno(4000, "2027-07-09", "2027-06-10"), 0);
-  assert.equal(storno(3000, "2027-02-28", "2027-01-31"), 1500); assert.equal(storno(3000, "2028-01-15", "2027-12-15"), 1500); assert.equal(storno(null, "2027-07-10", "2027-01-01"), 0);
+test("cena: počítá se i den vrácení, první den je zdarma jen při převzetí po 18:00", () => {
+  const s = (o) => cenik.spocitej({ karavan: "knaus", od: "2027-06-10", do: "2027-06-12", prislusenstvi: [], ...o }).celkem;
+  assert.equal(s({}), 3 * 1550); assert.equal(s({ vecer: true }), 2 * 1550);
+  assert.equal(s({ do: "2027-06-11" }), 2 * 1550 + 800); // kratší než 3 dny
+  assert.equal(s({ do: "2027-06-15" }), Math.round(6 * 1550 * 0.9)); assert.equal(s({ do: "2027-06-15", vecer: true }), 5 * 1550);
+  assert.equal(s({ od: "2027-07-02", do: "2027-07-08" }), 5 * 1650 + 2 * 1550); // prázdniny: prvních 5 dní dražší
+  assert.equal(s({ od: "2027-05-10", do: "2027-05-12" }), 3 * (1550 + 150)); // topení
+});
+test("doprava: přivézt = 2 cesty, přivézt i odvézt = 4 cesty", () => {
+  const s = (o) => cenik.spocitej({ karavan: "knaus", od: "2027-05-10", do: "2027-05-12", prislusenstvi: [], ...o }).celkem, bez = s({});
+  assert.equal(s({ km: 49 }) - bez, 49 * 2 * 18); assert.equal(s({ km: 49, odvoz: true }) - bez, 49 * 4 * 18); assert.equal(s({ odvoz: true }), bez);
+});
+test("příslušenství: kolik kusů se půjčuje", () => {
+  const ks = Object.fromEntries(cenik.CENIK.prislusenstvi.map((p) => [p.id, p.pocet]));
+  assert.deepEqual([ks.stolek, ks["nosic-oj"], ks.thule, ks.paddleboard, ks.klimatizace, ks.predstan], [2, 2, 1, 2, 1, 1]);
+});
+test("rezervace z webu si pamatuje odvoz a cenu spočítá server", async () => {
+  const { data } = await objednej({ km: 49, odvoz: true, misto: "Horní Planá" }), r = rez(data.id);
+  assert.equal(r.pristaveni_km, 49); assert.equal(r.pristaveni_odvoz, true);
+  assert.equal(r.cena, cenik.spocitej({ karavan: "knaus", od: dnes(40), do: dnes(47), prislusenstvi: [], km: 49, odvoz: true }).celkem);
+});
+test("zrušení zákazníkem: záloha propadá, ať se zruší kdykoliv", async () => {
+  const r = await potvrzena({ od: dnes(200), do: dnes(207) }); await admin("rezervace.stav", { id: r.id, stav: "potvrzeno" });
+  const v = await admin("rezervace.stav", { id: r.id, stav: "zruseno", duvod: "zakaznik", poslatMail: true, predmet: "Zrušení", text: "Dobrý den,\n\nrušíme." });
+  assert.equal(v.status, 200); assert.equal(v.data.k_vraceni, 0); assert.equal(v.data.mail, true); assert.equal(rez(r.id).stav, "zruseno");
+  assert.equal((await admin("rezervace.seznam", { filtr: "zrusene" })).data.rezervace[0].k_vraceni, undefined);
+  // peníze, které dorazily až po zrušení, propadnout nemůžou
+  fio(); const n = await potvrzena({ karavan: "eriba", email: "eva@test.cz" }); await admin("rezervace.stav", { id: n.id, stav: "zruseno", duvod: "zakaznik" });
+  stav.fio.pohyby = [{ id: 7, castka: n.zaloha, vs: P.vs(n) }]; await kontrola();
+  assert.equal((await admin("rezervace.seznam", { filtr: "zrusene" })).data.rezervace.find((x) => x.id === n.id).k_vraceni, n.zaloha);
+});
+test("zrušení majitelem: zaplacená záloha je k vrácení", async () => {
+  const r = await potvrzena(); await admin("rezervace.stav", { id: r.id, stav: "potvrzeno" });
+  assert.equal((await admin("rezervace.stav", { id: r.id, stav: "zruseno" })).data.k_vraceni, rez(r.id).zaloha);
+});
+test("administrace: rezervace jde uložit bez telefonu i e-mailu", async () => {
+  const v = await admin("rezervace.uloz", { karavan: "eriba", datum_od: dnes(10), datum_do: dnes(12), stav: "potvrzeno", jmeno: "Bez telefonu", telefon: "", email: "" });
+  assert.equal(v.status, 200, JSON.stringify(v.data)); assert.equal(stav.maily.length, 0);
+  assert.equal((await admin("rezervace.uloz", { karavan: "eriba", datum_od: dnes(20), datum_do: dnes(22), stav: "potvrzeno", jmeno: "" })).status, 400);
+});
+test("přidání v administraci: e-mail o záloze odejde jen ve stavu Čeká na zálohu", async () => {
+  const o = { karavan: "eriba", jmeno: "Jan", email: "jan@test.cz" };
+  await admin("rezervace.uloz", { ...o, datum_od: dnes(10), datum_do: dnes(12), stav: "potvrzeno" }); assert.equal(stav.maily.length, 0);
+  await admin("rezervace.uloz", { ...o, datum_od: dnes(20), datum_do: dnes(22), stav: "ceka_zaloha" }); assert.equal(komu("jan@test.cz").length, 1);
+});
+test("připomínka 3 dny předem: zákazníkovi i majiteli, každému jednou", async () => {
+  const uloz = (o) => admin("rezervace.uloz", { karavan: "eriba", stav: "potvrzeno", jmeno: "Jan", telefon: "777", ...o });
+  await uloz({ datum_od: dnes(3), datum_do: dnes(5), email: "jan@test.cz" });
+  await uloz({ karavan: "knaus", datum_od: dnes(3), datum_do: dnes(5) }); // bez e-mailu: připomínku dostane jen majitel
+  await uloz({ karavan: "camper", datum_od: dnes(4), datum_do: dnes(6), email: "pozdeji@test.cz" });
+  assert.deepEqual((await volej("cron-emaily")).data.odeslano, { start: 1, majitel: 2, po: 0 });
+  assert.equal(komu("jan@test.cz").length, 1); assert.equal(komu("majitel@test.cz").length, 2); assert.equal(komu("pozdeji@test.cz").length, 0);
+  assert.deepEqual((await volej("cron-emaily")).data.odeslano, { start: 0, majitel: 0, po: 0 });
+});
+test("správce jednoho karavanu: vidí a mění jen rezervace toho svého", async () => {
+  process.env.SPRAVCI_KARAVANU = "spravce@test.cz:camper";
+  try {
+    const o = { datum_od: dnes(10), datum_do: dnes(12), stav: "potvrzeno", jmeno: "Jan" };
+    await admin("rezervace.uloz", { ...o, karavan: "knaus" }); await admin("rezervace.uloz", { ...o, karavan: "camper" });
+    const [cizi, muj] = ["knaus", "camper"].map((k) => stav.tab.rezervace.find((r) => r.karavan === k).id);
+    assert.deepEqual((await spravce("ja")).data, { email: "spravce@test.cz", karavan: "camper" });
+    for (const filtr of ["aktualni", "vse"]) assert.deepEqual((await spravce("rezervace.seznam", { filtr })).data.rezervace.map((r) => r.karavan), ["camper"]);
+    assert.equal((await spravce("rezervace.uloz", { ...o, id: muj, karavan: "camper", jmeno: "Petr" })).status, 200); assert.equal(rez(muj).jmeno, "Petr");
+    assert.equal((await spravce("rezervace.uloz", { ...o, id: cizi, karavan: "camper" })).status, 403);
+    assert.equal((await spravce("rezervace.uloz", { ...o, karavan: "knaus" })).status, 403);
+    assert.equal((await spravce("rezervace.stav", { id: cizi, stav: "zruseno" })).status, 403); assert.equal(rez(cizi).stav, "potvrzeno");
+    for (const a of ["zakaznici.seznam", "prehled", "clanky.seznam", "kempy.seznam", "akce.seznam", "recenze.uloz", "rezervace.smaz", "rezervace.vraceno", "platby.stav", "foto.nahraj", "hledani", "nesmysl"]) assert.equal((await spravce(a, { id: muj })).status, 403, a);
+    assert.equal((await spravce("rezervace.stav", { id: muj, stav: "zruseno" })).status, 200);
+    process.env.SPRAVCI_KARAVANU = "spravce@test.cz:neexistuje"; assert.equal((await spravce("ja")).status, 401);
+  } finally { delete process.env.SPRAVCI_KARAVANU; }
+  assert.equal((await spravce("ja")).status, 401);
+});
+test("kempy: uložení, zveřejnění a co vidí web", async () => {
+  const foto = { url: "https://db.test/storage/v1/object/public/fotky/clanky/a.jpg", zdroj: "kemp.at" };
+  const k = { nazev: "Kemp", misto: "Obec, Rakousko", popis: "Popis", tagy: ["zima", "zahranici", "hack"], fotky: [foto, { url: "https://cizi.web/x.jpg" }], web: "https://kemp.at/" };
+  assert.equal((await admin("kempy.uloz", { ...k, nazev: "" })).status, 400);
+  assert.equal((await admin("kempy.uloz", { ...k, web: "javascript:alert(1)" })).status, 400);
+  assert.equal((await admin("kempy.uloz", { ...k, fotky: [], publikovano: true })).status, 400);
+  const v = await admin("kempy.uloz", k); assert.equal(v.status, 200); assert.deepEqual(v.data.kemp.fotky, [foto]); assert.deepEqual(v.data.kemp.tagy, ["zima", "zahranici"]);
+  assert.deepEqual((await volej("verejne")).data.kempy, []);
+  await admin("kempy.uloz", { ...k, id: v.data.kemp.id, publikovano: true });
+  assert.equal((await volej("verejne")).data.kempy.length, 1);
+  await admin("kempy.smaz", { id: v.data.kemp.id }); assert.deepEqual((await volej("verejne")).data.kempy, []);
+});
+test("kempy: fotky z webu kempu a zákaz vnitřních adres", async () => {
+  const K = require("../api/_kempy");
+  const f = K.fotkyZHtml('<meta property="og:image" content="/a.jpg"><img src="logo.png"><img src="m.jpg" srcset="s.jpg 300w, https://x.at/l.webp 1200w"><a href="g/velka.jpeg?x=1&amp;y=2">x</a><img src="data:image/png;base64,x"><div style="background-image:url(\'b.jpg\')">', "https://kemp.at/cs/");
+  assert.deepEqual(f, ["https://kemp.at/a.jpg", "https://x.at/l.webp", "https://kemp.at/cs/g/velka.jpeg?x=1&y=2", "https://kemp.at/cs/b.jpg"]);
+  assert.deepEqual(K.bezOpakovani(["https://a.at/x-300x200.jpg", "https://a.at/x.jpg", "https://a.at/y.jpg"]), ["https://a.at/x.jpg", "https://a.at/y.jpg"]);
+  for (const ip of ["127.0.0.1", "10.1.1.1", "172.20.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:127.0.0.1"]) assert.equal(K.soukroma(ip), true, ip);
+  for (const ip of ["8.8.8.8", "172.32.0.1", "2a00:1450::1"]) assert.equal(K.soukroma(ip), false, ip);
+  for (const url of ["http://127.0.0.1/a.jpg", "http://[::1]/a.jpg", "file:///c/a.jpg", "https://a.at:8080/a.jpg", "nesmysl"]) assert.equal((await admin("kempy.foto", { url })).status, 400, url);
+  const u = { vyska: 1162, mist: 166, vlek: 104, bezky: true, voda: { jmeno: "Jezero", m: 1349 }, sluzby: ["power_supply", "shower"], psi: "voditko", otevreno: [3, 9] };
+  assert.equal(K.popis(u, "cs"), "Kemp leží ve výšce kolem 1 160 m, míst na stání je tu 166. K nejbližší lanovce nebo vleku je to asi 100 m. Kousek od kempu vedou běžecké tratě. Voda je blízko: Jezero, asi 1,3 km. Kemp nabízí elektřinu a sprchy. Psi jsou vítaní, jen musí být na vodítku. Otevřeno je od dubna do října.");
+  assert.match(K.popis(u, "en"), /1,160 m.*about 1\.3 km away.*from April to October/); assert.match(K.popis(u, "de"), /1\.160 m.*etwa 1,3 km entfernt.*von April bis Oktober/);
+  assert.equal(K.popis({ sluzby: [] }, "cs"), "");
 });
 
 test("zpráva z kontaktu: dojde majiteli, robot a nesmysly ne, hromadné posílání se zastaví", async () => {

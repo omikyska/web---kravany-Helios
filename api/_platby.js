@@ -7,7 +7,7 @@
 //   COMGATE_SECRET   Secret z klientského portálu Comgate
 //   COMGATE_TEST     "1" = platby na bráně jsou jen zkušební
 const QRCode = require("qrcode");
-const { cenik, db, posliMail, dnes, den, sablony, MAJITEL, env } = require("./_lib");
+const { cenik, J, db, posliMail, dnes, den, sablony, MAJITEL, env } = require("./_lib");
 const BE = require("./_banka_email");
 
 const DNI_NA_ZALOHU = 3;
@@ -28,8 +28,9 @@ function ucet() {
   }
   if (!m || !kontrolniSoucet(m[1] || "") || !kontrolniSoucet(m[2])) return null;
   const bban = m[3] + (m[1] || "").padStart(6, "0") + m[2].padStart(10, "0");
+  const BIC = { "0800": "GIBACZPX", "2010": "FIOBCZPP", "0100": "KOMBCZPP", "0300": "CEKOCZPP", "5500": "RZBCCZPP" }; // pro platby ze zahraničí
   const kontrola = String(98 - mod97(bban + "123500")).padStart(2, "0");
-  return { cislo: (m[1] ? m[1] + "-" : "") + m[2] + "/" + m[3], iban: "CZ" + kontrola + bban };
+  return { cislo: (m[1] ? m[1] + "-" : "") + m[2] + "/" + m[3], iban: "CZ" + kontrola + bban, bic: BIC[m[3]] || "" };
 }
 const kartaNastavena = () => !!(env("COMGATE_ID") && env("COMGATE_SECRET"));
 const lzePlatit = () => !!ucet() || kartaNastavena();
@@ -46,7 +47,7 @@ function splatnost(datum_od) {
 }
 
 function udaje(r, web) {
-  return { castka: r.zaloha, vs: vs(r), ucet: ucet(), karta: kartaNastavena(), lhuta: r.splatnost, odkaz: web + "/platba.html?kod=" + r.kod };
+  return { castka: r.zaloha, vs: vs(r), ucet: ucet(), karta: kartaNastavena(), lhuta: r.splatnost, odkaz: web + J.adresa("/platba.html", r.jazyk || "cs") + "?kod=" + r.kod };
 }
 
 function qr(r) {
@@ -112,7 +113,11 @@ async function uhrazeno(ids) {
 // Ručně označená záloha nemá záznam v platbách, bere se proto z rezervace.
 async function kVraceni(seznam) {
   const l = seznam.filter((r) => r.stav === "zruseno" || r.stav === "poptavka"), soucty = await uhrazeno(l.map((r) => r.id)), v = {};
-  l.forEach((r) => { v[r.id] = Math.max((soucty[r.id] || { castka: 0 }).castka, r.zaplaceno_v ? r.zaloha || 0 : 0); });
+  l.forEach((r) => {
+    const mam = Math.max((soucty[r.id] || { castka: 0 }).castka, r.zaplaceno_v ? r.zaloha || 0 : 0);
+    // když zaplacenou rezervaci zrušil zákazník, záloha propadá; k vrácení je jen to, co poslal navíc
+    v[r.id] = Math.max(0, mam - (r.stav === "zruseno" && r.zruseno_proc === "zakaznik" && r.zaplaceno_v ? r.zaloha || 0 : 0));
+  });
   return v;
 }
 // Majitel peníze vrátil (web sám nic neposílá). Vrácené platby se už nikdy nepočítají jako záloha.
@@ -168,10 +173,10 @@ async function zaplatKartou(r, web) {
     if (v.stav === "zaplacena") { await vyhodnot(r); return { zaplaceno: true }; }
     if (v.stav === "zalozena" && p.castka === r.zaloha) return { url: p.url };
   }
-  const zpet = web + "/platba.html?kod=" + r.kod + "&zpet=1";
+  const zpet = web + J.adresa("/platba.html", r.jazyk || "cs") + "?kod=" + r.kod + "&zpet=1";
   const j = await comgate("payment.json", "POST", {
     test: env("COMGATE_TEST") === "1", country: "CZ", curr: "CZK", price: r.zaloha * 100, label: "Zaloha karavan", refId: vs(r), method: "ALL",
-    email: r.email || MAJITEL(), fullName: r.jmeno, lang: "cs", category: "OTHER", expirationTime: "1d",
+    email: r.email || MAJITEL(), fullName: r.jmeno, lang: J.jazyk(r.jazyk || "cs"), category: "OTHER", expirationTime: "1d",
     url_paid: zpet, url_cancelled: zpet, url_pending: zpet
   });
   const x = await db("platby", { method: "POST", body: { rezervace_id: r.id, zdroj: "karta", externi_id: j.transId, castka: r.zaloha, stav: "zalozena", url: j.redirect } });

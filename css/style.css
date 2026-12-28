@@ -72,8 +72,15 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; f
 .menu a.menu-cta:hover { background: var(--slunce-2); }
 .nav-tel { font-weight: 800; color: var(--noc); text-decoration: none; white-space: nowrap; font-size: 1.05rem; }
 .nav-tel:hover { text-decoration: underline; }
+/* jazyky: na počítači vedle telefonu, na mobilu nahoře v menu */
+.jazyky { display: flex; margin: 0 -8px 0 -10px; }
+.jazyky a { display: grid; place-items: center; min-width: 38px; min-height: 44px; color: var(--muted); font-weight: 700; font-size: .97rem; text-decoration: none; }
+.jazyky abbr { text-decoration: none; border-bottom: 2px solid transparent; }
+.jazyky a:hover { color: var(--noc); } .jazyky [aria-current] { color: var(--noc); font-weight: 800; } .jazyky [aria-current] abbr { border-bottom-color: var(--slunce-2); }
+.menu-jazyky { display: none; }
 .nav-toggle { display: none; background: var(--obloha); border: 0; border-radius: 9px; min-width: 70px; height: 44px; font: inherit; font-weight: 700; font-size: .97rem; line-height: 1; cursor: pointer; color: var(--noc); }
-@media (min-width: 1121px) { .nav-tel { order: 2; } }
+@media (min-width: 1121px) { .nav-tel { order: 2; } .jazyky { order: 3; } }
+@media (min-width: 1121px) and (max-width: 1240px) { .nav { gap: 14px; } .menu a { padding: 9px 8px; } }
 @media (max-width: 1120px) {
   .nav { gap: 10px; min-height: 62px; }
   .nav-toggle { display: block; }
@@ -81,8 +88,15 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; f
   .menu.open { display: flex; }
   .menu a { padding: 14px 10px; font-size: 1.1rem; }
   .menu a.menu-cta { margin: 10px 0 0; text-align: center; }
+  .jazyky { display: none; }
+  .menu-jazyky { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 6px 0 10px; }
+  .menu .menu-jazyky a { padding: 11px 6px; font-size: 1rem; text-align: center; border: 2px solid var(--linka); border-radius: 9px; }
+  .menu .menu-jazyky [aria-current] { background: var(--noc); border-color: var(--noc); color: #fff; }
 }
 @media (max-width: 480px) { .logo-text small { display: none; } .logo-text { font-size: 1.02rem; width: min-content; } .logo-mark { width: 38px; height: 38px; } .nav-tel { font-size: .98rem; } .container { width: calc(100% - 32px); } }
+@media (max-width: 430px) { :lang(en) > .logo-mark, :lang(de) > .logo-mark { display: none; } :lang(de) > .nav-toggle { min-width: 88px; } }
+@media (max-width: 360px) { .nav { gap: 8px; } .nav-tel { font-size: .95rem; } .nav-toggle { min-width: 62px; padding: 0 4px; } :lang(de) > .nav-tel { font-size: .9rem; } :lang(de) > .nav-toggle { min-width: 70px; padding: 0 2px; font-size: .88rem; } }
+@media (max-width: 360px) { :lang(de) :is(main, footer) :is(h1, h2, h3, p, li, dt) { overflow-wrap: anywhere; hyphens: auto; } } /* dlouhá německá slova na nejužších telefonech */ /* číslo s předvolbou je delší */
 
 /* ---------- tlačítka ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 11px 22px; border-radius: 9px; border: 2px solid transparent; font: inherit; font-weight: 800; font-size: 1.02rem; line-height: 1.25; text-decoration: none; text-align: center; white-space: nowrap; cursor: pointer; transition: background .15s, border-color .15s; }
@@ -140,6 +154,7 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; f
 .page-head h1 { color: #fff; font-size: clamp(2rem, 4vw, 3rem); }
 .page-head p { font-size: 1.12rem; color: #dbe8f2; max-width: 56ch; }
 .page-head .btn-row { margin-top: 22px; }
+.page-head .jine-jazyky { margin: 26px 0 0; font-size: 1rem; } .jine-jazyky a { color: #fff; font-weight: 700; }
 .page-head-foto { position: relative; margin-right: calc((100vw - min(var(--max), 100vw - 40px)) / -2); min-height: 280px; }
 .page-head-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-bottom-left-radius: 28px; }
 .page-head--jen .page-head-in { grid-template-columns: 1fr; }
@@ -168,11 +183,12 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; f
 .fleet b { font-weight: 800; white-space: nowrap; }
 .fleet small { font-weight: 400; font-size: .97rem; color: var(--muted); display: block; line-height: 1.45; }
 .fleet a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
-.fleet--4 { grid-template-columns: repeat(4, 1fr); }
+.fleet--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .fleet--4 a:nth-child(n) { grid-column: auto; }
 .fleet--4 a:nth-child(n) img { aspect-ratio: 4 / 3; }
-@media (max-width: 860px) { .fleet, .fleet--4 { grid-template-columns: 1fr 1fr; gap: 26px 16px; } .fleet a:nth-child(n) { grid-column: auto; } .fleet a:nth-child(n) img { aspect-ratio: 4 / 3; } .fleet strong { font-size: 1.02rem; } }
-@media (max-width: 480px) { .fleet:not(.fleet--4) { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .fleet, .fleet--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 16px; } .fleet a:nth-child(n) { grid-column: auto; } .fleet a:nth-child(n) img { aspect-ratio: 4 / 3; } .fleet strong { font-size: 1.02rem; } }
+@media (max-width: 480px) { .fleet:not(.fleet--4) { grid-template-columns: minmax(0, 1fr); } .fleet--4 b { font-size: .95rem; } }
+@media (max-width: 360px) { .fleet.fleet--4 { grid-template-columns: minmax(0, 1fr); } }
 
 .karavany { display: grid; gap: 64px; }
 .caravan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--mezera); align-items: start; scroll-margin-top: 90px; }
@@ -270,9 +286,14 @@ thead .num { white-space: normal; }
 .photo { border-radius: var(--r); width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 /* modrá silniční cedule se vzdálenostmi */
 .cedule { background: #0d4f8b; color: #fff; border-radius: 14px; padding: 7px; max-width: 460px; }
-.cedule ul, .cedule dl { margin: 0; list-style: none; border: 3px solid #fff; border-radius: 9px; padding: 12px 18px; }
-.cedule li, .cedule dl div { display: grid; grid-template-columns: 1fr auto 6.2em; gap: 14px; align-items: baseline; font-size: 1.12rem; font-weight: 700; padding: 5px 0; line-height: 1.3; }
-.cedule span { text-align: right; white-space: nowrap; }
+.cedule ul { margin: 0; list-style: none; border: 3px solid #fff; border-radius: 9px; padding: 12px 18px; }
+.cedule li { display: grid; grid-template-columns: 1fr auto 6.2em; gap: 14px; align-items: baseline; font-size: 1.12rem; font-weight: 700; padding: 5px 0; line-height: 1.3; }
+.cedule li span { text-align: right; white-space: nowrap; }
+.cedule--ceny { max-width: none; } .cedule--ceny > div { border: 3px solid #fff; border-radius: 9px; padding: 10px 18px; }
+.cedule table { width: 100%; border-collapse: collapse; font-size: 1.12rem; font-weight: 700; line-height: 1.3; }
+.cedule th, .cedule td { padding: 6px 0; text-align: right; white-space: nowrap; font-weight: 700; vertical-align: baseline; color: #fff; border-bottom: 1px solid rgba(255, 255, 255, .28); }
+.cedule th:first-child { text-align: left; } .cedule thead th { font-size: .97rem; padding-bottom: 8px; border-bottom: 2px solid #fff; } .cedule tbody tr:last-child > * { border-bottom: 0; }
+.cedule th + th, .cedule td { padding-left: 14px; } .cedule small { font-size: .9rem; font-weight: 600; color: inherit; }
 .pr { display: grid; gap: 12px; }
 .pr-hledat { display: flex; gap: 8px; }
 .pr-hledat input { flex: 1; min-width: 0; }
@@ -287,7 +308,8 @@ thead .num { white-space: normal; }
 .pr-vysledek .cedule { max-width: none; }
 .pr-pozn { margin: 10px 0 0; font-size: .94rem; color: var(--muted); }
 .pr-vysledek .btn { margin-top: 12px; }
-@media (max-width: 520px) { .pr-hledat { flex-direction: column; } .pr-mapa { height: 220px; } .cedule li, .cedule dl div { font-size: 1rem; gap: 10px; grid-template-columns: 1fr auto 5.4em; } .cedule ul, .cedule dl { padding: 10px 12px; } }
+@media (max-width: 520px) { .pr-hledat { flex-direction: column; } .pr-mapa { height: 220px; } .cedule li { font-size: 1rem; gap: 10px; grid-template-columns: 1fr auto 5.4em; } .cedule ul { padding: 10px 12px; } .cedule--ceny > div { padding: 8px 12px; } .cedule table { font-size: 1rem; } .cedule thead th { font-size: .92rem; white-space: normal; line-height: 1.2; vertical-align: bottom; } .cedule tbody th small { display: block; } .cedule th + th, .cedule td { padding-left: 10px; } }
+@media (max-width: 360px) { .cedule--ceny > div { padding: 8px 10px; } .cedule table { font-size: .92rem; } .cedule thead th { font-size: .9rem; white-space: normal; line-height: 1.2; vertical-align: bottom; } .cedule th + th, .cedule td { padding-left: 7px; } }
 
 /* ---------- recenze ---------- */
 .recenze { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--mezera); margin-top: 28px; }
@@ -434,8 +456,9 @@ textarea { min-height: 110px; resize: vertical; }
 .b-extra[aria-pressed="true"] .add { display: none; } .b-extra[aria-pressed="true"] .on { display: inline; }
 .b-extra--off, .b-extra--off:hover { cursor: not-allowed; background: var(--obloha-2); border-color: var(--linka); color: var(--muted); } .b-extra--off .b-extra-state .add { color: #8d3f37; }
 .b-km { margin-top: 26px; display: grid; gap: 12px; } .b-km h3 { margin: 0; } .b-km p { margin: 0; color: var(--muted); }
-.b-volba { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.b-volba { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .b-volba button { min-height: 50px; padding: 10px 14px; border-radius: 10px; border: 2px solid var(--linka); background: #fff; font: inherit; font-weight: 700; font-size: 1rem; line-height: 1.25; white-space: nowrap; color: var(--noc); cursor: pointer; }
+.b-volba small { display: block; font-size: .92rem; font-weight: 600; margin-top: 2px; }
 .b-volba button.active { border-color: var(--voda); background: var(--voda); color: #fff; }
 .b-pole { display: grid; gap: 16px; }
 .b-odeslat { display: grid; gap: 12px; margin-top: 20px; }
@@ -443,6 +466,7 @@ textarea { min-height: 110px; resize: vertical; }
 .b-alert { background: #fbe9e7; color: var(--chyba); border-radius: 9px; padding: 11px 15px; margin: 0; font-weight: 600; }
 .booking-sum { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 90px; background: var(--obloha-2); border-radius: 16px; padding: 24px; display: grid; gap: 14px; margin-bottom: 44px; }
 .booking-sum p { margin: 0; }
+.b-sum-car a { color: var(--voda); text-decoration: underline; text-underline-offset: 3px; }
 .b-sum-car { font-size: 1.28rem; font-weight: 900; color: var(--noc); line-height: 1.2; }
 .b-sum-when { color: var(--muted); }
 .b-big span { display: block; font-size: 2.5rem; font-weight: 900; letter-spacing: -.03em; line-height: 1.1; color: var(--noc); font-variant-numeric: tabular-nums; }
@@ -457,7 +481,7 @@ textarea { min-height: 110px; resize: vertical; }
 .b-hotovo { background: var(--obloha-2); border-radius: 16px; padding: 34px; max-width: 760px; }
 .b-hotovo li { margin-bottom: .4em; }
 .b-mobile-bar { display: none; }
-@media (max-width: 360px) { .b-volba { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .b-volba { grid-template-columns: minmax(0, 1fr); } .b-volba button { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .b-volba small { margin: 0; } }
 @media (max-width: 980px) {
   .booking { grid-template-columns: minmax(0, 1fr); }
   .booking-sum { grid-column: 1; grid-row: auto; position: static; }
@@ -472,6 +496,7 @@ textarea { min-height: 110px; resize: vertical; }
   .b-fl-body > p { grid-column: 1; grid-row: 3; text-align: left; } .b-fl-body > .btn, .b-fl-body > .btn-link { grid-column: 2; grid-row: 3; min-width: 84px; }
   .b-extras { grid-template-columns: 1fr; } .b-hotovo { padding: 24px 18px; }
 }
+@media (max-width: 360px) { .b-volba button { flex-wrap: wrap; gap: 0 12px; } .b-km { grid-template-columns: minmax(0, 1fr); } .b-fl { grid-template-columns: 64px minmax(0, 1fr); gap: 10px; } .b-fl img { width: 64px; height: 58px; } .b-fl-body { grid-template-columns: minmax(0, 1fr) auto; } .b-fl-body > .btn { min-width: 0; padding: 8px 11px; } .b-fl-price { font-size: 1.08rem; } }
 
 /* přehled obsazenosti */
 .timeline { padding-top: 10px; }
@@ -577,3 +602,11 @@ textarea { min-height: 110px; resize: vertical; }
 @media (max-width: 980px) { body:has(.b-mobile-bar) .site-footer { padding-bottom: 90px; } }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+
+/* více fotek u jednoho kempu: přepínají se šipkami */
+.place figure { overflow: hidden; border-radius: var(--r); }
+.foto-sipka { position: absolute; top: 50%; right: 9px; width: 44px; height: 44px; margin-top: -22px; border: 0; border-radius: 50%; background: rgba(15, 51, 80, .86); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.foto-sipka--zpet { right: auto; left: 9px; } .foto-sipka--zpet svg { transform: scaleX(-1); }
+.foto-sipka:hover { background: var(--noc); }
+.foto-pocet { position: absolute; left: 9px; bottom: 9px; font-size: .84rem; font-weight: 600; line-height: 1.5; color: #fff; background: rgba(15, 51, 80, .86); padding: 2px 9px; border-radius: 5px; }
+.place figure img[hidden], .place figcaption[hidden] { display: none; }

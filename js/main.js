@@ -1,6 +1,6 @@
 // Karavany Helios – drobná interaktivita
 (function () {
-  var EMAIL = "karavanyhelios@seznam.cz";
+  var EMAIL = "karavanyhelios@seznam.cz", J = window.HeliosJazyk, P = J.P;
 
   // Mobilní menu
   var toggle = document.querySelector(".nav-toggle");
@@ -9,14 +9,15 @@
     toggle.addEventListener("click", function () {
       var open = menu.classList.toggle("open");
       toggle.setAttribute("aria-expanded", open);
-      toggle.textContent = open ? "Zavřít" : "Menu";
+      toggle.textContent = P(open ? "Zavřít" : "Menu");
     });
   }
 
   // Zvýraznění aktivní záložky
-  var page = location.pathname.split("/").pop().replace(".html", "") || "index";
-  if (location.pathname.indexOf("/karavany/") === 0) page = "karavany";
-  if (location.pathname.indexOf("/clanky/") === 0) page = "tipy";
+  var cesta = location.pathname.replace(/^\/(en|de)(?=\/)/, "");
+  var page = cesta.split("/").pop().replace(".html", "") || "index";
+  if (cesta.indexOf("/karavany/") === 0) page = "karavany";
+  if (cesta.indexOf("/clanky/") === 0) page = "tipy";
   document.querySelectorAll(".menu a[data-page]").forEach(function (a) {
     if (a.dataset.page === page) a.classList.add("active");
   });
@@ -59,13 +60,13 @@
     modal.className = "modal";
     modal.setAttribute("role", "dialog");
     modal.setAttribute("aria-modal", "true");
-    modal.setAttribute("aria-label", "Fotky a video karavanu");
+    modal.setAttribute("aria-label", P("Fotky a video karavanu"));
     modal.innerHTML =
       '<div class="modal-inner">' +
       '<div class="modal-tabs"></div>' +
       '<div class="modal-stage" style="position:relative;width:100%;display:flex;justify-content:center"></div>' +
       '<div class="modal-caption"></div>' +
-      '<button class="modal-close" aria-label="Zavřít">✕</button>' +
+      '<button class="modal-close" aria-label="' + P("Zavřít") + '">✕</button>' +
       "</div>";
     document.body.appendChild(modal);
     modal.addEventListener("click", function (e) {
@@ -95,9 +96,9 @@
 
   function render() {
     var k = K[state.key];
-    var tabs = [["foto", "Fotky (" + k.fotky.length + ")"]];
-    if (k.video) tabs.push(["video", "Videoprohlídka"]);
-    if (k.pudorys) tabs.push(["pudorys", "Půdorys"]);
+    var tabs = [["foto", P("Fotky ({n})", { n: k.fotky.length })]];
+    if (k.video) tabs.push(["video", P("Videoprohlídka")]);
+    if (k.pudorys) tabs.push(["pudorys", P("Půdorys")]);
     modal.querySelector(".modal-tabs").innerHTML = tabs.map(function (t) {
       return '<button data-tab="' + t[0] + '" class="' + (state.tab === t[0] ? "active" : "") + '">' + t[1] + "</button>";
     }).join("");
@@ -105,16 +106,16 @@
     var cap = modal.querySelector(".modal-caption");
     if (state.tab === "foto") {
       stage.innerHTML =
-        '<img class="modal-img" src="images/' + k.fotky[state.i] + '.jpg" alt="' + k.nazev + " – " + (k.popisky[state.i] || "") + '">' +
-        '<button class="modal-prev" aria-label="Předchozí">‹</button><button class="modal-next" aria-label="Další">›</button>';
-      cap.textContent = (k.popisky[state.i] || k.nazev) + " (" + (state.i + 1) + " z " + k.fotky.length + ")";
+        '<img class="modal-img" src="/images/' + k.fotky[state.i] + '.jpg" alt="' + k.nazev + " – " + P(k.popisky[state.i] || "") + '">' +
+        '<button class="modal-prev" aria-label="' + P("Předchozí") + '">‹</button><button class="modal-next" aria-label="' + P("Další") + '">›</button>';
+      cap.textContent = P("{popis} ({n} z {z})", { popis: P(k.popisky[state.i] || k.nazev), n: state.i + 1, z: k.fotky.length });
     } else if (state.tab === "video") {
       stage.innerHTML = '<iframe class="modal-video" src="https://www.youtube-nocookie.com/embed/' + k.video +
-        '?autoplay=1&rel=0" title="Video prohlídka ' + k.nazev + '" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>';
-      cap.textContent = "Video prohlídka modelu " + k.nazev + " (ilustrační video stejného typu karavanu z YouTube)";
+        '?autoplay=1&rel=0" title="' + P("Videoprohlídka") + ", " + k.nazev + '" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>';
+      cap.textContent = k.nazev + ". " + P("Video z YouTube ukazuje stejný typ karavanu.");
     } else {
-      stage.innerHTML = '<img class="modal-img" src="' + k.pudorys + '" alt="Půdorys ' + k.nazev + '" style="padding:24px;width:min(860px,100%);object-fit:contain">';
-      cap.textContent = "Půdorys – " + k.nazev;
+      stage.innerHTML = '<img class="modal-img" src="/' + k.pudorys + '" alt="' + P("Půdorys") + " " + k.nazev + '" style="padding:24px;width:min(860px,100%);object-fit:contain">';
+      cap.textContent = P("Půdorys") + ", " + k.nazev;
     }
   }
 
@@ -149,8 +150,8 @@
     k.fotky.slice(0, +box.dataset.pocet || k.fotky.length).forEach(function (f, i) {
       var btn = document.createElement("button"), img = document.createElement("img");
       btn.type = "button";
-      img.src = "images/thumb/" + f + ".jpg";
-      img.alt = "Zvětšit fotku: " + (k.popisky[i] || k.nazev);
+      img.src = "/images/thumb/" + f + ".jpg";
+      img.alt = P("Zvětšit fotku: {popis}", { popis: P(k.popisky[i] || k.nazev) });
       img.loading = "lazy"; img.width = 160; img.height = 120;
       btn.addEventListener("click", function () { openModal(box.dataset.key, "foto", i); });
       btn.appendChild(img);
@@ -164,11 +165,12 @@
     ev.preventDefault();
     var msg = fZprava.querySelector(".form-msg"), btn = fZprava.querySelector("button[type=submit]"), d = {};
     ["jmeno", "telefon", "email", "zprava", "web"].forEach(function (n) { d[n] = fZprava.elements[n].value.trim(); });
-    function hlaska(t, ok) { msg.hidden = false; msg.className = "form-msg " + (ok ? "ok" : "err"); msg.textContent = t; }
+    d.jazyk = J.jazyk();
+    function hlaska(t, ok) { msg.hidden = false; msg.className = "form-msg " + (ok ? "ok" : "err"); msg.textContent = P(t, { telefon: (J.jazyk() === "cs" ? "" : "+420 ") + "602 432 232" }); }
     var chybi = !d.jmeno ? "jmeno" : !/^\S+@\S+\.\S+$/.test(d.email) ? "email" : !d.zprava ? "zprava" : "";
     ["jmeno", "email", "zprava"].forEach(function (n) { if (n === chybi) fZprava.elements[n].setAttribute("aria-invalid", "true"); else fZprava.elements[n].removeAttribute("aria-invalid"); });
     if (chybi) { fZprava.elements[chybi].focus(); return hlaska({ jmeno: "Chybí jméno. Doplňte ho prosím.", email: d.email ? "E-mail není celý. Zkontrolujte prosím, že má tvar jmeno@seznam.cz." : "Chybí e-mail. Doplňte ho prosím, ať vám můžeme odpovědět.", zprava: "Chybí text zprávy. Napište prosím, co potřebujete." }[chybi]); }
-    btn.disabled = true; btn.textContent = "Odesílám…";
+    btn.disabled = true; btn.textContent = P("Odesílám…");
     fetch("/api/zprava", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(d) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, j: j }; }); })
       .then(function (x) {
@@ -177,10 +179,10 @@
         throw new Error("server");
       })
       .catch(function () {
-        hlaska("Zprávu se nepodařilo odeslat z webu. Otevíráme ji ve vašem e-mailu, nebo zavolejte na 602 432 232.");
+        hlaska("Zprávu se nepodařilo odeslat z webu. Otevíráme ji ve vašem e-mailu, nebo zavolejte na {telefon}.");
         location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Dotaz z webu") + "&body=" + encodeURIComponent(d.zprava + "\n\n" + d.jmeno + "\n" + d.telefon);
       })
-      .then(function () { btn.disabled = false; btn.textContent = "Odeslat zprávu"; });
+      .then(function () { btn.disabled = false; btn.textContent = P("Odeslat zprávu"); });
   });
 
   // Videoprohlídka u karavanu: vlastní náhled s tlačítkem, přehrávač se načte až po kliknutí
@@ -190,7 +192,7 @@
       box.className = "video-box";
       var f = document.createElement("iframe");
       f.src = "https://www.youtube-nocookie.com/embed/" + btn.dataset.video + "?autoplay=1&rel=0&modestbranding=1&playsinline=1";
-      f.title = btn.dataset.title || "Videoprohlídka";
+      f.title = btn.dataset.title || P("Videoprohlídka");
       f.allow = "autoplay; accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen";
       f.allowFullscreen = true;
       box.appendChild(f);
@@ -202,8 +204,8 @@
   var accGrid = document.querySelector("#acc-grid");
   if (accGrid && window.HeliosCenik) {
     accGrid.innerHTML = window.HeliosCenik.CENIK.prislusenstvi.map(function (p) {
-      return '<article class="acc-card"><h2>' + p.nazev + "</h2><p><strong>" + window.HeliosCenik.kc(p.cena) + "</strong> za den</p>" +
-        '<a class="btn btn-light btn-sm" href="obsazenost.html?prislusenstvi=' + p.id + '#rezervace" aria-label="Přidat do rezervace: ' + p.nazev + '">Přidat do rezervace</a></article>';
+      return '<article class="acc-card"><h2>' + P(p.nazev) + "</h2><p><strong>" + window.HeliosCenik.kc(p.cena) + "</strong> " + P("za den") + "</p>" +
+        '<a class="btn btn-light btn-sm" href="' + J.adresa("obsazenost.html") + "?prislusenstvi=" + p.id + '#rezervace" aria-label="' + P("Přidat do rezervace") + ": " + P(p.nazev) + '">' + P("Přidat do rezervace") + '</a></article>';
     }).join("");
   }
 
