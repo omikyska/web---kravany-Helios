@@ -246,7 +246,7 @@
     var v = C.spocitej(vstup());
     var data = vstup();
     ["jmeno", "telefon", "email", "poznamka"].forEach(function (id) { data[id] = $("#" + id).value.trim(); });
-    data.web = $("#b-web").value; data.bezSdeleni = $("#b-nechci").checked; data.jazyk = J.jazyk();
+    data.web = $("#b-web").value; data.jazyk = J.jazyk();
     if (st.km && st.misto) data.poznamka = ((st.odvoz ? "Přivézt i odvézt: " : "Přivézt: ") + st.misto + " (" + st.km + " km jedním směrem)\n" + data.poznamka).trim();
     var spatne = !data.jmeno ? "jmeno" : !data.telefon ? "telefon" : !/^\S+@\S+\.\S+$/.test(data.email) ? "email" : "";
     ["jmeno", "telefon", "email"].forEach(function (id) { if (id === spatne) $("#" + id).setAttribute("aria-invalid", "true"); else $("#" + id).removeAttribute("aria-invalid"); });
@@ -289,7 +289,6 @@
       "Jméno: " + d.jmeno, "Telefon: " + d.telefon, "E-mail: " + d.email
     ];
     if (d.poznamka) lines.push("Poznámka: " + d.poznamka);
-    if (d.bezSdeleni) lines.push("Nechci obchodní sdělení.");
     location.href = "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Rezervace karavanu – " + v.karavan) + "&body=" + encodeURIComponent(lines.join("\n"));
   }
 
