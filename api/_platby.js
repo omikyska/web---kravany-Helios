@@ -303,7 +303,7 @@ async function zkontrolujPlatby() {
       if (!x.ok || !x.data.length) continue;
       zruseno++;
       if (r.email) { const m = sablony.nezaplaceno(r); await posliMail({ to: r.email, subject: m.subject, html: m.html }); }
-      await napisMajiteli("Nezaplacená rezervace se zrušila", "Záloha nepřišla do " + den(r.splatnost) + " a termín je na webu znovu volný. Zákazníkovi jsme to napsali. Kdyby peníze (variabilní symbol " + vs(r) + ") na účtu přece jen byly, klikněte v administraci v Seznam → Zrušené na „Obnovit“ a potom na „Záloha zaplacena“.", r);
+      await napisMajiteli("Nezaplacená rezervace se zrušila", "Záloha nepřišla do " + den(r.splatnost) + " a termín je na webu znovu volný. Zákazníkovi jsme to napsali. Kdyby peníze (variabilní symbol " + vs(r) + ") na účtu přece jen byly, klikněte v administraci v Rezervace → Historie → Zrušené na „Obnovit“ a potom na „Záloha zaplacena“.", r);
     } else if (!r.mail_po_lhute) {
       await db("rezervace?id=eq." + r.id, { method: "PATCH", body: { mail_po_lhute: ted.toISOString() } });
       await napisMajiteli("Zkontrolujte zálohu", s
