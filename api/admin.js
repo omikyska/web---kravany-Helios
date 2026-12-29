@@ -2,7 +2,7 @@
 // GET  /api/admin            → veřejné nastavení pro přihlášení (adresa Supabase a veřejný klíč)
 // POST /api/admin  { akce: "...", ... } s hlavičkou Authorization: Bearer <token z přihlášení>
 // Pustí jen přihlášené účty, jejichž e-mail je v proměnné ADMIN_EMAILY.
-const { cenik, J, nastaveno, db, posliMail, dnes, sablony, env, overAdmina, volneVybaveni, chybiVybaveni } = require("./_lib");
+const { cenik, J, nastaveno, db, posliMail, dnes, sablony, env, overAdmina, volneVybaveni, chybiVybaveni, WEB } = require("./_lib");
 const P = require("./_platby");
 const BE = require("./_banka_email");
 const Z = require("./_zakaznici");
@@ -371,7 +371,7 @@ module.exports = async (req, res) => {
       if (!x.data[0] || x.data[0].karavan !== jen) return chyba(res, 403, "Můžete upravovat jen rezervace svého karavanu.");
     }
   }
-  const web = "https://" + req.headers.host; // odkaz na platbu vede na web, ze kterého se rezervace potvrzuje
+  const web = WEB(); // odkaz na platbu vede vždy na hlavní adresu, i když je administrace otevřená přes zkušební
   let out;
   switch (b.akce) {
     case "ja": out = { status: 200, data: { email: admin.email, karavan: jen } }; break;

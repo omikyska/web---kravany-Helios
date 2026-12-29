@@ -104,7 +104,7 @@ vymaz();
 async function volej(fce, { method = "GET", query = {}, body, headers = {} } = {}) {
   const v = { status: 200, hlavicky: {}, data: undefined };
   const res = { setHeader: (k, h) => { v.hlavicky[k] = h; return res; }, status: (s) => { v.status = s; return res; }, json: (d) => { v.data = JSON.parse(JSON.stringify(d)); return res; }, send: (d) => { v.data = d; return res; }, end: () => res };
-  await require("../api/" + fce)({ method, query, body, headers: { host: "web.test", ...headers } }, res);
+  await require("../api/" + fce)({ method, query, body, headers: { host: "zkusebni.test", ...headers } }, res);
   return v;
 }
 const admin = (akce, data, token = "t") => volej("admin", { method: "POST", body: { akce, ...data }, headers: { authorization: "Bearer " + token } });
