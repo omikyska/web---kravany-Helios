@@ -80,7 +80,7 @@ Nastavení ve Vercelu (Settings → Environment Variables, prostředí Productio
 - `FIO_TOKEN` – jen pro účet u Fio: internetbanking → Nastavení → API → přidat token s oprávněním **jen sledovat účet**. Token má omezenou platnost, před koncem je potřeba vytvořit nový
 - `BANKA_EMAIL` – jen pro účet u České spořitelny: adresa u Resendu, na kterou se přeposílají e-maily o příchozích platbách
 - `RESEND_CTENI` – jen když klíč `RESEND_API_KEY` umí pouze odesílat: druhý klíč z Resendu s oprávněním **Full access**
-- `COMGATE_ID`, `COMGATE_SECRET` – z portálu Comgate (Integrace → Nastavení obchodů). V propojení obchodu povolit přístup ze všech IP adres a jako adresu pro předání výsledku platby zadat `https://webkravanyhelios.vercel.app/api/platba?comgate=1` (po přepnutí domény `https://www.karavanyhelios.cz/api/platba?comgate=1`)
+- `COMGATE_ID`, `COMGATE_SECRET` – z portálu Comgate (Integrace → Nastavení obchodů). V propojení obchodu povolit přístup ze všech IP adres a jako adresu pro předání výsledku platby zadat `https://www.karavanyhelios.cz/api/platba?comgate=1`
 - `COMGATE_TEST` – `1` = zkušební platby bez peněz. Pro ostrý provoz smazat
 
 ### Párování z e-mailů České spořitelny
@@ -106,7 +106,7 @@ Testy: `npm install` a `node --test test/platby.test.js test/seo.test.js`. Nic n
 - `404.html` – stránka pro adresy, které neexistují.
 - `/sitemap.xml` – mapa webu pro vyhledávače; tvoří ji `api/sitemap.js` (pevné stránky + publikované články). Při přidání nové stránky ji dopsat do seznamu `STRANKY` v tomto souboru i v `nastroje/preloz.js`.
 - `robots.txt` – vyhledávače nechodí do `/api/` a do administrace.
-- Zkušební adresa `webkravanyhelios.vercel.app` posílá hlavičku `X-Robots-Tag: noindex` (vercel.json), aby ji Google neindexoval jako kopii webu. Na `www.karavanyhelios.cz` se to netýká.
+- Zkušební adresa `webkravanyhelios.vercel.app` přesměruje každou stránku na `www.karavanyhelios.cz` (vercel.json). Jen `/api/` na ní funguje dál, kdyby ji měla zadanou platební brána. Posílá hlavičku `X-Robots-Tag: noindex` (vercel.json), aby ji Google neindexoval jako kopii webu. Na `www.karavanyhelios.cz` se to netýká.
 - Ve Vercelu nastavit `www.karavanyhelios.cz` jako hlavní doménu (Settings → Domains), `karavanyhelios.cz` na ni přesměrovat.
 - Po přepnutí domény: v Google Search Console odeslat `https://www.karavanyhelios.cz/sitemap.xml`. Seznam si mapu webu najde sám v `robots.txt`.
 

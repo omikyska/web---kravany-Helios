@@ -321,9 +321,8 @@ grant usage, select on all sequences in schema public to service_role;
 -- ============================================================
 -- Kontrola plateb každých 10 minut: databáze zavolá web (/api/kontrola),
 -- ten spáruje platby a po lhůtě zruší nezaplacené rezervace.
--- Po přepnutí domény může adresa zůstat, webkravanyhelios.vercel.app funguje dál.
 -- ============================================================
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 select cron.schedule('kontrola-plateb', '*/10 * * * *',
-  $$select net.http_get(url := 'https://webkravanyhelios.vercel.app/api/kontrola', timeout_milliseconds := 30000)$$);
+  $$select net.http_get(url := 'https://www.karavanyhelios.cz/api/kontrola', timeout_milliseconds := 30000)$$);

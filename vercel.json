@@ -41,6 +41,12 @@
                  ],
     "redirects":  [
                       {
+                          "source":  "/:cesta((?!api/).*)",
+                          "has":  [ { "type":  "host", "value":  "webkravanyhelios.vercel.app" } ],
+                          "destination":  "https://www.karavanyhelios.cz/:cesta",
+                          "permanent":  true
+                      },
+                      {
                           "source":  "/admin",
                           "destination":  "/admin.html",
                           "permanent":  false
