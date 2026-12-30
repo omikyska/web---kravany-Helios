@@ -2,6 +2,7 @@
 //   node nastroje/preloz.js            přeloží všechno; když nějaký text překlad nemá, vypíše ho a nic neuloží
 //   node nastroje/preloz.js --chybi    jen vypíše texty bez překladu
 //   node nastroje/preloz.js --over     jen ověří, že jsou en/ a de/ aktuální (pouští to i testy)
+// Zároveň ve všech stránkách obnoví verze css a js souborů (?v=…) a vyrobí llms.txt (nastroje/soubory.js).
 // České stránky se upravují přímo. Překlady jsou v nastroje/preklady-stranky.js a nastroje/preklady-skripty.js.
 // Složky en/ a de/ se ručně neupravují, příště by se změna přepsala.
 const fs = require("fs"), path = require("path");
@@ -137,6 +138,11 @@ function vse() {
     ven[`js/slovnik-${j}.js`] = `// Vyrobeno příkazem node nastroje/preloz.js, ručně neupravovat. Texty se mění v nastroje/preklady-skripty.js.\n(function (s) { if (typeof module !== "undefined" && module.exports) module.exports = s; else (window.HeliosSlovnik = window.HeliosSlovnik || {}).${j} = s; })(${JSON.stringify(skripty, null, 1)});\n`;
     for (const f of STRANKY) ven[j + "/" + f] = preloz(f, j, prekladac(j, hlidane, chybi[j], DATA));
   });
+  // verze css a js souborů do všech stránek (i českých) a popis pro AI asistenty
+  const { verze, llms } = require("./soubory.js"), ocisluj = verze(ven);
+  for (const f of Object.keys(ven)) if (/\.html$/.test(f)) ven[f] = ocisluj(ven[f]);
+  for (const f of STRANKY.concat("404.html", "clanek.html", "admin.html")) ven[f] = ocisluj(cti(f));
+  ven["llms.txt"] = llms();
   return { ven, chybi, nepouzite: [...nepouzite] };
 }
 module.exports = { vse, STRANKY };

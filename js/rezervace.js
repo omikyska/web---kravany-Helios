@@ -56,7 +56,7 @@
     var end = doo();
     fleet.innerHTML = KEYS.map(function (key) {
       var k = CENIK.karavany[key];
-      var foto = FOTO[key] && FOTO[key].fotky ? "/images/thumb/" + FOTO[key].fotky[0] + ".jpg" : "";
+      var foto = FOTO[key] && FOTO[key].fotky ? "/images/thumb/" + FOTO[key].fotky[0] + ".webp" : "";
       var free = st.od && volnoK(key, st.od, end);
       var v = st.od && C.spocitej({ karavan: key, od: iso(st.od), do: iso(end), prislusenstvi: st.extras, km: st.km, odvoz: st.odvoz, vecer: st.vecer });
       var sel = st.karavan === key;

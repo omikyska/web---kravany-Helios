@@ -1,0 +1,6 @@
+# Našli jste na webu bezpečnostní chybu? Napište nám, prosím.
+Contact: mailto:karavanyhelios@seznam.cz
+Contact: tel:+420602432232
+Expires: 2027-12-28T00:00:00Z
+Preferred-Languages: cs, en, de
+Canonical: https://www.karavanyhelios.cz/.well-known/security.txt

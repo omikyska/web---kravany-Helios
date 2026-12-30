@@ -105,6 +105,9 @@ Testy: `npm install` a `node --test test/platby.test.js test/seo.test.js`. Nic n
 - Strukturovaná data (schema.org) má každá stránka: `index.html` a `kontakt.html` firmu, stránky karavanů cenu, rozměry a fotky, `cenik.html` časté otázky, články autora a datum. **Když změníte cenu, otázku nebo fotky, změňte je i v těchto datech** (`<script type="application/ld+json">` v hlavičce). Jestli to sedí, pozná `node --test test/seo.test.js`.
 - Každý karavan má vlastní stránku ve složce `karavany/`. Náhledy fotek jsou v ní napsané přímo v HTML, aby je viděl i Seznam.
 - `404.html` – stránka pro adresy, které neexistují.
+- `/llms.txt` – stručný popis půjčovny a ceny pro AI asistenty. Neupravuje se ručně, vyrábí ho `nastroje/soubory.js`.
+- `/.well-known/security.txt` – kam nahlásit bezpečnostní chybu. Jednou za rok posunout datum `Expires` (test na to upozorní 14 dní předem).
+- `fonts/` – písmo Overpass (licence OFL), načítá se od nás, ne od Googlu.
 - `/sitemap.xml` – mapa webu pro vyhledávače; tvoří ji `api/sitemap.js` (pevné stránky + publikované články). Při přidání nové stránky ji dopsat do seznamu `STRANKY` v tomto souboru i v `nastroje/preloz.js`.
 - `robots.txt` – vyhledávače nechodí do `/api/` a do administrace.
 - Zkušební adresa `webkravanyhelios.vercel.app` přesměruje každou stránku na `www.karavanyhelios.cz` (vercel.json). Jen `/api/` na ní funguje dál, kdyby ji měla zadanou platební brána. Posílá hlavičku `X-Robots-Tag: noindex` (vercel.json), aby ji Google neindexoval jako kopii webu. Na `www.karavanyhelios.cz` se to netýká.
@@ -114,7 +117,7 @@ Testy: `npm install` a `node --test test/platby.test.js test/seo.test.js`. Nic n
 ## Angličtina a němčina
 
 - Anglické a německé stránky jsou ve složkách `en/` a `de/`. **Ručně se neupravují**, vyrábí je příkaz `node nastroje/preloz.js` z českých stránek.
-- Po každé změně českého textu: spustit `node nastroje/preloz.js`. Když některá věta nemá překlad, příkaz ji vypíše a nic neuloží. Překlad se doplní do `nastroje/preklady-stranky.js` (texty stránek) nebo `nastroje/preklady-skripty.js` (kalendář, rezervace, e-maily). Že je všechno přeložené, hlídá i `node --test test/seo.test.js`.
+- Po každé změně textu, `css/` nebo `js/`: spustit `node nastroje/preloz.js`. Obnoví i verze souborů (`?v=…`) ve všech stránkách a `llms.txt`. Bez toho by lidem zůstal v prohlížeči starý soubor, ukládá se na rok. Když některá věta nemá překlad, příkaz ji vypíše a nic neuloží. Překlad se doplní do `nastroje/preklady-stranky.js` (texty stránek) nebo `nastroje/preklady-skripty.js` (kalendář, rezervace, e-maily). Že je všechno přeložené, hlídá i `node --test test/seo.test.js`.
 - Ceny v překladech jsou jako `{k1}`, `{k2}` a berou se z české stránky, při zdražení se tedy překlad nemění.
 - E-maily zákazníkovi chodí v jazyce, ve kterém si rezervoval (sloupec `jazyk` v tabulce `rezervace`).
 - Články z administrace jsou jen česky. Akční nabídka se v angličtině a němčině ukáže, jen když má překlad v `nastroje/preklady-skripty.js`; recenze bez překladu zůstane česky. Kempy z administrace mají pole pro všechny tři jazyky.

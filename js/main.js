@@ -159,7 +159,7 @@
     k.fotky.slice(0, +box.dataset.pocet || k.fotky.length).forEach(function (f, i) {
       var btn = document.createElement("button"), img = document.createElement("img");
       btn.type = "button";
-      img.src = "/images/thumb/" + f + ".jpg";
+      img.src = "/images/thumb/" + f + ".webp";
       img.alt = P("Zvětšit fotku: {popis}", { popis: P(k.popisky[i] || k.nazev) });
       img.loading = "lazy"; img.width = 160; img.height = 120;
       btn.addEventListener("click", function () { openModal(box.dataset.key, "foto", i); });

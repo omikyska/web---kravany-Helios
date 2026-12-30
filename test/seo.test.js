@@ -52,7 +52,7 @@ test("strukturovaná data sedí s tím, co je na stránce", () => {
     const s = cti(k.url + "index.html"), p = data(s).find((d) => d["@type"] === "Product");
     assert.equal(p.offers.price, String(k.ceny[1]), k.nazev); assert.ok(text(s).includes(text(kc(k.ceny[1])) + " / den"), k.nazev + ": cena na stránce");
     assert.deepEqual(p.image, k.fotky.map((x) => WEB + "images/" + x + ".jpg"));
-    assert.deepEqual([...s.matchAll(/data-index="(\d+)"><img src="images\/thumb\/([^"]+)\.jpg" alt="([^,"]+)/g)].map((m) => [+m[1], m[2], m[3]]), k.fotky.map((x, i) => [i, x, k.popisky[i]]), k.nazev);
+    assert.deepEqual([...s.matchAll(/data-index="(\d+)"><img src="images\/thumb\/([^"]+)\.webp" alt="([^,"]+)/g)].map((m) => [+m[1], m[2], m[3]]), k.fotky.map((x, i) => [i, x, k.popisky[i]]), k.nazev);
     p.additionalProperty.forEach((x) => assert.ok(s.includes("<dt>" + x.name + "</dt><dd>" + x.value + "</dd>"), k.nazev + " " + x.name));
   }
 });
@@ -83,6 +83,17 @@ test("překlady jsou aktuální, úplné a stránky na sebe odkazují", () => {
   }
   assert.ok(nalezene.size > 200); assert.deepEqual([...nalezene].filter((x) => !klice.has(x)), []);
   assert.equal(J.P("{od} až {do}", { od: 1, do: 2 }, "de"), "1 bis 2");
+});
+test("písmo je u nás, css a js mají verzi, llms.txt a security.txt platí", () => {
+  for (const f of VSECHNY.concat("404.html", "clanek.html", "admin.html", "platba.html")) {
+    const h = cti(f); assert.ok(!/fonts\.(googleapis|gstatic)/.test(h), f + ": písmo od Googlu");
+    assert.equal((h.match(/rel="preload" href="\/fonts\/overpass-v19-latin(-ext)?\.woff2"/g) || []).length, 2, f + ": písmo");
+    for (const m of h.matchAll(/(?:href|src)="([^"]*\b(?:css|js)\/[^"]+\.(?:css|js)[^"]*)"/g)) if (!/^https?:/.test(m[1])) assert.ok(/\?v=[0-9a-f]{8}$/.test(m[1]), f + ": bez verze " + m[1] + ", spusťte node nastroje/preloz.js");
+  }
+  for (const m of cti("css/style.css").matchAll(/url\("\/(fonts\/[^"]+)"\)/g)) assert.ok(fs.existsSync(path.join(R, m[1])), m[1]);
+  const l = cti("llms.txt"); for (const m of l.matchAll(/https:\/\/www\.karavanyhelios\.cz\/([^)\s]*)/g)) assert.ok(fs.existsSync(path.join(R, m[1], /\.html$/.test(m[1]) ? "" : "index.html")), "llms.txt: " + m[1]);
+  const konec = new Date((cti(".well-known/security.txt").match(/^Expires: (.+)$/m) || [])[1]);
+  assert.ok(konec - Date.now() > 14 * 864e5, ".well-known/security.txt brzy vyprší, posuňte datum Expires (nejvýš o rok)");
 });
 test("mapa webu: všechny stránky, články a fotky", async () => {
   stav.tab.clanky.push({ slug: "lipno", upraveno: "2026-12-01T10:00:00Z", publikovano: true, datum: "2026-12-01" });
