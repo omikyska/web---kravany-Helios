@@ -1520,7 +1520,7 @@
   var MES_CELE = ["leden", "únor", "březen", "duben", "květen", "červen", "červenec", "srpen", "září", "říjen", "listopad", "prosinec"];
   var KARAVANY = Object.keys(C.CENIK.karavany);
   var STRANKY = { "/": "Úvod", "/karavany.html": "Naše karavany", "/prislusenstvi.html": "Příslušenství", "/cenik.html": "Ceník",
-    "/obsazenost.html": "Rezervace a obsazenost", "/tipy.html": "Kam vyrazit", "/kontakt.html": "Kontakt", "/podminky.html": "Obchodní podmínky" };
+    "/obsazenost.html": "Rezervace a obsazenost", "/tipy.html": "Kam vyrazit", "/karavan-lipno-cesky-krumlov.html": "Lipno a Český Krumlov", "/kontakt.html": "Kontakt", "/podminky.html": "Obchodní podmínky" };
   var obdobi = "rok", prData = null, prMetrika = "dni";
   $("#pr-karavan").innerHTML += KARAVANY.map(function (k) { return '<option value="' + k + '">' + esc(nazev(k)) + "</option>"; }).join("");
 

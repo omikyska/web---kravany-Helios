@@ -6,7 +6,7 @@
 // Složky en/ a de/ se ručně neupravují, příště by se změna přepsala.
 const fs = require("fs"), path = require("path");
 const R = path.join(__dirname, ".."), WEB = "https://www.karavanyhelios.cz/";
-const STRANKY = ["index", "karavany", "cenik", "prislusenstvi", "obsazenost", "tipy", "kontakt", "podminky", "platba"].map((x) => x + ".html")
+const STRANKY = ["index", "karavany", "cenik", "prislusenstvi", "karavan-lipno-cesky-krumlov", "obsazenost", "tipy", "kontakt", "podminky", "platba"].map((x) => x + ".html")
   .concat(fs.readdirSync(path.join(R, "karavany")).map((d) => "karavany/" + d + "/index.html"));
 const LOCALE = { en: "en_GB", de: "de_DE" };
 const cti = (f) => fs.readFileSync(path.join(R, f), "utf8").replace(/\r\n/g, "\n");

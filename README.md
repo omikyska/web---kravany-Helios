@@ -7,6 +7,7 @@ Nasazuje se automaticky na Vercel při každém pushi na větev `main`.
 - `karavany.html` – naše karavany (fotky, půdorysy, videa)
 - `karavany/<nazev>/index.html` – samostatná stránka každého karavanu (např. `/karavany/knaus-sport-500/`), kvůli vyhledávání na konkrétní model. Při změně ceny nebo popisu upravit i tuto stránku
 - `prislusenstvi.html` – příslušenství k zapůjčení
+- `karavan-lipno-cesky-krumlov.html` – přivezení karavanu na Lipno a do Českého Krumlova (ceny cest, příklad na týden, kempy), kvůli vyhledávání. Není v horním menu, vede na ni úvod, Kam vyrazit a patička. Při změně ceníku upravit i tuto stránku, hlídá to `test/seo.test.js`
 - `cenik.html` – ceník, co je v ceně, zálohy a storno ve zkratce, časté otázky
 - `podminky.html` – **obchodní podmínky**. Musí sedět s ceníkem (`js/cenik.js`), stornem a platbou (záloha převodem, doplatek hotově při převzetí, kauce 10 000 Kč, škoda se hradí z kauce); při změně ceny zálohy, lhůty nebo storna upravit i tuto stránku a datum dole
 - `obsazenost.html` – **rezervace**: termín → volné karavany → výběr → cena → odeslání, a přehled obsazenosti všech karavanů. Termín se vybírá jen v kalendáři (první klik převzetí, druhý vrácení). Umí parametry `?od=RRRR-MM-DD&do=RRRR-MM-DD&karavan=knaus&prislusenstvi=stolek`

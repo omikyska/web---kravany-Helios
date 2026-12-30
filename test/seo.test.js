@@ -5,7 +5,7 @@ const fs = require("fs"), path = require("path"), R = path.join(__dirname, "..")
 const { stav, vymaz, volej, admin } = require("./atrapa");
 const { KARAVANY } = require("../js/karavany.js"), { kc } = require("../js/cenik.js");
 const WEB = "https://www.karavanyhelios.cz/";
-const STRANKY = ["index", "karavany", "cenik", "prislusenstvi", "obsazenost", "tipy", "kontakt", "podminky"].map((x) => x + ".html")
+const STRANKY = ["index", "karavany", "cenik", "prislusenstvi", "karavan-lipno-cesky-krumlov", "obsazenost", "tipy", "kontakt", "podminky"].map((x) => x + ".html")
   .concat(Object.values(KARAVANY).map((k) => k.url + "index.html"));
 const VSECHNY = STRANKY.concat(STRANKY.map((f) => "en/" + f), STRANKY.map((f) => "de/" + f));
 const cti = (f) => fs.readFileSync(path.join(R, f), "utf8").replace(/\r\n/g, "\n");
@@ -55,6 +55,13 @@ test("strukturovaná data sedí s tím, co je na stránce", () => {
     assert.deepEqual([...s.matchAll(/data-index="(\d+)"><img src="images\/thumb\/([^"]+)\.jpg" alt="([^,"]+)/g)].map((m) => [+m[1], m[2], m[3]]), k.fotky.map((x, i) => [i, x, k.popisky[i]]), k.nazev);
     p.additionalProperty.forEach((x) => assert.ok(s.includes("<dt>" + x.name + "</dt><dd>" + x.value + "</dd>"), k.nazev + " " + x.name));
   }
+});
+test("stránka Lipno a Český Krumlov: ceny sedí s ceníkem", () => {
+  const { CENIK, spocitej } = require("../js/cenik.js"), h = text(cti("karavan-lipno-cesky-krumlov.html").replace(/<\/t[dh]>/g, "|")), cena = (n) => text(kc(n));
+  const cesty = [...h.matchAll(/ (\d+) km\|([\d ]+ Kč)\|([\d ]+ Kč)\|/g)]; assert.equal(cesty.length, 6);
+  for (const [, km, tam, zpet] of cesty) assert.deepEqual([tam, zpet], [cena(km * 2 * CENIK.zaKm), cena(km * 4 * CENIK.zaKm)], km + " km");
+  const doprava = 46 * 4 * CENIK.zaKm, tydny = [["2027-06-05", "2027-06-12"], ["2027-07-10", "2027-07-17"]].map(([od, d]) => spocitej({ karavan: "knaus", od, do: d, km: 46, odvoz: true }).celkem);
+  assert.ok(h.includes("Pronájem, 8 dní|" + tydny.map((c) => cena(c - doprava) + "|").join(""))); assert.ok(h.includes("Celkem|" + tydny.map((c) => cena(c) + "|").join("")));
 });
 test("překlady jsou aktuální, úplné a stránky na sebe odkazují", () => {
   const { ven, chybi, nepouzite } = require("../nastroje/preloz.js").vse();
