@@ -192,7 +192,7 @@ Ukazuje, kolik stránek Seznam zná a ukazuje ve výsledcích, které mají chyb
 3. Ve Vercelu proměnná `SEZNAM_WM_KLIC` (Secret) → Redeploy. Data se u nového webu objeví do 24 hodin.
 
 ### Google Search Console (záložka Návštěvnost v administraci)
-V záložce **Návštěvnost** v administraci (spolu s vlastním počítadlem návštěv): co lidé hledali, kolikrát se web ukázal, kolikrát na něj klikli a na kolikáté pozici je. Data jdou z Google Search Console přes servisní účet (jen čtení):
+V záložce **Návštěvnost** v administraci (spolu s vlastním počítadlem návštěv): co lidé hledali, kolikrát se web ukázal, kolikrát na něj klikli a kolikátí jsme u konkrétních hledání (seznam výrazů je `SLEDOVANE` v `api/_google.js`). Data jdou z Google Search Console přes servisní účet (jen čtení):
 1. **search.google.com/search-console** → Přidat službu → **Doména** `karavanyhelios.cz` → TXT záznam vložit v DNS (Webnode → Správa domén → DNS) → Ověřit.
 2. **console.cloud.google.com** → nový projekt → APIs & Services → Library → zapnout **Google Search Console API**.
 3. IAM & Admin → **Service Accounts** → Create (role není potřeba) → u účtu Keys → Add key → **JSON** (stáhne se soubor).

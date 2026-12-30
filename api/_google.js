@@ -62,20 +62,35 @@ async function dotaz(t, od, az, dimenze, limit) {
 
 const posun = (iso, d) => new Date(Date.parse(iso) + d * 864e5).toISOString().slice(0, 10);
 
+// Hledání, u kterých majitel chce vědět, kolikátý web je (administrace → Návštěvnost). První je i v dlaždici nahoře.
+const SLEDOVANE = ["půjčovna karavanů české budějovice", "pronájem karavanů české budějovice", "půjčovna karavanů jižní čechy", "půjčovna karavanů český krumlov",
+  "půjčovna karavanů lipno", "půjčovna karavanů", "pronájem karavanu", "půjčení karavanu", "karavany helios"];
+// stejné hledání s háčky i bez nich se počítá dohromady (karavanů = karavanu)
+const bezHacku = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+// průměrná pozice výrazu: každé zobrazení má stejnou váhu; null = Google o výrazu za období nic nemá
+function soucet(dotazy, vyraz) {
+  const r = dotazy.filter((x) => bezHacku(x.k) === bezHacku(vyraz) && x.zobrazeni), zobrazeni = r.reduce((s, x) => s + x.zobrazeni, 0);
+  return zobrazeni ? { pozice: Math.round(r.reduce((s, x) => s + x.pozice * x.zobrazeni, 0) / zobrazeni * 10) / 10, zobrazeni, kliky: r.reduce((s, x) => s + x.kliky, 0) } : null;
+}
+const mista = (ted, pred) => SLEDOVANE.map((vyraz) => ({ vyraz, ted: soucet(ted, vyraz), predtim: soucet(pred, vyraz) }));
+
 async function hledani(od, az) {
   const t = await pristup();
   const n = Math.round((Date.parse(az) - Date.parse(od)) / 864e5) + 1;
-  const [dny, dotazy, stranky, zarizeni, zeme, celkem, predtim] = await Promise.all([
+  const [dny, dotazy, stranky, zarizeni, zeme, celkem, predtim, dotazyPred] = await Promise.all([
     dotaz(t, od, az, ["date"], 500),
-    dotaz(t, od, az, ["query"], 100),
+    dotaz(t, od, az, ["query"], 5000),
     dotaz(t, od, az, ["page"], 30),
     dotaz(t, od, az, ["device"], 5),
     dotaz(t, od, az, ["country"], 10),
     dotaz(t, od, az, [], 1),
-    dotaz(t, posun(od, -n), posun(od, -1), [], 1).catch(() => [])
+    dotaz(t, posun(od, -n), posun(od, -1), [], 1).catch(() => []),
+    dotaz(t, posun(od, -n), posun(od, -1), ["query"], 5000).catch(() => [])
   ]);
   const nula = { kliky: 0, zobrazeni: 0, pozice: 0 };
-  return { dny, dotazy, stranky, zarizeni, zeme, celkem: celkem[0] || nula, predtim: predtim[0] || nula };
+  const mist = mista(dotazy, dotazyPred);
+  dotazy.sort((a, b) => b.kliky - a.kliky || b.zobrazeni - a.zobrazeni);
+  return { dny, dotazy: dotazy.slice(0, 300), mista: mist, stranky, zarizeni, zeme, celkem: celkem[0] || nula, predtim: predtim[0] || nula };
 }
 
 // Jak web vypadá ve výsledcích Googlu: nadpis a popis úvodní stránky + stav v indexu Googlu.

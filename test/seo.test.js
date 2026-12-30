@@ -121,6 +121,24 @@ test("Seznam Webmaster: nenastaveno, data, prázdno a chyby bez klíče v textu"
   assert.equal((await admin("seznam", { od: "x", az: "y" })).status, 400);
   assert.notEqual((await volej("admin", { method: "POST", body: { akce: "seznam", ...o } })).status, 200);
 });
+test("Google: místo u konkrétních hledání, s háčky i bez dohromady", async () => {
+  const puvodni = global.fetch, E = { GSC_CLIENT_ID: "a", GSC_CLIENT_SECRET: "b", GSC_REFRESH_TOKEN: "c" }, odp = (d) => Promise.resolve(new Response(JSON.stringify(d)));
+  const r = (k, clicks, impressions, position) => ({ keys: [k], clicks, impressions, position });
+  Object.assign(process.env, E);
+  global.fetch = (a, o) => {
+    if (String(a).includes("oauth2.googleapis.com")) return odp({ access_token: "t", expires_in: 3600 });
+    if (!String(a).includes("searchAnalytics")) return puvodni(a, o);
+    const b = JSON.parse(o.body);
+    if (b.dimensions[0] !== "query") return odp({ rows: b.dimensions.length ? [] : [{ clicks: 4, impressions: 100, position: 11.1 }] });
+    return odp({ rows: b.startDate === "2026-12-01" ? [r("půjčovna karavanů české budějovice", 1, 30, 3), r("karavan", 0, 2, 40), r("pujcovna karavanu  ceske budejovice", 1, 10, 7), r("půjčovna karavanů", 0, 50, 13)] : [r("půjčovna karavanů", 0, 5, 20)] });
+  };
+  try {
+    const { status, data: d } = await admin("hledani", { od: "2026-12-01", az: "2026-12-28" }), m = Object.fromEntries(d.mista.map((x) => [x.vyraz, x])); assert.equal(status, 200);
+    assert.equal(d.mista[0].vyraz, "půjčovna karavanů české budějovice"); assert.deepEqual(d.mista[0], { vyraz: d.mista[0].vyraz, ted: { pozice: 4, zobrazeni: 40, kliky: 2 }, predtim: null });
+    assert.equal(m["půjčovna karavanů"].ted.pozice, 13); assert.equal(m["půjčovna karavanů"].predtim.pozice, 20); assert.equal(m["půjčovna karavanů lipno"].ted, null);
+    assert.deepEqual(d.dotazy.map((x) => x.zobrazeni), [30, 10, 50, 2]);
+  } finally { global.fetch = puvodni; Object.keys(E).forEach((k) => delete process.env[k]); }
+});
 test("každá stránka má titulek a náhledový obrázek 1200 × 630", () => {
   for (const f of [...VSECHNY, "404.html", "platba.html", "admin.html"]) {
     const h = cti(f), n = najdi(h, /property="og:image" content="https:\/\/www\.karavanyhelios\.cz\/([^"]*)/);

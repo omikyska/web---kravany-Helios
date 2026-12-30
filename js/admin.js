@@ -1672,18 +1672,18 @@
 
     // 2) přes co lidé web na Googlu hledají
     h += '<h2 class="pr-h2" id="g-s-hledani">Co lidé hledají na Googlu</h2>' +
-      '<p class="adm-muted">Data z Google Search Console za doménu karavanyhelios.cz. Dokud doména vede na starý web (Webnode), jde o starý web. Google je dodává se zpožděním 2–3 dny. Seznam má vlastní část níž.</p>';
+      '<p class="adm-muted">Data z Google Search Console za doménu karavanyhelios.cz. Čísla z doby před přepnutím domény patří starému webu. Google je dodává se zpožděním 2–3 dny. Seznam má vlastní část níž.</p>';
     if (!j) h += '<p class="adm-muted">Načítám…</p>';
     else if (j.nastaveno && !j.chyba) {
       var c = j.celkem || {}, p = j.predtim || {}, kd = {}, zd = {};
       (j.dny || []).forEach(function (x) { var k = klic(x.k, K.poDnech); kd[k] = (kd[k] || 0) + x.kliky; zd[k] = (zd[k] || 0) + x.zobrazeni; });
-      var poz = function (v) { return v ? v.toLocaleString("cs-CZ", { maximumFractionDigits: 1 }) : "–"; };
+      var hlavni = (j.mista || [])[0];
       var ctr = function (k, z) { return z ? (k / z * 100).toLocaleString("cs-CZ", { maximumFractionDigits: 1 }) + " %" : "–"; };
       h += '<div class="pr-tiles">' +
         dlazdice("Kliknutí z Googlu", cislo(c.kliky || 0), rozdil(c.kliky, p.kliky) || "lidé, kteří klikli na web ve výsledcích") +
         dlazdice("Zobrazení ve výsledcích", cislo(c.zobrazeni || 0), rozdil(c.zobrazeni, p.zobrazeni) || "kolikrát se web ukázal při hledání") +
         dlazdice("Míra prokliku", ctr(c.kliky || 0, c.zobrazeni || 0), "z kolika zobrazení bylo kliknutí") +
-        dlazdice("Průměrná pozice", poz(c.pozice), rozdil(c.pozice, p.pozice, true) || "1 = první výsledek na Googlu") + "</div>";
+        (hlavni ? dlazdice("Místo na Googlu", hlavni.ted ? misto(hlavni.ted.pozice) : "–", "při hledání „" + esc(hlavni.vyraz) + "“") : "") + "</div>" + mistaHtml(j.mista || []);
       var nazevK = K.poDnech ? "po dnech" : "po měsících";
       h += '<div class="pr-cols"><section class="pr-box"><h3>Kliknutí z Googlu ' + nazevK + "</h3>" +
         graf(K.seznam, [{ nazev: "Kliknutí", barva: BARVY[0], hodnoty: K.seznam.map(function (s) { return kd[s.k] || 0; }) }], function (v) { return cislo(v); }) + "</section>" +
@@ -1693,7 +1693,7 @@
       var dot = j.dotazy || [], str = j.stranky || [];
       var nahled = function (r, fn) { return r.length ? "nejčastěji: " + esc(fn(r[0].k)) + (r.length > 1 ? ", " + esc(fn(r[1].k)) : "") : "zatím žádná data"; };
       h += rozbal("dotazy", "Hledané výrazy", dot.length, nahled(dot, String),
-        '<div class="g-rozbal-bar"><input type="search" id="g-hledat" placeholder="Hledat výraz…" value="' + esc(gHledat) + '"><span class="adm-muted">Výrazy, při kterých se váš web ukázal ve výsledcích Googlu, seřazené podle kliknutí.</span></div><div id="g-dotazy"></div>');
+        '<div class="g-rozbal-bar"><input type="search" id="g-hledat" placeholder="Hledat výraz…" value="' + esc(gHledat) + '"><span class="adm-muted">Výrazy, při kterých se váš web ukázal ve výsledcích Googlu, seřazené podle kliknutí a zobrazení. Sloupec Místo říká, kolikátí jste.</span></div><div id="g-dotazy"></div>');
       h += rozbal("stranky", "Na které stránky lidé z Googlu přišli", str.length, nahled(str, cesta), tabG(str, "Stránka", cesta, true));
       var zSum = (j.zarizeni || []).reduce(function (s, x) { return s + x.kliky; }, 0), cSum = (j.zeme || []).reduce(function (s, x) { return s + x.kliky; }, 0);
       h += '<div class="pr-cols"><section class="pr-box"><h3>Z jakého zařízení hledali</h3>' + pruhy((j.zarizeni || []).filter(function (x) { return x.kliky; }).map(function (x) { return { nazev: ZARIZENI[x.k] || x.k, pocet: x.kliky }; }), zSum) + "</section>" +
@@ -1743,10 +1743,22 @@
     h += rozbal("sez-stranky", "Které stránky Seznam ukazuje", s.stranky.length, s.stranky.length ? "nejvýš 50 adres" : "zatím žádná", seznamAdres(s.stranky));
     return h;
   }
+  // kolikátí jsme na Googlu u konkrétních hledání (seznam výrazů je v api/_google.js)
+  function misto(p) { return Math.max(1, Math.round(p)) + ". místo"; }
+  function mistaHtml(r) {
+    if (!r.length) return "";
+    return '<section class="pr-box"><h3>Kolikátí jsme na Googlu</h3><p class="adm-muted">Průměrné místo za zvolené období. Na první straně výsledků je zhruba prvních deset míst. Každému Google ukazuje trochu jiné pořadí, třeba podle toho, kde zrovna je.</p>' +
+      '<div class="pr-tab-wrap"><table class="pr-tab g-tab"><thead><tr><th>Když někdo hledá</th><th>Jsme</th><th>Předchozích ' + gDni + " dní</th><th>Zobrazení</th><th>Kliknutí</th></tr></thead><tbody>" +
+      r.map(function (x) {
+        var t = x.ted, p = x.predtim, a = t && Math.max(1, Math.round(t.pozice)), b = p && Math.max(1, Math.round(p.pozice));
+        return "<tr><td>" + esc(x.vyraz) + "</td><td>" + (t ? "<strong>" + misto(t.pozice) + "</strong>" : '<span class="adm-muted">bez dat</span>') + "</td><td>" +
+          (p ? misto(p.pozice) + (t && a !== b ? ' <span class="g-diff ' + (a < b ? 'g-diff--ok">▲ lepší' : 'g-diff--zle">▼ horší') + "</span>" : "") : "–") + "</td><td>" + (t ? cislo(t.zobrazeni) : "–") + "</td><td>" + (t ? cislo(t.kliky) : "–") + "</td></tr>";
+      }).join("") + '</tbody></table></div><p class="adm-muted">„Bez dat“ znamená, že Google za tohle období u výrazu nic neuvádí: buď ho skoro nikdo nehledal, nebo jsme byli tak daleko, že nás nikdo neviděl. Hledání s háčky i bez nich se počítá dohromady.</p></section>';
+  }
   function tabG(radky, nazev, fn, odkaz) {
     if (!radky.length) return '<p class="adm-empty adm-empty--sm">Zatím žádná data.</p>';
     var pz = function (v) { return v ? v.toLocaleString("cs-CZ", { maximumFractionDigits: 1 }) : "–"; };
-    return '<div class="pr-tab-wrap"><table class="pr-tab g-tab"><thead><tr><th>' + nazev + "</th><th>Kliknutí</th><th>Zobrazení</th><th>Proklik</th><th>Pozice</th></tr></thead><tbody>" +
+    return '<div class="pr-tab-wrap"><table class="pr-tab g-tab"><thead><tr><th>' + nazev + "</th><th>Kliknutí</th><th>Zobrazení</th><th>Proklik</th><th>Místo</th></tr></thead><tbody>" +
       radky.map(function (r) {
         var t = esc(fn(r.k));
         return "<tr><td>" + (odkaz ? '<a href="' + esc(r.k) + '" target="_blank" rel="noopener">' + t + "</a>" : t) + "</td><td>" + cislo(r.kliky) + "</td><td>" + cislo(r.zobrazeni) + "</td><td>" + (r.zobrazeni ? Math.round(r.kliky / r.zobrazeni * 100) + " %" : "–") + "</td><td>" + pz(r.pozice) + "</td></tr>";
@@ -1769,7 +1781,7 @@
     var box = $("#g-dotazy"); if (!box || !gData) return;
     var q = gHledat.trim().toLowerCase();
     var r = (gData.j.dotazy || []).filter(function (x) { return !q || String(x.k).toLowerCase().indexOf(q) !== -1; });
-    box.innerHTML = q && !r.length ? '<p class="adm-empty adm-empty--sm">Nic takového lidé nehledali.</p>' : tabG(r, "Hledaný výraz", String);
+    box.innerHTML = q && !r.length ? '<p class="adm-empty adm-empty--sm">Nic takového lidé nehledali.</p>' : tabG(r.slice(0, 100), "Hledaný výraz", String) + (r.length > 100 ? '<p class="adm-muted">Ukazuje se prvních 100 výrazů. Ostatní najdete přes hledání nahoře.</p>' : "");
   }
   $$("#g-obdobi button").forEach(function (b) {
     b.addEventListener("click", function () {
