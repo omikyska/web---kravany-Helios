@@ -63,6 +63,15 @@ test("stránka Lipno a Český Krumlov: ceny sedí s ceníkem", () => {
   const doprava = 46 * 4 * CENIK.zaKm, tydny = [["2027-06-05", "2027-06-12"], ["2027-07-10", "2027-07-17"]].map(([od, d]) => spocitej({ karavan: "knaus", od, do: d, km: 46, odvoz: true }).celkem);
   assert.ok(h.includes("Pronájem, 8 dní|" + tydny.map((c) => cena(c - doprava) + "|").join(""))); assert.ok(h.includes("Celkem|" + tydny.map((c) => cena(c) + "|").join("")));
 });
+test("příslušenství: názvy a ceny jsou přímo v HTML i v llms.txt a sedí s ceníkem", () => {
+  const { CENIK } = require("../js/cenik.js"), J = require("../js/jazyk.js"), P = CENIK.prislusenstvi, cena = (n, j) => text(kc(n, j)), l = cti("llms.txt");
+  for (const j of J.JAZYKY) {
+    const h = cti((j === "cs" ? "" : j + "/") + "prislusenstvi.html"), d = [...h.matchAll(/<article class="acc-card"><h2>([^<]*)<\/h2><p><strong>([^<]*)<\/strong>[^<]*<\/p><a [^>]*prislusenstvi=([\w-]+)#rezervace"/g)].map((m) => [m[3], text(m[1]), text(m[2])]);
+    assert.deepEqual(d, P.map((p) => [p.id, J.P(p.nazev, null, j), cena(p.cena, j)]), j + ": spusťte node nastroje/preloz.js");
+  }
+  const c = P.map((p) => p.cena); assert.ok(text(cti("prislusenstvi.html")).includes(Math.min(...c) + " až " + cena(Math.max(...c)) + " / den"), "rozpětí cen v textu stránky");
+  for (const p of P) assert.ok(l.includes("- " + p.nazev + ": " + cena(p.cena) + " za den\n"), "llms.txt: " + p.nazev);
+});
 test("překlady jsou aktuální, úplné a stránky na sebe odkazují", () => {
   const { ven, chybi, nepouzite } = require("../nastroje/preloz.js").vse();
   assert.deepEqual([[...chybi.en], [...chybi.de], nepouzite], [[], [], []]);

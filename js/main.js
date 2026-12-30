@@ -209,15 +209,6 @@
     });
   });
 
-  // Příslušenství: dlaždice z ceníku (js/cenik.js), ať ceny sedí s kalkulačkou
-  var accGrid = document.querySelector("#acc-grid");
-  if (accGrid && window.HeliosCenik) {
-    accGrid.innerHTML = window.HeliosCenik.CENIK.prislusenstvi.map(function (p) {
-      return '<article class="acc-card"><h2>' + P(p.nazev) + "</h2><p><strong>" + window.HeliosCenik.kc(p.cena) + "</strong> " + P("za den") + "</p>" +
-        '<a class="btn btn-light btn-sm" href="' + J.adresa("obsazenost.html") + "?prislusenstvi=" + p.id + '#rezervace" aria-label="' + P("Přidat do rezervace") + ": " + P(p.nazev) + '">' + P("Přidat do rezervace") + '</a></article>';
-    }).join("");
-  }
-
   // Rok v patičce
   var year = document.querySelector("#year");
   if (year) year.textContent = new Date().getFullYear();

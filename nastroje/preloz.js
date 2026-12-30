@@ -2,13 +2,15 @@
 //   node nastroje/preloz.js            přeloží všechno; když nějaký text překlad nemá, vypíše ho a nic neuloží
 //   node nastroje/preloz.js --chybi    jen vypíše texty bez překladu
 //   node nastroje/preloz.js --over     jen ověří, že jsou en/ a de/ aktuální (pouští to i testy)
-// Zároveň ve všech stránkách obnoví verze css a js souborů (?v=…) a vyrobí llms.txt (nastroje/soubory.js).
+// Zároveň ve všech stránkách obnoví verze css a js souborů (?v=…), do Příslušenství dá seznam s cenami z js/cenik.js
+// a vyrobí llms.txt (všechno nastroje/soubory.js).
 // České stránky se upravují přímo. Překlady jsou v nastroje/preklady-stranky.js a nastroje/preklady-skripty.js.
 // Složky en/ a de/ se ručně neupravují, příště by se změna přepsala.
 const fs = require("fs"), path = require("path");
 const R = path.join(__dirname, ".."), WEB = "https://www.karavanyhelios.cz/";
 const STRANKY = ["index", "karavany", "cenik", "prislusenstvi", "karavan-lipno-cesky-krumlov", "obsazenost", "tipy", "kontakt", "podminky", "platba"].map((x) => x + ".html")
   .concat(fs.readdirSync(path.join(R, "karavany")).map((d) => "karavany/" + d + "/index.html"));
+const { verze, llms, prislusenstvi } = require("./soubory.js");
 const LOCALE = { en: "en_GB", de: "de_DE" };
 const cti = (f) => fs.readFileSync(path.join(R, f), "utf8").replace(/\r\n/g, "\n");
 
@@ -122,7 +124,7 @@ function preloz(soubor, jazyk, T) {
     konec(); return ven;
   }
   // strukturovaná data až nakonec: mluví stejnými větami jako stránka, jen bez značek
-  const s = strom(cti(soubor)); let h = "";
+  const s = strom(prislusenstvi(cti(soubor))); let h = "";
   const odloz = []; (function najdi(n) { n.deti && n.deti.forEach((d) => { if (d.syrove && /ld\+json/.test(d.syrove)) { odloz.push(d.syrove); d.syrove = `<!--DATA${odloz.length - 1}-->`; d.znacka = undefined; } else najdi(d); }); })(s);
   h = vypis(s.deti).replace(/<!--DATA(\d+)-->/g, (c, i) => vypis([{ syrove: odloz[i], znacka: "script" }]));
   h = h.replace(/>602 432 232</g, ">+420 602 432 232<"); // ze zahraničí se volá s předvolbou
@@ -138,10 +140,10 @@ function vse() {
     ven[`js/slovnik-${j}.js`] = `// Vyrobeno příkazem node nastroje/preloz.js, ručně neupravovat. Texty se mění v nastroje/preklady-skripty.js.\n(function (s) { if (typeof module !== "undefined" && module.exports) module.exports = s; else (window.HeliosSlovnik = window.HeliosSlovnik || {}).${j} = s; })(${JSON.stringify(skripty, null, 1)});\n`;
     for (const f of STRANKY) ven[j + "/" + f] = preloz(f, j, prekladac(j, hlidane, chybi[j], DATA));
   });
-  // verze css a js souborů do všech stránek (i českých) a popis pro AI asistenty
-  const { verze, llms } = require("./soubory.js"), ocisluj = verze(ven);
-  for (const f of Object.keys(ven)) if (/\.html$/.test(f)) ven[f] = ocisluj(ven[f]);
-  for (const f of STRANKY.concat("404.html", "clanek.html", "admin.html")) ven[f] = ocisluj(cti(f));
+  // verze css a js souborů a seznam příslušenství do všech stránek (i českých) a popis pro AI asistenty
+  const ocisluj = verze(ven);
+  for (const f of Object.keys(ven)) if (/\.html$/.test(f)) ven[f] = ocisluj(prislusenstvi(ven[f], f.slice(0, 2)));
+  for (const f of STRANKY.concat("404.html", "clanek.html", "admin.html")) ven[f] = ocisluj(prislusenstvi(cti(f), "cs"));
   ven["llms.txt"] = llms();
   return { ven, chybi, nepouzite: [...nepouzite] };
 }

@@ -6,7 +6,7 @@ Nasazuje se automaticky na Vercel při každém pushi na větev `main`.
 - `index.html` – úvod: kalendář s výběrem termínu, karavany, jak půjčení probíhá, co je v ceně, přistavení, recenze, akční nabídky
 - `karavany.html` – naše karavany (fotky, půdorysy, videa)
 - `karavany/<nazev>/index.html` – samostatná stránka každého karavanu (např. `/karavany/knaus-sport-500/`), kvůli vyhledávání na konkrétní model. Při změně ceny nebo popisu upravit i tuto stránku
-- `prislusenstvi.html` – příslušenství k zapůjčení
+- `prislusenstvi.html` – příslušenství k zapůjčení (dlaždice s cenami se neupravují ručně, vyrábí je `node nastroje/preloz.js` z `js/cenik.js`)
 - `karavan-lipno-cesky-krumlov.html` – přivezení karavanu na Lipno a do Českého Krumlova (ceny cest, příklad na týden, kempy), kvůli vyhledávání. Není v horním menu, vede na ni úvod, Kam vyrazit a patička. Při změně ceníku upravit i tuto stránku, hlídá to `test/seo.test.js`
 - `cenik.html` – ceník, co je v ceně, zálohy a storno ve zkratce, časté otázky
 - `podminky.html` – **obchodní podmínky**. Musí sedět s ceníkem (`js/cenik.js`), stornem a platbou (záloha převodem, doplatek hotově při převzetí, kauce 10 000 Kč, škoda se hradí z kauce); při změně ceny zálohy, lhůty nebo storna upravit i tuto stránku a datum dole
@@ -18,7 +18,7 @@ Nasazuje se automaticky na Vercel při každém pushi na větev `main`.
 - hlavička a patička jsou v každé stránce zvlášť, změnu je potřeba udělat ve všech
 
 - `js/karavany.js` – fotky, videoprohlídky, půdorysy a ceny karavanů (pro galerii a kalendář)
-- `js/cenik.js` – **ceník** (ceny karavanů, příslušenství, příplatky). Používá ho kalkulačka i server, ceny se mění jen tady
+- `js/cenik.js` – **ceník** (ceny karavanů, příslušenství, příplatky). Používá ho kalkulačka i server, ceny se mění jen tady. Po změně ceny příslušenství spustit `node nastroje/preloz.js`, seznam na stránce Příslušenství a v `llms.txt` se z ceníku vyrábí
 - `js/kalendar.js` – kalendář pro výběr termínu, společný pro úvod a rezervaci; `js/uvod.js` ho zapíná na úvodu
 - `js/rezervace.js` – rezervace a přehled obsazenosti na stránce `obsazenost.html`
 - `js/pristaveni.js` – přistavení karavanu: zákazník napíše, kam jede, a spočítá se vzdálenost po silnici z letiště Planá u Č. Budějovic (48.950555, 14.447668) a cena (mapa OpenStreetMap, hledání Nominatim, trasa OSRM, bez klíčů). Na úvodní stránce i v rezervaci; místo se připíše do poznámky rezervace. Počítá se vzdálenost jedním směrem × `zaKm` z ceníku
