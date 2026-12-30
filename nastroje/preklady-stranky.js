@@ -7,7 +7,7 @@ const TEXTY = [
   // společné: hlavička, patička
   ["Přeskočit na obsah", "Skip to content", "Zum Inhalt springen"],
   ["Hlavní menu", "Main menu", "Hauptmenü"],
-  ["Karavany Helios<1>půjčovna, České Budějovice</1>", "Karavany Helios<1>caravan hire, České Budějovice</1>", "Karavany Helios<1>Vermietung in Budweis</1>"],
+  ["Karavany Helios<1>tvoříme vaši dovolenou</1>", "Karavany Helios<1>we create your holiday</1>", "Karavany Helios<1>wir gestalten Ihren Urlaub</1>"],
   ["Zavolat 602 432 232", "Call +420 602 432 232", "+420 602 432 232 anrufen"],
   ["Karavany", "Caravans", "Wohnwagen"],
   ["Ceník", "Prices", "Preise"],
